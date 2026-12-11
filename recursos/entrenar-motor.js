@@ -128,7 +128,11 @@
   /* mandos: lo llama APARATOS.alPulsar del simulador cuando la pantalla está abierta */
   const LARGO = {};
   function mando(acc, pulsado) { if (!S.abierta) return false;
-    if (acc === 'pausa') { if (pulsado) { clearTimeout(LARGO.p); LARGO.pHecho = false; LARGO.p = setTimeout(() => { LARGO.pHecho = true; aviso('✓ Terminando y guardando…', 1500); terminar(); }, 3000); } else { clearTimeout(LARGO.p); if (!LARGO.pHecho) alternarPausa(); LARGO.pHecho = false; } pintar(); return true; }
+    /* 11-dic (Carlos: «al terminar con el botón izquierdo dejándolo pulsado no sale el circulito… que pone terminar»): el mismo círculo que en ruta, 2 s */
+    if (acc === 'pausa') { const T = window.TERMINAR;
+      if (pulsado) { clearTimeout(LARGO.p); LARGO.pHecho = false; if (T) { T.z = 8600; T.prueba = !S.reg.some(r => r.real); T.circulo('inicio'); }
+        LARGO.p = setTimeout(() => { LARGO.pHecho = true; if (T) T.circulo('fin'); else aviso('✓ Terminando y guardando…', 1500); terminar(); setTimeout(() => { if (T) { T.z = null; T.prueba = null; } }, 1500); }, T ? 2000 : 3000); }
+      else { clearTimeout(LARGO.p); if (!LARGO.pHecho) { if (T) { T.circulo('fuera'); T.z = null; T.prueba = null; } alternarPausa(); } LARGO.pHecho = false; } pintar(); return true; }
     if (acc === 'saltar') { if (pulsado) { clearTimeout(LARGO.s); LARGO.s = setTimeout(() => { LARGO.sHecho = true; saltarBloque(); pintar(); }, 2000); } else { clearTimeout(LARGO.s); LARGO.sHecho = false; } return true; }
     if (!pulsado) return true;
     if (acc === 'dif+' || acc === 'mas') cambiarIntensidad(2); else if (acc === 'dif-' || acc === 'menos') cambiarIntensidad(-2);

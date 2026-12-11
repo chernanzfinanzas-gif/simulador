@@ -731,11 +731,11 @@ window.TRAB = { n: {}, max: {}, ult: null };
       const nom = (CIRC.activo && CIRC.c ? CIRC.c.nombre : Rodar.tramo) || 'Rodar libre', modo = (MODOS.find(m => m[0] === PTD.modo) || MODOS[0])[1], hayBici = APARATOS.biciLista && APARATOS.biciLista();
       d.innerHTML = `<div style="font:700 12px Inter,sans-serif;letter-spacing:2px;color:#c6f432">PREPARADO EN LA SALIDA · ${modo.toUpperCase()}</div>`
         + `<div style="font:800 38px/1.05 'Barlow Condensed',Inter,sans-serif;text-transform:uppercase;margin:6px 0 10px">${nom}</div>`
-        + (hayBici ? '<div style="font-size:20px;font-weight:700;margin-bottom:6px">🚴 Empieza a pedalear y sales</div>' : '<div style="color:#e7b93a;margin-bottom:6px">Sin bici conectada: sales a 150 W (+ y − cambian los vatios)</div>')
-        + `<div>${hayBici ? 'o pulsa' : 'Pulsa'} ${kb('B', true)} (Enter) para la cuenta atrás 3 · 2 · 1</div>`
+        + (hayBici ? '<div style="font-size:20px;font-weight:700;margin-bottom:4px">🔥 Calienta lo que quieras: pedaleando no te mueves</div><div id="listoW" style="font:800 30px \'Barlow Condensed\',Inter,sans-serif;color:#c6f432;margin-bottom:6px">— W</div>' : '<div style="color:#e7b93a;margin-bottom:6px">Sin bici conectada: sales a 150 W (+ y − cambian los vatios)</div>')
+        + `<div style="font-size:18px;font-weight:700">Sales con el ${kb('botón de arriba de la maneta izquierda', true)}</div><div style="margin-top:4px">o ${kb('B', true)} (Enter) · cuenta atrás 3 · 2 · 1</div>`
         + (true ? `<div style="margin-top:4px">${kb('R')} pedalea solo a ${window.AUTO_PEDAL ? AUTO_PEDAL.w : 150} W, sin hacer fuerza (+ y − cambian · R lo quita)</div>` : '')
         + `<div style="color:#8b96a1;font-size:13px;margin-top:8px">Rodando: ${kb('Y')} menú · ${kb('Z')} pantalla limpia · ${kb('← →')} camino en los cruces · H todas las teclas</div>`; };
-    mostrar(); clearInterval(LISTO.vigila); LISTO.vigila = setInterval(() => { if (!LISTO.on) { clearInterval(LISTO.vigila); return; } if (!CARGA.on && APARATOS.potenciaViva() && APARATOS.vivo.w > 20) salirYa(false); }, 200); }
+    mostrar(); clearInterval(LISTO.vigila); LISTO.vigila = setInterval(() => { if (!LISTO.on) { clearInterval(LISTO.vigila); return; } const lw = $('listoW'); if (lw && !LISTO.contando) lw.textContent = APARATOS.potenciaViva() ? Math.round(APARATOS.vivo.w) + ' W' + (APARATOS.vivo.c != null ? ' · ' + Math.round(APARATOS.vivo.c) + ' rpm' : '') : '— W'; }, 400); }   /* 11-dic (Carlos: «sale y en cuanto pedaleas arranca… que yo pueda calentar, y no se da la salida hasta que pulso el botón de la maneta izquierda superior»): ya no se sale al pedalear */
   /* ---- 9-dic noche (Carlos: «para salir con Esc… debe pedir confirmación y dar a elegir salir guardando la actividad y sin guardar»):
      se graba cada segundo, como el viejo (vatios, pulso, cadencia, velocidad, distancia, altura, posición); al salir: guardar (historial de la app vieja,
      .fit a Descargas y, si eres tú, a Intervals) o no guardar. Sin la bici es una prueba: solo el .fit, como el viejo con el teclado */
@@ -1324,10 +1324,10 @@ header .sz-logo{white-space:nowrap}.sz-volver{white-space:nowrap}.sz-logo{font:8
   function ladoLibre(sg) { let w = 3; try { const p = Rodar.pos, c = p && C5.carreteraCerca && C5.carreteraCerca(p.x, p.y); if (c && c.w) w = c.w; } catch (e) {} const lim = Math.max(0.3, w - 0.6), cur = window.LADO_LIBRE != null ? LADO_LIBRE : w * 2 / 3;
     window.LADO_LIBRE = Math.max(-lim, Math.min(lim, cur + sg * 0.9)); aviso((sg > 0 ? '➡ ' : '⬅ ') + (Math.abs(LADO_LIBRE) < 0.3 ? 'Al centro de la carretera' : LADO_LIBRE > 0 ? 'Más a la derecha' : 'Más a la izquierda')); }
   /* el círculo de terminar del viejo (#terminarR, v167), tal cual */
-  const TERMINAR = { to: 0, hecho: false, tIni: 0, raf: 0 };
-  TERMINAR.pintar = (fr, hecho) => { let TE = document.getElementById('terminarR'); if (!TE) { TE = document.createElement('div'); TE.id = 'terminarR'; TE.className = 'finR'; TE.hidden = true; TE.style.cssText = 'z-index:1610;background:rgba(5,8,12,.55)'; TE.innerHTML = '<div class="lz"></div>'; document.body.appendChild(TE); }
+  const TERMINAR = window.TERMINAR = { to: 0, hecho: false, tIni: 0, raf: 0, z: null, prueba: null };   /* 11-dic: también lo usa Entrenar (z y prueba suyos) */
+  TERMINAR.pintar = (fr, hecho) => { let TE = document.getElementById('terminarR'); if (!TE) { TE = document.createElement('div'); TE.id = 'terminarR'; TE.className = 'finR'; TE.hidden = true; TE.style.cssText = 'z-index:1610;background:rgba(5,8,12,.55)'; TE.innerHTML = '<div class="lz"></div>'; document.body.appendChild(TE); } TE.style.zIndex = TERMINAR.z || 1610;
     const ZT = TE.querySelector('.lz'), s_ = Math.min(innerWidth / 1440, innerHeight / 900); ZT.style.transform = 'scale(' + s_ + ')'; ZT.style.left = Math.max(0, (innerWidth - 1440 * s_) / 2) + 'px'; ZT.style.top = Math.max(0, (innerHeight - 900 * s_) / 2) + 'px';
-    const R = 54, L = 2 * Math.PI * R, prueba = !GRAB.reg.some(r => r.real);
+    const R = 54, L = 2 * Math.PI * R, prueba = TERMINAR.prueba != null ? TERMINAR.prueba : !GRAB.reg.some(r => r.real);
     ZT.innerHTML = '<div style="position:absolute;left:428px;top:272px;width:584px;padding:40px 30px 28px;border-radius:20px;background:rgba(17,22,29,.96);border:1px solid #2a323c;text-align:center">'
       + '<svg width="130" height="130" viewBox="0 0 130 130" style="display:block;margin:0 auto"><circle cx="65" cy="65" r="' + R + '" stroke="#2a323c" stroke-width="10" fill="none"/><circle cx="65" cy="65" r="' + R + '" stroke="' + (hecho ? '#3ddc6b' : '#c6f432') + '" stroke-width="10" fill="none" stroke-linecap="round" stroke-dasharray="' + L + '" stroke-dashoffset="' + (L * (1 - fr)) + '" transform="rotate(-90 65 65)"/>'
       + (hecho ? '<path d="M45 66 l14 14 l27 -30" stroke="#3ddc6b" stroke-width="9" fill="none" stroke-linecap="round" stroke-linejoin="round"/>' : '<rect x="55" y="55" width="20" height="20" fill="#e9edf1"/>') + '</svg>'
@@ -1391,7 +1391,8 @@ header .sz-logo{white-space:nowrap}.sz-volver{white-space:nowrap}.sz-logo{font:8
   const LARGO = {};
   function largo(clave, pulsado, corto, de2s) { if (pulsado) { LARGO[clave] = { t: Date.now(), hecho: false, to: setTimeout(() => { LARGO[clave].hecho = true; de2s(); }, 2000) }; } else if (LARGO[clave]) { clearTimeout(LARGO[clave].to); if (!LARGO[clave].hecho) corto(); delete LARGO[clave]; } }
   APARATOS.alPulsar = (acc, pulsado, origen) => {
-    if (window.LISTO_SALIDA && LISTO_SALIDA.on && pulsado && (acc === 'B' || acc === 'A' || acc === 'saltar')) { salirYa(true); return; }   /* 9-dic: en la salida, B arranca */
+    if (window.LISTO_SALIDA && LISTO_SALIDA.on && pulsado && (acc === 'B' || acc === 'A' || acc === 'saltar' || acc === 'pausa')) { salirYa(true); return; }   /* 11-dic: también el botón de arriba de la maneta izquierda */
+    if (window.LISTO_SALIDA && LISTO_SALIDA.on && acc === 'pausa') return;   /* 9-dic: en la salida, B arranca */
     if (window.ENTRENAR && ENTRENAR.abierta()) { ENTRENAR.mando(acc, pulsado); return; }   /* 10-dic noche: la pantalla de entrenar por bloques */
     if (window.FICHA_VIEJA && FICHA_VIEJA.abierta()) { if (pulsado) FICHA_VIEJA.mando(acc); return; }   /* 10-dic: la ficha del viejo */
     if (window.PANTALLA_MOTOR && PANTALLA_MOTOR.abierta) { if (pulsado) PANTALLA_MOTOR.mando(acc); return; }   /* 9-dic: Mi ficha y Ajustes */
@@ -1428,7 +1429,7 @@ header .sz-logo{white-space:nowrap}.sz-volver{white-space:nowrap}.sz-logo{font:8
   const AUTO = window.AUTO_PEDAL = { on: false, w: 150 };
   function pasoMandos(dt) { const A = APARATOS, L_ = window.LISTO_SALIDA;
     if (AUTO.on) { if (!(L_ && L_.on)) { Rodar.W = AUTO.w; Rodar.pedalea = true; } }
-    else if (A.potenciaViva()) { Rodar.W = A.vivo.w; Rodar.pedalea = A.vivo.w > 0; }
+    else if (A.potenciaViva()) { if (L_ && L_.on) { Rodar.W = 0; Rodar.pedalea = false; Rodar.v = 0; } else { Rodar.W = A.vivo.w; Rodar.pedalea = A.vivo.w > 0; } }   /* 11-dic: en la salida se calienta parado */
     const fr = FRENO.tec || Object.values(FRENO.bici).some(t => t && Date.now() - t > 250); if (fr && rodando) Rodar.v = Math.max(0, Rodar.v - 4 * dt);
     if (A.pala.I || A.pala.D) { VISTA.dist = Math.max(0.3, Math.min(8, VISTA.dist * (1 + (A.pala.I - A.pala.D) * dt * 1.2))); A._zoomT = Date.now(); } else if (A._zoomT && Date.now() - A._zoomT > 400) { A._zoomT = 0; guardarCam(); } }
   /* la pendiente, a la bici, cada medio segundo (en pausa, llano) */
@@ -1812,5 +1813,5 @@ header .sz-logo{white-space:nowrap}.sz-volver{white-space:nowrap}.sz-logo{font:8
 <script src="recursos/ecg-motor.js?v=EC1"></script>
 <script src="recursos/menus-motor.js?v=ME10"></script>
 <script src="recursos/semana-motor.js?v=S3"></script>
-<script src="recursos/entrenar-motor.js?v=E1"></script>
+<script src="recursos/entrenar-motor.js?v=E2"></script>
 </body></html>
