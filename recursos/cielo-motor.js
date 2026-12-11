@@ -1,0 +1,75 @@
+/* 6-dic (Carlos: «que se pueda elegir época del año, hora (si no está metido hay que hacer los cielos de atardecer, de noche con estrellas y luna, lluvia y sus efectos)»).
+   Cielo del motor: cúpula con el degradado según la altura del sol (día, amanecer/atardecer, noche), el sol, las estrellas, la luna en su fase real,
+   nubes, niebla y lluvia (gotas, cielo encapotado, bruma, asfalto mojado). La luz del sol y la del cielo siguen a la hora.
+   Uso: CIELO.iniciar({ esc, cam, sol, hemi }); CIELO.poner({ hora, fecha, tiempo }); CIELO.paso(dt) en cada fotograma. */
+window.CIELO = (function () {
+  const LAT = 40.8 * Math.PI / 180;
+  let E = null, cupula, estrellas, luna, lluvia, ajustes = { hora: null, fecha: null, tiempo: 'no' }, ultimaClave = '';
+  const C = h => new THREE.Color(h), mezcla = (a, b, t) => a.clone().lerp(b, Math.max(0, Math.min(1, t)));
+  function hoyHora() { const n = new Date(); return n.getHours() + n.getMinutes() / 60; }
+  function diaDelAnyo(f) { const d = f || new Date(), i = new Date(d.getFullYear(), 0, 0); return Math.floor((d - i) / 864e5); }
+  /* posición del sol (hora solar ≈ hora oficial − 1 en invierno, − 2 en verano en Madrid; aquí basta con aproximarla) */
+  function solEn(hora, f) { const n = diaDelAnyo(f), dec = -23.44 * Math.PI / 180 * Math.cos(2 * Math.PI / 365 * (n + 10)), verano = n > 88 && n < 300, hs = hora - (verano ? 2 : 1) + 0.25;
+    const H = (hs - 12) * 15 * Math.PI / 180, el = Math.asin(Math.sin(LAT) * Math.sin(dec) + Math.cos(LAT) * Math.cos(dec) * Math.cos(H));
+    const az = Math.atan2(-Math.sin(H), Math.tan(dec) * Math.cos(LAT) - Math.sin(LAT) * Math.cos(H));   /* 0 = sur, positivo hacia el oeste */
+    return { el, az }; }
+  /* dirección en la escena (x = este, y = arriba, z = −norte) */
+  const dirDe = (el, az) => new THREE.Vector3(-Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)).normalize();
+  /* fase de la luna: 0 nueva, 0,5 llena (luna nueva de referencia: 6-ene-2000 18:14 UTC; mes sinódico 29,53 días) */
+  function faseLuna(f) { const d = ((f || new Date()) - Date.UTC(2000, 0, 6, 18, 14)) / 864e5; return ((d % 29.530588) + 29.530588) % 29.530588 / 29.530588; }
+  function iniciar(o) { E = o; const esc = o.esc;
+    /* cúpula */
+    const g = new THREE.SphereGeometry(1, 48, 24), m = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false,
+      uniforms: { arriba: { value: C(0x3d7cc9) }, hor: { value: C(0xbcd6ee) }, suelo: { value: C(0x6a7a8a) }, solDir: { value: new THREE.Vector3(0, 1, 0) }, solCol: { value: C(0xfff2cc) }, halo: { value: 1 }, disco: { value: 1 } },
+      vertexShader: 'varying vec3 vD; void main(){ vD = normalize(position); vec4 p = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * p; gl_Position.z = gl_Position.w * 0.99999; }',
+      fragmentShader: `uniform vec3 arriba, hor, suelo, solDir, solCol; uniform float halo, disco; varying vec3 vD;
+        void main(){ float y = vD.y; vec3 c = y > 0.0 ? mix(hor, arriba, pow(clamp(y, 0.0, 1.0), 0.55)) : mix(hor, suelo, clamp(-y * 4.0, 0.0, 1.0));
+          float s = max(dot(normalize(vD), normalize(solDir)), 0.0); c += solCol * (pow(s, 8.0) * 0.35 + pow(s, 64.0) * 0.5) * halo;
+          c = mix(c, vec3(1.0, 0.97, 0.88), smoothstep(0.9993, 0.9997, s) * disco); gl_FragColor = vec4(c, 1.0); }` });
+    cupula = new THREE.Mesh(g, m); cupula.scale.setScalar(52000); cupula.renderOrder = -100; cupula.frustumCulled = false; cupula.name = 'cielo (cúpula)'; cupula.userData.c5v = 'cielo'; esc.add(cupula);
+    /* estrellas: 2.600, más en la franja de la Vía Láctea, de distinto brillo */
+    { const N = 2600, P = new Float32Array(N * 3), Cc = new Float32Array(N * 3); let a = 3; const R = () => (a = (a * 16807) % 2147483647) / 2147483647;
+      for (let i = 0; i < N; i++) { let v; do { v = new THREE.Vector3(R() * 2 - 1, R() * 2 - 1, R() * 2 - 1); } while (v.lengthSq() > 1 || v.lengthSq() < 0.01); v.normalize(); if (i % 3 === 0) { v.x *= 0.25; v.normalize(); } v.multiplyScalar(48000); P.set([v.x, v.y, v.z], i * 3);
+        const b = 0.35 + Math.pow(R(), 3) * 0.65, t = R(); Cc.set([b * (t < 0.2 ? 1 : 0.85), b * 0.9, b * (t > 0.8 ? 1 : 0.85)], i * 3); }
+      const gg = new THREE.BufferGeometry(); gg.setAttribute('position', new THREE.BufferAttribute(P, 3)); gg.setAttribute('color', new THREE.BufferAttribute(Cc, 3));
+      estrellas = new THREE.Points(gg, new THREE.PointsMaterial({ size: 2.2, sizeAttenuation: false, vertexColors: true, transparent: true, opacity: 0, depthWrite: false, fog: false })); estrellas.renderOrder = -99; estrellas.frustumCulled = false; estrellas.name = 'estrellas'; estrellas.userData.c5v = 'cielo'; esc.add(estrellas); }
+    /* luna: disco con su fase (la parte iluminada mira al sol) */
+    luna = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, fog: false, uniforms: { fase: { value: 0.5 }, op: { value: 1 } },
+      vertexShader: 'varying vec2 vU; void main(){ vU = uv * 2.0 - 1.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); gl_Position.z = gl_Position.w * 0.99998; }',
+      fragmentShader: `uniform float fase, op; varying vec2 vU;
+        void main(){ float r = length(vU); if (r > 1.0) discard; float z = sqrt(1.0 - r * r); float a = fase * 6.2831853; vec3 n = vec3(vU, z), l = vec3(sin(a), 0.0, -cos(a));
+          float luz = smoothstep(-0.05, 0.12, dot(n, l)); float mancha = 0.82 + 0.18 * sin(vU.x * 7.0 + 1.3) * sin(vU.y * 6.0 - 0.7);
+          vec3 c = mix(vec3(0.05, 0.06, 0.09), vec3(0.93, 0.92, 0.86) * mancha, luz); gl_FragColor = vec4(c, op * smoothstep(1.0, 0.96, r)); }` }));
+    luna.renderOrder = -98; luna.frustumCulled = false; luna.name = 'luna'; luna.userData.c5v = 'cielo'; esc.add(luna);
+    poner({}); }
+  function poner(o) { Object.assign(ajustes, o || {}); ultimaClave = ''; }
+  function actualizarLuz() { if (!E) return; const hora = ajustes.hora == null ? hoyHora() : ajustes.hora, f = ajustes.fecha || new Date(), t = ajustes.tiempo || 'no';
+    const clave = hora.toFixed(2) + '|' + f.toDateString() + '|' + t; if (clave === ultimaClave) return; ultimaClave = clave;
+    const { el, az } = solEn(hora, f), eg = el * 180 / Math.PI, dia = Math.max(0, Math.min(1, (eg + 2) / 14)), crep = Math.max(0, Math.min(1, (eg + 10) / 10)), rojo = Math.max(0, 1 - Math.abs(eg - 1) / 9);
+    let arriba = mezcla(mezcla(C(0x03060f), C(0x26355e), crep), C(0x3d7cc9), dia), hor = mezcla(mezcla(C(0x0b1222), C(0xe48a5a), crep), C(0xbcd6ee), dia);
+    hor.lerp(C(0xf09a55), rojo * 0.65 * (1 - dia * 0.5));   /* amanecer y atardecer: horizonte naranja */
+    const gris = t === 'si' ? 0.85 : t === 'niebla' ? 0.95 : t === 'nubes' ? 0.6 : 0;
+    if (gris) { const g = (t === 'niebla' ? C(0xbfc3c7) : t === 'si' ? C(0x80878f) : C(0x9aa3ad)).multiplyScalar(0.12 + 0.88 * crep); arriba.lerp(g, gris); hor.lerp(g.clone().multiplyScalar(1.08), gris); }
+    const U = cupula.material.uniforms, sd = dirDe(el, az); U.arriba.value.copy(arriba); U.hor.value.copy(hor); U.suelo.value.copy(hor.clone().multiplyScalar(0.6)); U.solDir.value.copy(sd);
+    U.solCol.value.copy(mezcla(C(0xff7a2e), C(0xfff2cc), dia)); U.halo.value = (1 - gris) * Math.max(0, Math.min(1, (eg + 3) / 4)); U.disco.value = gris > 0.5 ? 0 : Math.max(0, Math.min(1, (eg + 1) / 2));
+    /* luces: sol (blanco de día, naranja al atardecer, nada de noche) y cielo (azul tenue de noche: luz de luna) */
+    const fase = faseLuna(f), luzLuna = 0.5 - 0.5 * Math.cos(fase * 2 * Math.PI);
+    E.sol.position.copy(sd.clone().multiplyScalar(8000)); E.sol.color.copy(mezcla(C(0xffa060), C(0xfff6e8), dia)); E.sol.intensity = 1.7 * Math.max(0, Math.min(1, (eg + 1) / 8)) * (1 - gris * 0.75);
+    E.hemi.color.copy(mezcla(C(0x34405c), C(0xcfe3f5), crep)); E.hemi.groundColor.copy(mezcla(C(0x15151a), C(0x5a5040), crep)); E.hemi.intensity = 0.24 + 0.12 * luzLuna + 0.68 * crep * (1 - gris * 0.25) + (gris ? 0.12 * crep : 0);
+    if (E.esc.background && E.esc.background.isColor) E.esc.background.copy(hor); if (E.esc.fog) E.esc.fog.color.copy(hor);
+    /* estrellas y luna: la luna sale por el este al ponerse el sol si está llena; su ángulo respecto al sol es la fase */
+    estrellas.material.opacity = (1 - crep) * (gris ? 0.08 : 1) + (1 - dia) * crep * 0.15 * (gris ? 0 : 1);
+    /* la luna va por donde iba el sol hace «fase × 24,8 h» (llena: sale al ponerse el sol; creciente: por la tarde al sur-oeste) */
+    const L = solEn(((hora - fase * 24.84) % 24 + 24) % 24, f); luna.userData.dir = dirDe(L.el, L.az); luna.material.uniforms.fase.value = fase; luna.material.uniforms.op.value = (gris > 0.5 ? 0.15 : 1) * (1 - dia * 0.75);
+    C5aviso({ hora, eg: Math.round(eg), fase: Math.round(fase * 100) / 100, tiempo: t }); }
+  const C5aviso = o => { if (window.C5) C5.cielo = o; };
+  function paso(dt, camPos) { if (!E) return; actualizarLuz(); const p = camPos || E.cam.position; cupula.position.copy(p); estrellas.position.copy(p);
+    if (luna.userData.dir) { luna.position.copy(p).addScaledVector(luna.userData.dir, 46000); luna.scale.setScalar(46000 * 0.0095 * 2); luna.lookAt(p); luna.visible = luna.userData.dir.y > -0.05; }
+    /* lluvia: gotas alrededor de la cámara */
+    const llueve = ajustes.tiempo === 'si';
+    if (llueve && !lluvia) { const N = 2200, P = new Float32Array(N * 6); for (let i = 0; i < N; i++) { const x = (Math.random() - 0.5) * 60, y = Math.random() * 26, z = (Math.random() - 0.5) * 60; P.set([x, y, z, x + 0.04, y - 0.6, z], i * 6); }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); lluvia = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: 0xb9c3ce, transparent: true, opacity: 0.45, fog: false, depthWrite: false })); lluvia.frustumCulled = false; lluvia.name = 'lluvia'; lluvia.userData.c5v = 'cielo'; E.esc.add(lluvia); }
+    if (lluvia) { lluvia.visible = llueve; if (llueve) { const A = lluvia.geometry.getAttribute('position'), a = A.array, cae = 13 * Math.min(0.1, dt || 0.016); lluvia.position.set(p.x, p.y - 10, p.z);
+        for (let i = 0; i < a.length; i += 6) { a[i + 1] -= cae; a[i + 4] -= cae; if (a[i + 4] < 0) { a[i + 1] += 26; a[i + 4] += 26; } } A.needsUpdate = true; } } }
+  return { iniciar, poner, paso, solEn, faseLuna, ajustes: () => ajustes };
+})();

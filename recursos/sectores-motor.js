@@ -1,0 +1,64 @@
+/* sectores-motor.js · 9-dic noche (Carlos: «de la ruta en general hacer sectores, subidas a los puertos, tramos de puertos, sprints entre pueblos…
+   tramos de todo tipo (sprint, rodador, escalada, esfuerzo de 1, 5, 10, 20 min…) que sirvan para probar un FTP o un reto… y eso son los tramos que se contabilizan»).
+   · terreno/sectores-motor.json: 685 segmentos del simulador viejo que caen en el mapa nuevo (mismo id, mismos récords) y los nuevos sacados de todas las rutas.
+   · Al empezar una ruta se buscan los que tiene (empiezan y acaban en ella, en orden y por el mismo camino) y se cronometran.
+   · Los tiempos van a las mismas marcas que el viejo (localStorage «simulador-segmentos», por corredor): historial y mejor tiempo por segmento.
+   · Sin la bici (teclado o pedaleo automático) se cronometra pero no se guarda, como el viejo. */
+(function () {
+  const S = { lista: [], todos: null, t: 0, activos: [], ultimo: null, hechosHoy: [] };
+  const ICONO = { puerto: '⛰', subida: '↗', repecho: '💥', llano: '➖', rodador: '➖', sprint: '⚡', esfuerzo: '⏱', final: '🏁' };
+  fetch('terreno/sectores-motor.json?v=S1').then(r => r.json()).then(d => { S.todos = d.seg || d; }).catch(() => { S.todos = []; });
+  const usuario = () => { try { return localStorage.getItem('simulador-usuario') || 'carlos'; } catch (e) { return 'carlos'; } };
+  const clave = () => usuario() === 'carlos' ? 'simulador-segmentos' : 'simulador-segmentos-' + usuario();
+  const leer = () => { try { return JSON.parse(localStorage.getItem(clave()) || '{}'); } catch (e) { return {}; } };
+  const mmss = t => { t = Math.round(t); const h = Math.floor(t / 3600), m = Math.floor(t % 3600 / 60), s = t % 60; return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(s).padStart(2, '0'); };
+  function mejorDe(G, id) { const k = 'seg-' + id, b = G[k + '#mejor@100']; if (b && b.t) return b.t; const H = (G[k] || []).filter(x => !x.noCuenta && (x.dif ?? 100) === 100); return H.length ? Math.min(...H.map(x => x.t)) : null; }
+  /* los sectores de un camino (P: [x,y,…], recorrido de ida): empiezan cerca de un punto, acaban más adelante a la distancia que toca y pasan por el mismo sitio */
+  function buscar(P) { if (!S.todos || !P || P.length < 3) return [];
+    const R = [], RS = []; let acc = 0, ult = null; for (let i = 0; i < P.length; i++) { if (ult) acc += Math.hypot(P[i][0] - ult[0], P[i][1] - ult[1]); if (!ult || acc - RS[RS.length - 1] >= 10 || i === P.length - 1) { R.push(P[i]); RS.push(acc); } ult = P[i]; }
+    let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (const q of R) { x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); y0 = Math.min(y0, q[1]); y1 = Math.max(y1, q[1]); }
+    const out = [];
+    for (const g of S.todos) { const Q = g.Q, a = Q[0], b = Q[Q.length - 1]; if (a[0] < x0 - 60 || a[0] > x1 + 60 || a[1] < y0 - 60 || a[1] > y1 + 60 || b[0] < x0 - 60 || b[0] > x1 + 60 || b[1] < y0 - 60 || b[1] > y1 + 60) continue;
+      for (let i = 0; i < R.length; i++) { if (Math.hypot(R[i][0] - a[0], R[i][1] - a[1]) > 40) continue;
+        let ii = i; while (ii + 1 < R.length && Math.hypot(R[ii + 1][0] - a[0], R[ii + 1][1] - a[1]) < Math.hypot(R[ii][0] - a[0], R[ii][1] - a[1])) ii++;
+        let jb = -1, db = 45; for (let j = ii + 1; j < R.length && RS[j] - RS[ii] <= g.dist * 1.25 + 60; j++) { const d = Math.hypot(R[j][0] - b[0], R[j][1] - b[1]); if (d < db && RS[j] - RS[ii] >= g.dist * 0.8 - 60) { db = d; jb = j; } }
+        i = ii + 2; if (jb < 0) continue;
+        let bien = true, jq = ii; const paso = Math.max(1, Math.floor(Q.length / 12)); for (let q = 0; q < Q.length && bien; q += paso) { while (jq <= jb && Math.hypot(R[jq][0] - Q[q][0], R[jq][1] - Q[q][1]) >= 35) jq++; if (jq > jb) bien = false; }
+        if (!bien) continue; out.push({ g, a: RS[ii], b: RS[jb] }); break; } }
+    return out.sort((p, q) => p.a - q.a); }
+  S.buscar = buscar;
+  /* al empezar una ruta (iniciarCircuito) */
+  S.preparar = (P) => { S.lista = []; S.activos = []; S.listo = false; const go = () => { if (!S.todos) { setTimeout(go, 500); return; } const G = leer(); S.lista = buscar(P).map(x => Object.assign(x, { mejor: mejorDe(G, x.g.id), hecho: false, t0: null })); S.listo = true; S.sUlt = 0; }; go(); };
+  S.quitar = () => { S.lista = []; S.activos = []; pintar(null); };
+  function guardar(x, t, w, p) { const real = !!(window.APARATOS && APARATOS.potenciaViva && APARATOS.potenciaViva() && !(window.AUTO_PEDAL && AUTO_PEDAL.on)); if (!real) return { guardado: false };
+    const G = leer(), k = 'seg-' + x.g.id, H = G[k] || [], ant = mejorDe(G, x.g.id), r = { fecha: new Date().toISOString(), t: Math.round(t), w: w ? Math.round(w) : null, p: p ? Math.round(p) : null, efic: w && p ? +(w / p).toFixed(2) : null, dif: 100, simulador: 'nuevo' };
+    H.push(r); while (H.length > 40) H.shift(); G[k] = H; if (ant == null || t < ant) G[k + '#mejor@100'] = { t: +t.toFixed(1), w: r.w, p: r.p, fecha: r.fecha };
+    try { localStorage.setItem(clave(), JSON.stringify(G)); } catch (e) {} return { guardado: true, ant }; }
+  /* cada cuarto de segundo: el reloj del sector (sólo corre rodando y sin pausa) */
+  let tUlt = performance.now();
+  setInterval(() => { const ahora = performance.now(), dt = Math.min(1, (ahora - tUlt) / 1000); tUlt = ahora; const C = window.CIRC, E = window.SIM_ESTADO && SIM_ESTADO();
+    if (!C || !C.activo || !S.listo || !E || !E.rodando || C.fase !== 1) { if (!C || !C.activo) pintar(null); return; } if (E.pausa || (window.LISTO_SALIDA && LISTO_SALIDA.on)) return;
+    S.t += dt; const s = C.s;
+    if (s + 30 < S.sUlt) for (const x of S.lista) { x.hecho = false; x.t0 = null; }   /* nueva vuelta: se pueden volver a hacer */ S.sUlt = s;
+    const A = window.APARATOS, w = A && A.potenciaViva && A.potenciaViva() ? A.vivo.w : (window.Rodar && Rodar.pedalea ? Rodar.W : 0), p = A && Date.now() - (A.vivo.tP || 0) < 5000 ? A.vivo.hr : null;
+    for (const x of S.lista) { if (x.hecho) continue;
+      if (x.t0 == null && s >= x.a && s < x.a + 40) { x.t0 = S.t; x.w = 0; x.p = 0; x.n = 0; x.pn = 0; }
+      if (x.t0 != null) { x.w += w * dt; x.n += dt; if (p > 40) { x.p += p * dt; x.pn += dt; }
+        if (s >= x.b) { x.hecho = true; const t = S.t - x.t0, wm = x.n ? x.w / x.n : null, pm = x.pn ? x.p / x.pn : null, g = guardar(x, t, wm, pm), rec = x.mejor != null && t < x.mejor;
+          S.ultimo = { x, t, rec, hasta: Date.now() + 9000, guardado: g.guardado }; S.hechosHoy.push({ id: x.g.id, nombre: x.g.nombre, tipo: x.g.tipo, t, w: wm, mejorAnt: x.mejor });
+          if (g.guardado && (x.mejor == null || t < x.mejor)) x.mejor = t; x.t0 = null; }
+        else if (s < x.a - 50) x.t0 = null; } }
+    pintar(s); }, 250);
+  /* el cuadro de arriba a la derecha: el sector en marcha, el siguiente y el último acabado */
+  function pintar(s) { const hud = document.getElementById('hTramo'), enHud = !!(hud && document.getElementById('hud3d') && document.getElementById('hud3d').style.display === 'block');   /* con las ventanas del viejo, va en su ventana «Tramo» */
+    let d = enHud ? hud : document.getElementById('sectorHud'); { const o = enHud ? document.getElementById('sectorHud') : hud; if (o) o.style.display = 'none'; } if (s == null) { if (d) d.style.display = 'none'; return; }
+    if (!d) { d = document.createElement('div'); d.id = 'sectorHud'; d.style.cssText = 'position:fixed;right:16px;top:96px;z-index:12;min-width:280px;max-width:380px;background:#0d1014e6;border:1px solid #232a33;border-radius:12px;padding:10px 14px;color:#e9edf1;font:600 13px Inter,system-ui,sans-serif;pointer-events:none'; document.body.appendChild(d); }
+    const act = S.lista.filter(x => x.t0 != null), sig = S.lista.find(x => !x.hecho && x.t0 == null && x.a > s && x.a - s < 1500), U = S.ultimo && Date.now() < S.ultimo.hasta ? S.ultimo : null; let h = '';
+    for (const x of act.slice(0, 2)) { const t = S.t - x.t0, falta = Math.max(0, x.b - s), dif = x.mejor != null ? t - x.mejor * Math.min(1, (s - x.a) / Math.max(1, x.b - x.a)) : null;
+      h += `<div style="margin-bottom:6px"><div style="color:#c6f432;font-size:11px;letter-spacing:1.5px">SECTOR EN MARCHA</div><div style="font:800 18px 'Barlow Condensed',Inter,sans-serif;text-transform:uppercase">${ICONO[x.g.tipo] || ''} ${x.g.nombre}</div>`
+        + `<div style="display:flex;gap:14px;font-size:15px"><b style="font-size:22px">${mmss(t)}</b><span>faltan ${falta >= 1000 ? (falta / 1000).toFixed(1).replace('.', ',') + ' km' : Math.round(falta) + ' m'}</span>${x.mejor != null ? `<span>récord ${mmss(x.mejor)}${dif != null ? ` <b style="color:${dif <= 0 ? '#3ddc6b' : '#e5484d'}">${dif <= 0 ? '−' : '+'}${mmss(Math.abs(dif))}</b>` : ''}</span>` : '<span style="color:#8b96a1">sin récord</span>'}</div></div>`; }
+    if (!act.length && sig) h += `<div style="color:#9aa6b2">En ${Math.round(sig.a - s)} m: <b style="color:#e9edf1">${ICONO[sig.g.tipo] || ''} ${sig.g.nombre}</b> · ${(sig.g.dist / 1000).toFixed(1).replace('.', ',')} km${sig.g.pend ? ' al ' + String(sig.g.pend).replace('.', ',') + ' %' : ''}${sig.mejor != null ? ' · récord ' + mmss(sig.mejor) : ''}</div>`;
+    if (U) h += `<div style="margin-top:6px;padding-top:6px;border-top:1px solid #232a33">${ICONO[U.x.g.tipo] || ''} ${U.x.g.nombre}: <b style="font-size:16px">${mmss(U.t)}</b>${U.rec ? ' <b style="color:#c6f432">¡récord!</b>' : U.x.mejor != null ? ' · récord ' + mmss(U.x.mejor) : ''}${U.guardado ? '' : ' <span style="color:#8b96a1">(sin la bici no se guarda)</span>'}</div>`;
+    d.innerHTML = h; d.style.display = h ? 'block' : 'none'; }
+  window.SECTORES = S;
+})();

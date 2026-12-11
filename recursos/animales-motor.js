@@ -1,0 +1,295 @@
+/* animales-motor.js · 6-dic (Carlos: «¿podemos pasar animales, o mejorar o añadir?»)
+   Los animales de la app vieja en el mundo nuevo: los 13 modelos animados (Quaternius, dominio público) y los hechos por código
+   (aves, jabalí, conejo, gallina…), más buitre y cigüeña nuevos. Se colocan alrededor del ciclista según el uso del suelo,
+   siempre los mismos en cada sitio (semilla por cuadro), fuera de carreteras, pueblos y agua. */
+(function () {
+  const cacheModelos = {}, log = (...a) => { try { console.log('[fauna]', ...a); } catch (e) {} };
+  const cargarScript = src => new Promise((ok, mal) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => mal(new Error('no carga ' + src)); document.head.appendChild(s); });
+  const pSin = Math.sin, pPI2 = Math.PI * 2;
+  const pCaja = (w, h, d) => new THREE.BoxGeometry(w, h, d), pBola = (r, s) => new THREE.IcosahedronGeometry(r, s || 0), pCil = (r1, r2, h, n) => new THREE.CylinderGeometry(r1, r2, h, n || 6), pCono = (r, h, n) => new THREE.ConeGeometry(r, h, n || 5);
+  function disenoPersona() { return null; }
+  function procModelo(tipo, variante){
+    const clave = 'proc:' + tipo + ':' + (variante || 0); if (cacheModelos[clave]) return cacheModelos[clave];
+    const D = PROC_DISENOS[tipo](variante || 0), huesos = {}, lista = [];
+    for (const h of D.huesos) { const b = new THREE.Bone(); b.name = tipo + '_' + h.n; b.position.fromArray(h.p); if (h.padre) huesos[h.padre].add(b); huesos[h.n] = b; lista.push(b); }
+    const raiz = huesos[D.huesos[0].n]; raiz.updateMatrixWorld(true);
+    const P = [], N = [], C = [], SI = [], SW = [], col = new THREE.Color(), v = new THREE.Vector3();
+    for (const pz of D.piezas) { const b = huesos[pz.hueso], bi = lista.indexOf(b); let g = pz.geo.index ? pz.geo.toNonIndexed() : pz.geo;
+      if (pz.rot) g.rotateX(pz.rot[0] || 0).rotateY(pz.rot[1] || 0).rotateZ(pz.rot[2] || 0);
+      if (pz.esc) g.scale(pz.esc[0], pz.esc[1], pz.esc[2]);
+      if (pz.en) g.translate(pz.en[0], pz.en[1], pz.en[2]);
+      g.applyMatrix4(b.matrixWorld); g.computeVertexNormals();
+      const pos = g.getAttribute('position'), nor = g.getAttribute('normal'); col.set(pz.color);
+      for (let k = 0; k < pos.count; k++) { P.push(pos.getX(k), pos.getY(k), pos.getZ(k)); N.push(nor.getX(k), nor.getY(k), nor.getZ(k));
+        let c = col; if (pz.colorAbajo != null) { v.fromBufferAttribute(pos, k); c = col.clone().lerp(new THREE.Color(pz.colorAbajo), Math.max(0, Math.min(1, (pz.yCorte - v.y) / 0.02 + 0.5))); }
+        C.push(c.r, c.g, c.b); SI.push(bi, 0, 0, 0); SW.push(1, 0, 0, 0); } }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); geo.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3));
+    geo.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); geo.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(SI, 4)); geo.setAttribute('skinWeight', new THREE.Float32BufferAttribute(SW, 4));
+    const malla = new THREE.SkinnedMesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }));
+    malla.add(raiz); malla.bind(new THREE.Skeleton(lista)); malla.castShadow = true; malla.frustumCulled = false;
+    const m = new THREE.Group(); m.add(malla); const env = new THREE.Group(); env.add(m); const g = new THREE.Group(); g.add(env);
+    // animaciones: cada clip es una función t (0..1) → { hueso: [rx, ry, rz] } y, opcional, la altura del cuerpo
+    const clips = [], e = new THREE.Euler(), q = new THREE.Quaternion();
+    for (const [nombre, A] of Object.entries(D.clips)) { const n = 25, tiempos = [], porHueso = {}, alturas = [];
+      for (let i = 0; i <= n; i++) { const t = i / n, r = A.f(t); tiempos.push(t * A.dur);
+        for (const h of D.huesos) { const a = r[h.n] || [0, 0, 0]; q.setFromEuler(e.set(a[0], a[1], a[2], 'XYZ')); (porHueso[h.n] = porHueso[h.n] || []).push(q.x, q.y, q.z, q.w); }
+        alturas.push(...D.huesos[0].p.slice(0, 1), D.huesos[0].p[1] + (r._y || 0), D.huesos[0].p[2]); }
+      const pistas = D.huesos.map(h => new THREE.QuaternionKeyframeTrack(tipo + '_' + h.n + '.quaternion', tiempos, porHueso[h.n]));
+      pistas.push(new THREE.VectorKeyframeTrack(tipo + '_' + D.huesos[0].n + '.position', tiempos, alturas));
+      clips.push(new THREE.AnimationClip(nombre, A.dur, pistas)); }
+    return cacheModelos[clave] = { g, clips, vuela: !!D.vuela, anda: !!D.anda, vel: D.vel || 1 }; }
+  const PROC_DISENOS = {
+    gato: v => disenoCuadrupedo([{ largo: 0.42, patas: 0.2, grosor: 0.14, cuello: 0.06, hocico: 0.03, oreja: 0.9, cola: 0.32, colaArriba: 0.9, color: 0x8a8a8a, vientre: 0xd9d9d9, vel: 0.7, paso: 0.55 },
+      { largo: 0.42, patas: 0.2, grosor: 0.14, cuello: 0.06, hocico: 0.03, oreja: 0.9, cola: 0.32, colaArriba: 0.9, color: 0xd08a3c, vientre: 0xf1e0c8, vel: 0.7, paso: 0.55 },
+      { largo: 0.42, patas: 0.2, grosor: 0.14, cuello: 0.06, hocico: 0.03, oreja: 0.9, cola: 0.32, colaArriba: 0.9, color: 0x1e1e1e, vientre: 0x2a2a2a, colorPatas: 0xeeeeee, vel: 0.7, paso: 0.55 }][v % 3]),
+    zorro: v => disenoCuadrupedo({ largo: 0.62, patas: 0.3, grosor: 0.19, cuello: 0.1, hocico: 0.12, oreja: 0.85, cola: 0.45, colaGorda: true, colaArriba: -0.1, color: 0xc8611f, vientre: 0xf3e6d2, colorPatas: 0x2a1a12, colorHocico: 0xc8611f, colorOreja: 0x2a1a12, puntaCola: 0xf5efe6, vel: 1.1, paso: 0.6 }),
+    perro_paseo: v => disenoCuadrupedo([{ largo: 0.65, patas: 0.32, grosor: 0.22, cuello: 0.12, hocico: 0.1, oreja: 0.6, cola: 0.28, colaArriba: 0.6, color: 0xd2a463, vientre: 0xeed9b5, vel: 1.25, paso: 0.5 },
+      { largo: 0.55, patas: 0.24, grosor: 0.2, cuello: 0.1, hocico: 0.07, oreja: 0.5, cola: 0.22, colaArriba: 0.8, color: 0xf2f2f2, vientre: 0xffffff, colorHocico: 0x3a3a3a, vel: 1.25, paso: 0.45 },
+      { largo: 0.75, patas: 0.38, grosor: 0.24, cuello: 0.14, hocico: 0.13, oreja: 0.7, cola: 0.32, colaArriba: 0.3, color: 0x2a2a2a, vientre: 0x9a6a3a, colorPatas: 0x9a6a3a, vel: 1.25, paso: 0.55 }][v % 3]),
+    persona: v => disenoPersona(v),
+    perro: v => PROC_DISENOS.perro_paseo(v),
+    oveja: v => disenoCuadrupedo({ largo: 1.0, patas: 0.42, grosor: 0.5, cuello: 0.14, hocico: 0.16, oreja: 0.32, orejaLado: true, colorCabeza: [0x3a332c, 0xd9d2c4, 0x3a332c][v % 3], escCabeza: [0.85, 0.9, 1.15], colorMuslo: 0x2b2622, musloFino: 0.55,   /* v349 (Carlos: «las ovejas podrían mejorarse»): cara oscura y alargada (o blanca, una de cada tres), patas finas oscuras sin el muslo blanco de cucurucho */ cola: 0.18, colaArriba: -0.6, color: 0xeee8da, vientre: 0xe2dccd, colorPatas: 0x2b2622, colorHocico: 0x2b2622, colorOreja: 0x2b2622, vel: 0.5, paso: 0.7,
+      extras: (G, L) => { const r = azarEdif(v * 31 + 7), out = []; for (let i = 0; i < 16; i++) { const t = i / 15, cad = t < 0.55, a = r() * 6.283, z = -L * 0.3 + t * L * 0.62; out.push({ hueso: cad ? 'cadera' : 'pecho', geo: pBola(G * (0.2 + r() * 0.08), 1), en: [Math.cos(a) * G * 0.34, Math.abs(Math.sin(a)) * G * 0.3 + G * 0.05, cad ? z + L * 0.52 : z - L * 0.1], color: [0xf4efe3, 0xece5d6, 0xf7f2e8][i % 3] }); } out.push({ hueso: 'cabeza', geo: pBola(G * 0.17, 1), en: [0, G * 0.27, -G * 0.1], color: 0xf1ebdf }); return out; } }),   /* v340: vellón de lana en bolas y tupé */
+    vaca: v => disenoCuadrupedo({ largo: 1.9, patas: 0.75, grosor: 0.72, cuello: 0.22, hocico: 0.2, oreja: 0.3, cola: 0.75, colaArriba: -1.2, color: [0x1c1c1c, 0x7a4a2a, 0xe9e4da][v % 3], vientre: 0xf0ece4, colorPatas: [0xe9e4da, 0x7a4a2a, 0xe9e4da][v % 3], colorHocico: 0xd9a8a0, puntaCola: 0x111111, vel: 0.6, paso: 0.95,
+      extras: (G, L) => [[1, 0.2, 'cadera'], [-1, 0.35, 'cadera'], [1, 0.0, 'pecho'], [-1, -0.1, 'pecho']].map(([s, z, h]) => ({ hueso: h, geo: pBola(0.5, 1), esc: [0.05, G * 0.42, L * 0.2], en: [s * G * 0.48, G * 0.1, L * z], color: v % 3 === 2 ? 0x2a2a2a : 0xf3efe7 }))
+        .concat([1, -1].map(s => ({ hueso: 'cabeza', geo: pCono(G * 0.05, G * 0.25, 5), en: [s * G * 0.3, G * 0.3, -G * 0.05], rot: [0, 0, -s * 1.1], color: 0xe9dfc8 }))) }),
+    caballo: v => disenoCuadrupedo({ largo: 1.55, patas: 0.95, grosor: 0.5, cuello: 0.6, hocico: 0.3, oreja: 0.45, cola: 0.7, colaGorda: true, colaArriba: -1.1, color: [0x6b3b1f, 0x2a1d16, 0xb9a48a][v % 3], vientre: [0x6b3b1f, 0x2a1d16, 0xb9a48a][v % 3], colorPatas: [0x2a1a10, 0x1a1210, 0x8a7a66][v % 3], puntaCola: 0x1a1210, vel: 1.1, paso: 0.8,
+      extras: (G, L) => [{ hueso: 'cuello', geo: pCil(G * 0.05, G * 0.16, 0.66, 3), esc: [0.6, 1, 1.4], en: [0, 0.3, -G * 0.14], rot: [0.4, 0, 0], color: 0x1a1210 }, { hueso: 'cabeza', geo: pCono(G * 0.12, G * 0.3, 4), en: [0, G * 0.3, G * 0.12], rot: [0.9, 0, 0], color: 0x1a1210 }] }),   /* v340: crin y tupé */
+    ciervo: v => disenoCuadrupedo({ largo: 1.35, patas: 0.85, grosor: 0.4, cuello: 0.42, hocico: 0.18, oreja: 0.55, cola: 0.12, colaArriba: 0.2, color: 0x8a5a34, vientre: 0xd8c4a6, colorPatas: 0x6b4428, puntaCola: 0xf2ece2, vel: 1.2, paso: 0.75,
+      extras: G => [1, -1].flatMap(s => [{ hueso: 'cabeza', geo: pCil(0.018, 0.026, 0.5, 4), en: [s * 0.12, 0.38, -0.05], rot: [-0.35, 0, -s * 0.45], color: 0xcdb998 },
+        { hueso: 'cabeza', geo: pCil(0.012, 0.018, 0.25, 4), en: [s * 0.2, 0.42, 0.08], rot: [0.5, 0, -s * 0.2], color: 0xcdb998 }, { hueso: 'cabeza', geo: pCil(0.012, 0.018, 0.25, 4), en: [s * 0.25, 0.56, -0.05], rot: [-0.6, 0, -s * 0.9], color: 0xcdb998 }]) }),
+    cierva: v => disenoCuadrupedo({ largo: 1.2, patas: 0.78, grosor: 0.36, cuello: 0.38, hocico: 0.16, oreja: 0.65, cola: 0.1, colaArriba: 0.2, color: 0x9a6a40, vientre: 0xdcc8aa, colorPatas: 0x7a5232, puntaCola: 0xf2ece2, vel: 1.1, paso: 0.7 }),
+    jabali: v => disenoCuadrupedo({ largo: 1.05, patas: 0.32, grosor: 0.55, cuello: 0.08, hocico: 0.28, oreja: 0.4, cola: 0.22, colaArriba: -0.8, color: 0x3a2c22, vientre: 0x4a3a2c, colorPatas: 0x241a14, colorHocico: 0x4a3a2e, vel: 0.9, paso: 0.55,
+      extras: G => [{ hueso: 'pecho', geo: pCaja(G * 0.25, G * 0.25, G * 1.2), en: [0, G * 0.48, -G * 0.2], color: 0x241a14 }, { hueso: 'cabeza', geo: pCil(G * 0.16, G * 0.16, 0.03, 8), en: [0, -G * 0.1, G * 0.3 + 0.28], rot: [Math.PI / 2, 0, 0], color: 0x6a4a3e }]
+        .concat([1, -1].map(s => ({ hueso: 'cabeza', geo: pCono(0.02, 0.09, 4), en: [s * G * 0.14, -G * 0.08, G * 0.45], rot: [-0.6, 0, s * 0.3], color: 0xf2ead8 }))) }),
+    lobo: v => disenoCuadrupedo({ largo: 0.95, patas: 0.5, grosor: 0.3, cuello: 0.16, hocico: 0.16, oreja: 0.75, cola: 0.42, colaGorda: true, colaArriba: -0.5, color: 0x77726a, vientre: 0xcfc8bb, colorPatas: 0x8a847a, colorHocico: 0x9a948a, colorOreja: 0x55514a, puntaCola: 0x3a3732, vel: 1.2, paso: 0.55 }),
+    conejo: v => disenoCuadrupedo({ largo: 0.32, patas: 0.09, grosor: 0.16, cuello: 0.04, hocico: 0.03, oreja: 1.5, anchoOreja: 0.3, cola: 0.05, colaArriba: 0.8, color: [0x8a7056, 0xb59a7a][v % 2], vientre: 0xdccbb4, colorOreja: 0x7a6248, vel: 0.7, paso: 0.35,
+      extras: G => [{ hueso: 'cadera', geo: pBola(G * 0.18, 0), en: [0, G * 0.25, -0.02], color: 0xf5f2ec }] }),
+    cuervo: v => disenoAve({ largo: 0.42, altura: 0.2, ala: 0.5, pico: 0.2, aleteo: 0.32, color: 0x1b1d22, vientre: 0x22252b, colorCabeza: 0x15171b, colorAla: 0x1b1d22, puntaAla: 0x0f1013, colorPico: 0x111111, colorPata: 0x1a1a1a }),
+    /* R21z (Carlos: «vamos a añadir los de montaña… lobos, ciervos y otros animales salvajes»): cabra montés, corzo y buitre leonado */
+    cabra: v => disenoCuadrupedo({ largo: 1.1, patas: 0.6, grosor: 0.38, cuello: 0.26, hocico: 0.16, oreja: 0.38, cola: 0.1, colaArriba: 0.3, color: [0x8a7258, 0x7a6450, 0x968066][v % 3], vientre: 0xd6c8b2, colorPatas: 0x3a2e24, colorHocico: 0x4a3c30, vel: 0.9, paso: 0.7,
+      extras: G => [1, -1].flatMap(sg => [0, 1, 2, 3].map(k => ({ hueso: 'cabeza', geo: pCil(0.022 - k * 0.004, 0.034 - k * 0.005, 0.2, 5), en: [sg * (0.05 + k * 0.015), 0.16 + Math.sin(k * 0.5) * 0.12, -0.02 - k * 0.11], rot: [-0.7 - k * 0.45, 0, -sg * 0.15], color: 0x6b5a48 }))) }),
+    corzo: v => disenoCuadrupedo({ largo: 0.95, patas: 0.62, grosor: 0.3, cuello: 0.32, hocico: 0.14, oreja: 0.6, cola: 0.05, colaArriba: 0.2, color: [0xa0542a, 0x8a5a3a, 0x9a5a30][v % 3], vientre: 0xe8dccb, colorPatas: 0x7a4a2c, vel: 1.2, paso: 0.75,
+      extras: G => [{ hueso: 'cadera', geo: pBola(G * 0.32, 1), en: [0, G * 0.05, -G * 0.55], esc: [1, 0.9, 0.5], color: 0xf2ece2 }].concat(v % 2 ? [] : [1, -1].map(sg => ({ hueso: 'cabeza', geo: pCil(0.01, 0.016, 0.22, 4), en: [sg * 0.06, 0.24, -0.02], rot: [-0.2, 0, -sg * 0.2], color: 0xcdb998 }))) }),
+    buitre: v => disenoAve({ largo: 1.0, altura: 0.45, ala: 1.35, pico: 0.14, aleteo: 0.5, color: 0x8a6a44, vientre: 0x7a5a38, colorCabeza: 0xe8dfcf, colorAla: 0x6b4c2e, puntaAla: 0x2a1c12, colorCola: 0x3a2a1c, colorPico: 0xcfc6b4, colorPata: 0x9a9a9a }),
+    aguila: v => disenoAve({ largo: 0.8, altura: 0.4, ala: 1.0, pico: 0.16, aleteo: 0.9, color: 0x5a3a1e, vientre: 0x4a2f18, colorCabeza: 0xeae6dc, colorAla: 0x5a3a1e, puntaAla: 0x2e1e10, colorCola: 0xeae6dc, colorPico: 0xe0b020, colorPata: 0xe0b020 }),
+    gallina: v => disenoAve({ suelo: true, largo: 0.36, altura: 0.22, patas: 0.1, ala: 0.18, pico: 0.1, aleteo: 0.3, vel: 0.35, color: [0x9a5a2a, 0xf0ebe0, 0x3a2a22][v % 3], vientre: [0xb07040, 0xf5f1e8, 0x4a3a2e][v % 3], colorCabeza: [0x9a5a2a, 0xf0ebe0, 0x3a2a22][v % 3], colorPico: 0xe2b23a, colorPata: 0xe2b23a,
+      extras: L => [{ hueso: 'cabeza', geo: pCaja(L * 0.03, L * 0.1, L * 0.12), en: [0, L * 0.14, 0.01], color: 0xd02a20 }, { hueso: 'cabeza', geo: pCaja(L * 0.03, L * 0.08, L * 0.04), en: [0, -L * 0.1, L * 0.1], color: 0xd02a20 }] }),
+    gallo: v => disenoAve({ suelo: true, largo: 0.42, altura: 0.27, patas: 0.13, ala: 0.22, pico: 0.1, aleteo: 0.3, vel: 0.35, color: 0x8a2e18, vientre: 0x2a2018, colorCabeza: 0xd88a2a, colorAla: 0x5a3a1a, colorCola: 0x1a3a2a, colorPico: 0xe2b23a, colorPata: 0xe2b23a,
+      extras: L => [{ hueso: 'cabeza', geo: pCaja(L * 0.035, L * 0.16, L * 0.18), en: [0, L * 0.17, 0.01], color: 0xe02a20 }, { hueso: 'cabeza', geo: pCaja(L * 0.03, L * 0.1, L * 0.05), en: [0, -L * 0.12, L * 0.1], color: 0xe02a20 },
+        { hueso: 'cola', geo: pCaja(L * 0.05, L * 0.4, L * 0.3), en: [0, L * 0.18, -L * 0.1], rot: [-0.5, 0, 0], color: 0x123a2a }] }),
+    paloma: v => disenoAve({ largo: 0.3, altura: 0.12, ala: 0.3, pico: 0.12, aleteo: 0.22, color: 0x8b93a3, vientre: 0x9aa2b1, colorCabeza: 0x5e6b7a, colorAla: 0x9aa2b1, puntaAla: 0x3c4450, colorCola: 0x4a5260, colorPico: 0x444444, colorPata: 0xb5505a }),
+    gorrion: v => disenoAve({ largo: 0.15, altura: 0.07, ala: 0.13, pico: 0.12, aleteo: 0.12, color: 0x8a6440, vientre: 0xd8cbb0, colorCabeza: 0x6b4a2e, colorAla: 0x7a5432, puntaAla: 0x3b2a1a, colorPico: 0x333333 }) };
+  function modeloQ(esp, v){ const A = ANIMQ[esp], R = cargarAnimalesQ.r; if (!A || !R) return null; const i = (v || 0) % A.m.length, k = A.m[i], gl = R[k]; if (!gl) return null;
+    const clave = 'q:' + esp + ':' + i; if (cacheModelos[clave]) return cacheModelos[clave];
+    const { SkeletonUtils } = THREE; const m = clonarConEsqueleto(gl.scene), tinte = A.tintes && A.tintes[i];
+    m.traverse(o => { if (!o.isMesh) return; o.castShadow = true; o.frustumCulled = false; if (tinte) o.material = [].concat(o.material).map(x => tinte[x.name] != null ? Object.assign(x.clone(), { color: new THREE.Color(tinte[x.name]) }) : x).reduce((a, x, j, L) => L.length > 1 ? L : x, null); });
+    const env = new THREE.Group(), g = new THREE.Group(); env.add(m); g.add(env);
+    const clip = re => gl.animations.find(a => re.test(a.name)), ren = (c, n) => { if (!c) return null; const x = c.clone(); x.name = n; return x; };
+    const clips = [ren(clip(/^Walk$/), 'andar'), ren(clip(/^Idle$/), 'quieto'), ren(clip(/^Eating$/) || clip(/^Idle\.00[12]$/) || clip(/^Idle$/), 'comer')].filter(Boolean);
+    const mez = new THREE.AnimationMixer(m); const q = clips.find(c => c.name === 'quieto'); if (q) { mez.clipAction(q).play(); mez.update(0.01); } m.updateMatrixWorld(true);
+    m.traverse(o => { if (o.isSkinnedMesh) { o.skeleton.update(); o.boundingBox = null; } });
+    const c1 = new THREE.Box3().setFromObject(env), alto = Array.isArray(A.alto) ? A.alto[i] : A.alto; env.scale.setScalar(alto / Math.max(0.01, c1.getSize(new THREE.Vector3()).y)); env.updateMatrixWorld(true);
+    const c2 = new THREE.Box3().setFromObject(env), cc = c2.getCenter(new THREE.Vector3()); env.position.set(-cc.x, -c2.min.y, -cc.z); mez.stopAllAction();
+    const P = PROC_DISENOS[esp] ? procModelo(esp, 0) : null;
+    return cacheModelos[clave] = { g, clips, vuela: false, anda: true, vel: P ? P.vel : 1 }; }
+  const ANIMQ = { oveja: { m: ['oveja', 'oveja', 'oveja'], alto: 1.05, tintes: [null, { 'White.002': 0xd8cfbf }, { 'White.002': 0xb9ad98 }] },
+    vaca: { m: ['vaca', 'vaca', 'vacaFrisona', 'toro'], alto: [1.45, 1.45, 1.45, 1.55], tintes: [null, { Main: 0x161412, Main_Light: 0x3a352f, Muzzle: 0x2a201a }, null, null] },
+    caballo: { m: ['caballoCastano', 'caballo', 'caballoCastano', 'burro'], alto: [1.7, 1.7, 1.7, 1.35], tintes: [null, null, { Main: 0x161311, Main_Dark: 0x0c0a08, Main_Light: 0x2a2622 }, null] },
+    ciervo: { m: ['ciervo'], alto: 1.9 }, cierva: { m: ['cierva'], alto: 1.35 }, lobo: { m: ['lobo'], alto: 0.85 }, zorro: { m: ['zorro'], alto: 0.5 },
+    perro: { m: ['perro', 'perroLobo', 'perro'], alto: [0.6, 0.7, 0.6], tintes: [null, null, { Main: 0x2a2520 }] } };
+  async function cargarAnimalesQ(){ if (cargarAnimalesQ.r !== undefined) return cargarAnimalesQ.r;
+    try { if (!(window.RECURSOS_SIM && RECURSOS_SIM.animalesQ)) await cargarScript('recursos/animales-q.js'); const R = {};
+      for (const [k, d] of Object.entries(RECURSOS_SIM.animalesQ)) R[k] = await new Promise((ok, mal) => new GLTFLoaderSim().parse(b64aBuffer(d.glb), '', ok, mal));
+      log('3D: animales de Quaternius: ' + Object.keys(R).join(', ') + '.'); return cargarAnimalesQ.r = R; }
+    catch(e) { log('3D: sin animales de Quaternius (' + e.message + ')'); return cargarAnimalesQ.r = null; } }
+  function clonarConEsqueleto(src){
+    const deSrc = new Map(), aClon = new Map(), clon = src.clone();
+    const par = (a, b, f) => { f(a, b); for (let i = 0; i < a.children.length; i++) par(a.children[i], b.children[i], f); };
+    par(src, clon, (a, b) => { deSrc.set(b, a); aClon.set(a, b); });
+    clon.traverse(n => { if (!n.isSkinnedMesh) return; const s = deSrc.get(n), huesos = s.skeleton.bones;
+      n.skeleton = s.skeleton.clone(); n.bindMatrix.copy(s.bindMatrix); n.skeleton.bones = huesos.map(h => aClon.get(h)); n.bind(n.skeleton, n.bindMatrix); });
+    return clon;
+  }
+  function espejarLadoQueFalta(sm){ const g = sm.geometry, B = sm.skeleton.bones, inv = sm.skeleton.boneInverses, si = g.getAttribute('skinIndex'), sw = g.getAttribute('skinWeight'), pos = g.getAttribute('position'); if (!si || !sw || !inv) return 0;
+    const gemelo = n => /_L/.test(n) ? n.replace(/_L/g, '_R') : /_R/.test(n) ? n.replace(/_R/g, '_L') : /L$/.test(n) ? n.replace(/L$/, 'R') : /R$/.test(n) ? n.replace(/R$/, 'L') : null;
+    const lado = n => /_L|L$/.test(n) ? 'L' : /_R|R$/.test(n) ? 'R' : null, idx = new Map(B.map((b, i) => [b.name, i]));
+    const prin = k => { let bi = 0, bw = -1; for (let c = 0; c < si.itemSize; c++) { const w = sw.getComponent(k, c); if (w > bw) { bw = w; bi = si.getComponent(k, c); } } return B[bi] ? B[bi].name : ''; };
+    const n = pos.count, pv = new Array(n), cuenta = {}; for (let k = 0; k < n; k++) { pv[k] = prin(k); cuenta[pv[k]] = (cuenta[pv[k]] || 0) + 1; }
+    const huerfano = nm => lado(nm) && gemelo(nm) && idx.has(gemelo(nm)) && !cuenta[gemelo(nm)];   /* hueso con piezas cuyo gemelo no tiene ninguna */
+    let nh = 0; for (let k = 0; k < n; k++) if (huerfano(pv[k])) nh++; if (nh < 20) return 0; const de = lado(pv.find(huerfano));
+    const bp = inv.map(m => new THREE.Vector3().setFromMatrixPosition(m.clone().invert())); let eje = 0, sep = 0, mid = 0;
+    for (const [nm, i] of idx) { if (lado(nm) !== de) continue; const j = idx.get(gemelo(nm)); if (j == null) continue; const d = bp[i].clone().sub(bp[j]);
+      for (let a = 0; a < 3; a++) if (Math.abs(d.getComponent(a)) > sep) { sep = Math.abs(d.getComponent(a)); eje = a; mid = (bp[i].getComponent(a) + bp[j].getComponent(a)) / 2; } }
+    if (sep < 1e-4) return 0;
+    const usa = new Uint8Array(n); for (let k = 0; k < n; k++) if (huerfano(pv[k])) usa[k] = 1;
+    const I = g.index ? Array.from(g.index.array) : Array.from({ length: n }, (_, k) => k), tris = [];
+    for (let t = 0; t < I.length; t += 3) if (usa[I[t]] + usa[I[t + 1]] + usa[I[t + 2]] >= 2) tris.push(I[t], I[t + 1], I[t + 2]);
+    const copia = new Map(), orden = []; for (const v of tris) if (!copia.has(v)) { copia.set(v, n + orden.length); orden.push(v); }
+    const bm = sm.bindMatrix, bmi = sm.bindMatrixInverse, vv = new THREE.Vector3(), nn = new THREE.Vector3(), nrm = g.getAttribute('normal');
+    for (const [nombre, at] of Object.entries(g.attributes)) { const sz = at.itemSize, A = new at.array.constructor((n + orden.length) * sz); A.set(at.array);
+      orden.forEach((v, q) => { const o = (n + q) * sz; for (let c = 0; c < sz; c++) A[o + c] = at.array[v * sz + c];
+        if (nombre === 'position') { vv.fromBufferAttribute(at, v).applyMatrix4(bm); vv.setComponent(eje, 2 * mid - vv.getComponent(eje)); vv.applyMatrix4(bmi); A[o] = vv.x; A[o + 1] = vv.y; A[o + 2] = vv.z; }
+        else if (nombre === 'normal') { nn.fromBufferAttribute(at, v).transformDirection(bm); nn.setComponent(eje, -nn.getComponent(eje)); nn.transformDirection(bmi); A[o] = nn.x; A[o + 1] = nn.y; A[o + 2] = nn.z; }
+        else if (nombre === 'skinIndex') for (let c = 0; c < sz; c++) { const b = B[at.array[v * sz + c]]; if (b && lado(b.name)) { const j = idx.get(gemelo(b.name)); if (j != null) A[o + c] = j; } } });
+      g.setAttribute(nombre, new THREE.BufferAttribute(A, sz, at.normalized)); }
+    const nuevo = I.slice(); for (let t = 0; t < tris.length; t += 3) nuevo.push(copia.get(tris[t]), copia.get(tris[t + 2]), copia.get(tris[t + 1]));   /* vueltas al revés: el espejo invierte las caras */
+    g.setIndex(nuevo); g.computeBoundingSphere(); return orden.length; }
+  function arreglarSimetria(sm){ const B = sm.skeleton.bones, inv = sm.skeleton.boneInverses, si = sm.geometry.getAttribute('skinIndex'), pos = sm.geometry.getAttribute('position'); if (!si || !inv) return 0;
+    const gemelo = n => /_L/.test(n) ? n.replace(/_L/g, '_R') : /_R/.test(n) ? n.replace(/_R/g, '_L') : /L$/.test(n) ? n.replace(/L$/, 'R') : /R$/.test(n) ? n.replace(/R$/, 'L') : null;
+    const lado = n => /_L|L$/.test(n) ? 'L' : /_R|R$/.test(n) ? 'R' : null, idx = new Map(B.map((b, i) => [b.name, i]));
+    const bp = inv.map(m => new THREE.Vector3().setFromMatrixPosition(m.clone().invert()));   /* posición de cada hueso en reposo, en el espacio de la malla */
+    let eje = 0, sep = 0, mid = 0, sL = 0;
+    for (const [n, i] of idx) { if (lado(n) !== 'L') continue; const j = idx.get(gemelo(n)); if (j == null) continue; const d = bp[i].clone().sub(bp[j]);
+      for (let a = 0; a < 3; a++) if (Math.abs(d.getComponent(a)) > sep) { sep = Math.abs(d.getComponent(a)); eje = a; mid = (bp[i].getComponent(a) + bp[j].getComponent(a)) / 2; sL = Math.sign(d.getComponent(a)); } }
+    if (sep < 1e-4) return 0; let n = 0;
+    const vv = new THREE.Vector3();
+    for (let k = 0; k < si.count; k++) { const x = vv.fromBufferAttribute(pos, k).applyMatrix4(sm.bindMatrix).getComponent(eje) - mid;   /* el vértice, en el mismo espacio que los huesos */ if (Math.abs(x) < sep * 0.08) continue; const quiere = Math.sign(x) === sL ? 'L' : 'R';
+      for (let c = 0; c < si.itemSize; c++) { const b = B[si.getComponent(k, c)]; if (!b) continue; const l = lado(b.name); if (!l || l === quiere) continue; const j = idx.get(gemelo(b.name)); if (j == null) continue; si.setComponent(k, c, j); n++; } }
+    if (n) si.needsUpdate = true; return n; }
+  function disenoCuadrupedo(o){ const L = o.largo, H = o.patas, c = o.color, c2 = o.vientre || c, cp = o.colorPatas || c;
+    const huesos = [{ n: 'cadera', p: [0, H + o.grosor * 0.4, -L * 0.32] }, { n: 'pecho', p: [0, 0.02, L * 0.62], padre: 'cadera' }, { n: 'cuello', p: [0, o.grosor * 0.35, L * 0.1], padre: 'pecho' },
+      { n: 'cabeza', p: [0, o.cuello, o.cuello * 0.35], padre: 'cuello' }, { n: 'cola', p: [0, o.grosor * 0.25, -L * 0.08], padre: 'cadera' }, { n: 'cola2', p: [0, 0, -o.cola * 0.5], padre: 'cola' }];
+    for (const [s, lado] of [[1, 'I'], [-1, 'D']]) { huesos.push({ n: 'pd' + lado, p: [s * o.grosor * 0.38, -o.grosor * 0.15, L * 0.02], padre: 'pecho' }, { n: 'pd2' + lado, p: [0, -H * 0.5, 0], padre: 'pd' + lado },
+        { n: 'pt' + lado, p: [s * o.grosor * 0.38, -o.grosor * 0.15, -L * 0.02], padre: 'cadera' }, { n: 'pt2' + lado, p: [0, -H * 0.5, 0], padre: 'pt' + lado }); }
+    const G = o.grosor, piezas = [
+      /* v340 (Carlos: «los caballos son muy cuadrados, y las ovejas»): cuerpo de barril (dos óvalos que se solapan), cabeza ovalada con hocico que se estrecha, patas redondas con cuartilla y casco */
+      { hueso: 'cadera', geo: pBola(0.5, 2), esc: [G * 0.98, G * 0.9, L * 0.68], en: [0, 0, L * 0.2], color: c, colorAbajo: c2, yCorte: H + G * 0.2 },
+      { hueso: 'pecho', geo: pBola(0.5, 2), esc: [G * 1.02, G * 1.0, L * 0.56], en: [0, 0, L * 0.0], color: c, colorAbajo: c2, yCorte: H + G * 0.2 },
+      { hueso: 'cadera', geo: pBola(0.5, 2), esc: [G * 1.04, G * 0.98, L * 0.6], en: [0, -G * 0.02, L * 0.5], color: c, colorAbajo: c2, yCorte: H + G * 0.2 },   /* la panza, para que no haga cintura */
+      { hueso: 'cuello', geo: pCil(G * 0.24, G * 0.36, o.cuello * 1.15, 10), en: [0, o.cuello * 0.45, o.cuello * 0.15], rot: [0.4, 0, 0], color: c },
+      { hueso: 'cuello', geo: pBola(0.5, 2), esc: [G * 0.7, G * 0.72, G * 0.78], en: [0, 0, 0], color: c },   /* v349 (Carlos: «cuando mueven la cabeza… cabeza y cuerpo separados»): bola en la unión, tapa el hueco al bajar a pastar */
+      { hueso: 'cabeza', geo: pBola(0.5, 2), esc: [G * 0.58, G * 0.56, G * 0.66].map((x, i) => x * ((o.escCabeza || [1, 1, 1])[i])), en: [0, 0, 0], color: o.colorCabeza || c },
+      { hueso: 'cabeza', geo: pBola(0.5, 2), esc: [G * 0.4, G * 0.42, o.hocico * 1.1 + G * 0.32], en: [0, -G * 0.13, G * 0.1 + o.hocico * 0.55], color: o.colorHocico || c },   /* el hocico sale de la cabeza estrechándose */
+      { hueso: 'cabeza', geo: pBola(0.5, 1), esc: [G * 0.16, G * 0.08, G * 0.05], en: [0, -G * 0.1, G * 0.24 + o.hocico * 1.1], color: 0x1a1a1a },
+      { hueso: 'cola', geo: pCil(G * 0.12, G * 0.16, o.cola * 0.55, 5), en: [0, 0, -o.cola * 0.25], rot: [Math.PI / 2, 0, 0], color: c },
+      { hueso: 'cola2', geo: pCil(o.colaGorda ? G * 0.2 : G * 0.08, G * 0.12, o.cola * 0.55, 5), en: [0, 0, -o.cola * 0.25], rot: [Math.PI / 2, 0, 0], color: o.puntaCola || c } ];
+    for (const s of [1, -1]) { piezas.push({ hueso: 'cabeza', geo: pCono(G * (o.anchoOreja || o.oreja) * 0.5, G * o.oreja, 4), esc: [1, 1, 0.45], en: o.orejaLado ? [s * G * 0.34, G * 0.12, -G * 0.05] : [s * G * 0.2, G * 0.38, -G * 0.05], rot: o.orejaLado ? [0, 0, s * 1.75] : [-0.15, 0, s * 0.2], color: o.colorOreja || c });
+      piezas.push({ hueso: 'cabeza', geo: pBola(G * 0.045, 1), en: [s * G * 0.26, G * 0.08, G * 0.18], color: 0x111111 }); }
+    for (const l of ['I', 'D']) for (const pr of ['pd', 'pt']) { piezas.push({ hueso: pr + l, geo: pCil(G * (pr === 'pt' ? 0.22 : 0.17) * (o.musloFino || 1), G * 0.09, H * 0.6, 8), en: [0, -H * 0.22, 0], color: o.colorMuslo || c });   /* el muslo, ancho arriba */
+      piezas.push({ hueso: pr + '2' + l, geo: pBola(G * 0.085, 1), en: [0, 0, 0], color: cp }); piezas.push({ hueso: pr + '2' + l, geo: pCil(G * 0.075, G * 0.065, H * 0.5, 8), en: [0, -H * 0.25, 0], color: cp }); piezas.push({ hueso: pr + '2' + l, geo: pCil(G * 0.1, G * 0.085, G * 0.12, 8), en: [0, -H * 0.47, 0], color: 0x1d1a17 }); }
+    if (o.extras) piezas.push(...o.extras(G, L, H));
+    const paso = (t, f) => pSin(pPI2 * (t + f));
+    const clips = {
+      andar: { dur: o.paso, f: t => ({ _y: Math.abs(pSin(pPI2 * t * 2)) * H * 0.03, cuello: [0.05 * pSin(pPI2 * t * 2), 0, 0], cabeza: [0.08 * pSin(pPI2 * t * 2), 0, 0], cola: [0.2 + o.colaArriba, 0.3 * pSin(pPI2 * t), 0], cola2: [0.15, 0.4 * pSin(pPI2 * t + 1), 0],
+        pdI: [0.5 * paso(t, 0), 0, 0], pd2I: [-0.6 * Math.max(0, paso(t, 0.25)), 0, 0], ptD: [0.5 * paso(t, 0.05), 0, 0], pt2D: [0.7 * Math.max(0, paso(t, 0.3)), 0, 0],
+        pdD: [0.5 * paso(t, 0.5), 0, 0], pd2D: [-0.6 * Math.max(0, paso(t, 0.75)), 0, 0], ptI: [0.5 * paso(t, 0.55), 0, 0], pt2I: [0.7 * Math.max(0, paso(t, 0.8)), 0, 0] }) },
+      quieto: { dur: 4, f: t => ({ _y: pSin(pPI2 * t * 2) * H * 0.008, cuello: [0.1 + 0.08 * pSin(pPI2 * t), 0, 0], cabeza: [0, 0.5 * pSin(pPI2 * t), 0], cola: [0.1 + o.colaArriba, 0.35 * pSin(pPI2 * t * 2), 0], cola2: [0.2, 0.5 * pSin(pPI2 * t * 2 + 1), 0] }) },
+      comer: { dur: 3, f: t => ({ pecho: [0.12, 0, 0], cuello: [1.55 + 0.08 * pSin(pPI2 * t * 3), 0, 0], cabeza: [0.15, 0.15 * pSin(pPI2 * t), 0],   /* v349: el cuello baja hasta la hierba (antes se quedaba horizontal con la cabeza colgando) */ cola: [0.1 + o.colaArriba, 0.3 * pSin(pPI2 * t * 2), 0] }) } };
+    return { huesos, piezas, clips, anda: true, vel: o.vel }; }
+  const azarEdif = seed => { let sem = (seed * 2654435761) >>> 0 || 7; return () => { sem = (sem + 0x6D2B79F5) | 0; let t = Math.imul(sem ^ (sem >>> 15), 1 | sem); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
+  function disenoAve(o){ const L = o.largo, c = o.color, huesos = [{ n: 'cuerpo', p: [0, o.altura, 0] }, { n: 'cabeza', p: [0, L * 0.18, L * 0.35], padre: 'cuerpo' }, { n: 'cola', p: [0, 0, -L * 0.38], padre: 'cuerpo' }];
+    for (const [s, l] of [[1, 'I'], [-1, 'D']]) huesos.push({ n: 'ala' + l, p: [s * L * 0.16, L * 0.08, L * 0.05], padre: 'cuerpo' }, { n: 'ala2' + l, p: [s * o.ala * 0.5, 0, 0], padre: 'ala' + l }, { n: 'pata' + l, p: [s * L * 0.06, -L * 0.15, 0], padre: 'cuerpo' });
+    const piezas = [{ hueso: 'cuerpo', geo: pBola(L * 0.25, 1), esc: [0.8, 0.8, 1.45], color: c, colorAbajo: o.vientre || c, yCorte: o.altura - L * 0.05 },
+      { hueso: 'cabeza', geo: pBola(L * 0.14, 1), color: o.colorCabeza || c }, { hueso: 'cabeza', geo: pCono(L * 0.05, L * o.pico, 4), rot: [Math.PI / 2, 0, 0], en: [0, -L * 0.02, L * 0.12 + L * o.pico / 2], color: o.colorPico || 0x333333 },
+      { hueso: 'cola', geo: pCaja(L * 0.22, L * 0.03, L * 0.35), en: [0, 0, -L * 0.15], color: o.colorCola || c } ];
+    for (const s of [1, -1]) piezas.push({ hueso: 'cabeza', geo: pCaja(L * 0.03, L * 0.03, L * 0.02), en: [s * L * 0.1, L * 0.03, L * 0.07], color: 0x111111 });
+    for (const [s, l] of [[1, 'I'], [-1, 'D']]) { piezas.push({ hueso: 'ala' + l, geo: pCaja(o.ala * 0.5, L * 0.03, L * 0.42), en: [s * o.ala * 0.25, 0, -L * 0.05], color: o.colorAla || c },
+        { hueso: 'ala2' + l, geo: pCaja(o.ala * 0.5, L * 0.025, L * 0.3), en: [s * o.ala * 0.25, 0, -L * 0.1], color: o.puntaAla || o.colorAla || c },
+        { hueso: 'pata' + l, geo: pCil(L * (o.patas ? 0.035 : 0.02), L * (o.patas ? 0.028 : 0.015), o.patas || L * 0.2, 4), en: [0, -(o.patas || L * 0.16) / 2, 0], color: o.colorPata || 0x8a6a3a }); }
+    if (o.extras) piezas.push(...o.extras(L));
+    const clips = {
+      volar: { dur: o.aleteo, f: t => { const a = pSin(pPI2 * t); return { _y: -a * L * 0.08, alaI: [0, 0, 0.5 * a], ala2I: [0, 0, 0.3 * pSin(pPI2 * t - 0.6)], alaD: [0, 0, -0.5 * a], ala2D: [0, 0, -0.3 * pSin(pPI2 * t - 0.6)], cola: [0.1 * a, 0, 0], pataI: [1.2, 0, 0], pataD: [1.2, 0, 0] }; } },
+      andar: { dur: 0.7, f: t => { const a = pSin(pPI2 * t); return { _y: Math.abs(a) * L * 0.04, pataI: [0.5 * a, 0, 0], pataD: [-0.5 * a, 0, 0], cabeza: [0, 0, 0], alaI: [0, 1.45, -0.25], alaD: [0, -1.45, 0.25], ala2I: [0, 0.25, 0], ala2D: [0, -0.25, 0], cuerpo: [0.05 * a, 0, 0] }; } },
+      comer: { dur: 1.6, f: t => { const p = Math.max(0, pSin(pPI2 * t * 2)); return { cuerpo: [0.5 * p, 0, 0], cabeza: [0.6 * p, 0, 0], alaI: [0, 1.45, -0.25], alaD: [0, -1.45, 0.25], ala2I: [0, 0.25, 0], ala2D: [0, -0.25, 0] }; } },
+      quieto: { dur: 3, f: t => ({ alaI: [0, 1.45, -0.25], ala2I: [0, 0.25, 0], alaD: [0, -1.45, 0.25], ala2D: [0, -0.25, 0],   /* alas plegadas hacia atrás, pegadas al cuerpo */ cabeza: [0.6 * Math.max(0, pSin(pPI2 * t * 2)), 0.4 * pSin(pPI2 * t), 0], cola: [-0.2, 0, 0] }) } };
+    return { huesos, piezas, clips, vuela: !o.suelo, anda: !!o.suelo, vel: o.vel || 0.4 }; }
+  function b64aBuffer(s){ const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u.buffer; }  /* nuevos: buitre leonado (planea sobre los puertos) y cigüeña blanca (en prados y riberas) */
+  PROC_DISENOS.buitre = v => disenoAve({ largo: 1.0, altura: 0.5, ala: 1.35, pico: 0.12, aleteo: 1.4, color: 0x8a6a42, vientre: 0x9a7a52, colorCabeza: 0xe8dcc6, colorAla: 0x7a5a36, puntaAla: 0x1e1610, colorCola: 0x2a2018, colorPico: 0x6a6a6a, colorPata: 0x7a7a7a });
+  PROC_DISENOS.ciguena = v => disenoAve({ suelo: true, largo: 0.9, altura: 0.75, patas: 0.55, ala: 0.5, pico: 0.38, aleteo: 0.9, vel: 0.5, color: 0xf2f0ea, vientre: 0xf6f4ee, colorCabeza: 0xf4f2ec, colorAla: 0xf0eee8, puntaAla: 0x141414, colorCola: 0xf0eee8, colorPico: 0xd2381e, colorPata: 0xd2381e });
+
+  /* ---------------- dónde va cada uno (clase de uso → [probabilidad por cuadro de 100 m, grupos]) ----------------
+     grupo: [especie, mín, máx, peso]. Clases: 3 cereal, 4 huerta, 5 olivar, 6 pradera, 7 pastizal, 8 matorral, 9 encinar, 10 dehesa,
+     11-12 robledal/hayedo, 13-15 pinares, 16 ribera, 20 parque urbano */
+  const PASTO = [['vaca', 2, 6, 4], ['oveja', 6, 14, 4], ['caballo', 1, 4, 2], ['ciguena', 1, 3, 1]];
+  const MONTE = [['cierva', 2, 4, 3], ['ciervo', 1, 2, 2], ['jabali', 1, 3, 3], ['zorro', 1, 1, 1]];
+  const TABLA = {
+    6: [0.22, PASTO], 7: [0.2, PASTO], 10: [0.25, [['vaca', 3, 7, 4], ['vaca', 1, 1, 1], ['oveja', 6, 14, 3], ['caballo', 1, 3, 1], ['cierva', 1, 3, 1]]],
+    3: [0.05, [['oveja', 8, 16, 2], ['conejo', 1, 3, 3], ['ciguena', 1, 2, 1]]], 4: [0.05, [['gallina', 3, 6, 2], ['perro', 1, 1, 1], ['ciguena', 1, 2, 1]]],
+    5: [0.03, [['conejo', 1, 2, 2], ['perro', 1, 1, 1]]], 8: [0.07, [['oveja', 6, 12, 2], ['conejo', 1, 3, 2], ['zorro', 1, 1, 1], ['jabali', 1, 2, 1]]],
+    9: [0.12, MONTE], 11: [0.13, MONTE], 12: [0.13, MONTE], 13: [0.1, MONTE], 14: [0.09, MONTE], 15: [0.12, MONTE],
+    16: [0.08, [['ciguena', 1, 2, 2], ['conejo', 1, 2, 1], ['jabali', 1, 2, 1], ['vaca', 2, 4, 1]]], 20: [0.05, [['perro', 1, 1, 2], ['conejo', 1, 1, 1]]] };
+  const ALTO = { conejo: 1.4, gallina: 1.4, gallo: 1.4 };   /* los pequeños, algo mayores para que se vean */
+  const hsh = (x, y, k) => { let h = (Math.imul(x | 0, 73856093) ^ Math.imul(y | 0, 19349663) ^ Math.imul(k | 0, 83492791)) >>> 0; h = Math.imul(h ^ (h >>> 15), 2246822507) >>> 0; h = Math.imul(h ^ (h >>> 13), 3266489909) >>> 0; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+  const pick = (L, r) => { let t = 0; for (const g of L) t += g[3]; let a = r * t; for (const g of L) { if ((a -= g[3]) <= 0) return g; } return L[L.length - 1]; };
+
+  function modelo(esp, v) { return modeloQ(esp, v) || (PROC_DISENOS[esp] ? procModelo(esp, v % 3) : null); }
+
+  /* 7-dic: como la bici, los huesos de cada animal se calculan respecto a su propia malla (en coordenadas del mundo, a 135 km del origen, la tarjeta pierde ≈1,5 cm y el animal tiembla) */
+  function huesosLocales(raiz) { raiz.traverse(o => { if (!o.isSkinnedMesh || o.userData.huesosLocales) return; o.userData.huesosLocales = true; const sk = o.skeleton, mi = new THREE.Matrix4(), t = new THREE.Matrix4();
+      o.bindMode = 'detached'; o.bindMatrixInverse.identity();
+      if (sk.userData && sk.userData.dueno && sk.userData.dueno !== o) { o.skeleton = new THREE.Skeleton(sk.bones, sk.boneInverses); } const SK = o.skeleton; SK.userData = { dueno: o };
+      SK.update = function () { mi.copy(o.matrixWorld).invert(); for (let i = 0; i < this.bones.length; i++) { t.multiplyMatrices(mi, this.bones[i] ? this.bones[i].matrixWorld : o.matrixWorld).multiply(this.boneInverses[i]); t.toArray(this.boneMatrices, i * 16); } if (this.boneTexture) this.boneTexture.needsUpdate = true; }; }); }
+  function poblador(api) {
+    const B = 100, R_PON = 320, R_QUITA = 420, R_ANIMA = 180, G = new THREE.Group(); G.name = 'animales'; api.G.add(G);
+    const BLQ = new Map(), VIVOS = new Set(), AVES = []; let listoQ = false, x0 = 0, y0 = 0, ultAves = null; const HD = { x: 1, y: 0 };   /* rumbo del ciclista, para poner las aves por delante */
+    cargarAnimalesQ().then(() => { listoQ = true; }).catch(() => { listoQ = true; });
+    /* Carlos, 6-dic 17:29: «los animales han de estar solo junto a la carretera, 20 metros como máximo»: entre 3 y 20 m del borde de una vía de la red */
+    const ORILLA = [3, 20], orilla = (x, y) => { const c = api.carretera(x, y); if (!c || c.sup === 5) return false; const e = c.d - c.w; return e >= ORILLA[0] && e <= ORILLA[1]; };
+    const libre = (x, y) => { if (api.enPueblo(x, y)) return false; if (api.noPlantar && api.noPlantar(x, y)) return false; if (!orilla(x, y)) return false; const cl = api.clase(x, y); if (cl === 19 || cl === 0 || cl === 1 || cl === 2 || cl === 17) return false;
+      for (const [zx, zy, r0] of api.zonas()) { const r = r0 + 25; if (Math.abs(x - zx) < r && Math.abs(y - zy) < r && Math.hypot(x - zx, y - zy) < r) return false; } return true; };   /* con 25 m de margen: ni en tu finca ni pegados a los monumentos */
+    const MARGEN = [[10, 0], [-10, 0], [0, 10], [0, -10], [7, 7], [7, -7], [-7, 7], [-7, -7]];
+    const sitio = (x, y) => { if (!libre(x, y)) return false; for (const [a, b] of MARGEN) { if (api.enPueblo(x + a, y + b)) return false; const c = api.clase(x + a * 1.5, y + b * 1.5); if (c === 1 || c === 2) return false; } return true; };   /* y fuera del suelo urbano (patios de naves) */   /* al colocarlos, 10 m de margen con el pueblo (su suelo gris llega hasta el borde) */
+    const rumbo = (o, dx, dy) => { o.g.rotation.y = Math.atan2(dx, -dy); };
+    function crear(esp, v, x, y, z, ang, sem) { const M = modelo(esp, v); if (!M) return null; const g = clonarConEsqueleto(M.g), mod = g.children[0].children[0], mez = new THREE.AnimationMixer(mod);
+      const ac = {}; for (const c of M.clips) { ac[c.name] = mez.clipAction(c); }
+      if (ALTO[esp]) g.scale.setScalar(ALTO[esp]); g.position.set(x, z, -y); huesosLocales(g); g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } }); G.add(g);
+      const o = { esp, g, mez, ac, x, y, x0: x, y0: y, ang, vel: (M.vel || 1) * (esp === 'oveja' ? 0.7 : 0.9), est: null, t: 0, tTot: 0, sem, dt: 0 };
+      cambiar(o, hsh(sem, 1, 1) < 0.65 && ac.comer ? 'comer' : 'quieto', 4 + hsh(sem, 2, 2) * 14); for (const a of Object.values(ac)) a.time = hsh(sem, 3, 3) * 3; rumbo(o, Math.cos(ang), Math.sin(ang)); return o; }
+    function cambiar(o, est, dur) { if (o.est === est) { o.tTot = dur; o.t = 0; return; } const nuevo = o.ac[est] || o.ac.quieto; if (!nuevo) return; const viejo = o.est && (o.ac[o.est] || o.ac.quieto);
+      nuevo.reset().play(); if (viejo && viejo !== nuevo) nuevo.crossFadeFrom(viejo, 0.4, false); o.est = est; o.t = 0; o.tTot = dur; }
+    function bloque(bx, by) { const cx = bx * B + 50, cy = by * B + 50; if (api.usoListo && !api.usoListo(cx, cy)) return null; const cl = api.clase(cx, cy), T = TABLA[cl], out = [];
+      if (!T) return out; const zc = api.suelo(cx, cy); if (zc == null || zc < 5) return null; const est = api.estacion ? api.estacion() : 1;
+      let p = T[0]; if ((cl === 6 || cl === 7 || cl === 10) && est === 3 && zc > 1400) p *= 0.2;   /* en invierno el ganado baja de los puertos */
+      p = Math.min(0.8, p * 3);   /* 7-dic (Carlos: «no veo animales de ningún tipo»): solo valen los cuadros con carretera, así que el reparto por cuadro sube ×3 */
+      if (hsh(bx, by, 7) > p) return out; let gr = pick(T[1], hsh(bx, by, 8)); if (gr[0] === 'ciguena' && est === 3) gr = T[1][0];   /* las cigüeñas, de febrero a agosto (en invierno, el primero de la lista) */
+      let gx = null, gy = null; const o0 = Math.floor(hsh(bx, by, 199) * 25); for (let t = 0; t < 25 && gx == null; t++) { const q = (t + o0) % 25; let px = bx * B + 10 + (q % 5) * 20, py = by * B + 10 + Math.floor(q / 5) * 20;
+        const c = api.carretera(px, py); if (!c || c.sup === 5 || c.d > 150) continue; const l = Math.hypot(c.tx, c.ty) || 1, nx = -c.ty / l, ny = c.tx / l, lado = hsh(bx, by, 400 + t) < 0.5 ? 1 : -1, off = c.w + 4 + hsh(bx, by, 500 + t) * 13;
+        px = c.px + nx * lado * off; py = c.py + ny * lado * off; if (Math.floor(px / B) !== bx || Math.floor(py / B) !== by) continue;   /* 7-dic: el punto se lleva a la orilla de la carretera más cercana (de 4 a 17 m del borde) */
+        if (orilla(px, py) && sitio(px, py)) { gx = px; gy = py; } }   /* el centro del grupo, en la orilla de la vía */
+      if (gx == null) return out;
+      const [esp, n0, n1] = gr, n = n0 + Math.floor(hsh(bx, by, 9) * (n1 - n0 + 1)), disp = n > 1 ? Math.min(16, 5 + n * 1.0) : 0, nv = esp === 'vaca' ? 4 : esp === 'caballo' ? 4 : 3;
+      const vg = Math.floor(hsh(bx, by, 12) * nv), ang0 = hsh(bx, by, 13) * 6.283;
+      for (let k = 0; k < n; k++) { const x = gx + (hsh(bx, by, 20 + k) - 0.5) * disp, y = gy + (hsh(bx, by, 40 + k) - 0.5) * disp; if (!sitio(x, y)) continue; const z = api.suelo(x, y); if (z == null || z < 5) continue;
+        const v = esp === 'vaca' && hsh(bx, by, 60 + k) < 0.08 ? 3 : (hsh(bx, by, 60 + k) < 0.7 ? vg : Math.floor(hsh(bx, by, 80 + k) * nv));   /* el rebaño, casi todo del mismo color; el toro, alguno suelto */
+        out.push([esp, v, x, y, z, ang0 + (hsh(bx, by, 100 + k) - 0.5) * 1.2, (bx * 7919 + by * 104729 + k * 31) | 0]); }
+      return out; }
+    function soltar(L) { for (const o of L) { G.remove(o.g); o.mez.stopAllAction(); VIVOS.delete(o); } }
+    /* aves en el aire: buitres sobre los puertos, águila en el monte, cuervos sobre el campo; giran sobre la carretera por delante del ciclista */
+    function aves(x, y) { const z = api.suelo(x, y) || 0, cl = api.clase(x, y), k = Math.floor(x / 1500) + '_' + Math.floor(y / 1500); if (k === ultAves) return; ultAves = k;
+      for (const a of AVES.splice(0)) { G.remove(a.g); a.mez.stopAllAction(); }
+      const cx = Math.floor(x / 1500), cy = Math.floor(y / 1500), r = hsh(cx, cy, 1), monte = cl >= 8 && cl <= 15;
+      let esp = null, n = 0; if (z > 950 && r < 0.6) { esp = 'buitre'; n = 2 + Math.floor(hsh(cx, cy, 2) * 4); } else if (monte && r < 0.35) { esp = 'aguila'; n = 1; } else if (cl >= 3 && cl <= 7 && r < 0.75) { esp = 'cuervo';   /* 7-dic (Carlos: «no he visto ninguna ave en un buen rato»): más zonas con aves, y siguen al ciclista */ n = 2 + Math.floor(hsh(cx, cy, 2) * 3); }
+      if (!esp) return; const M = procModelo(esp, 0), grande = esp !== 'cuervo';
+      for (let i = 0; i < n; i++) { const g = clonarConEsqueleto(M.g), mez = new THREE.AnimationMixer(g.children[0].children[0]), ac = mez.clipAction(M.clips.find(c => c.name === 'volar')); ac.play(); ac.time = hsh(cx, cy, 10 + i) * 2;
+        g.scale.setScalar(esp === 'buitre' ? 1.7 : esp === 'aguila' ? 1.4 : 1.5); G.add(g); huesosLocales(g);
+        AVES.push({ g, mez, ac, cx: x, cy: y, h: (grande ? 22 + hsh(cx, cy, 20 + i) * 28 : 8 + hsh(cx, cy, 20 + i) * 10), r: grande ? 30 + hsh(cx, cy, 30 + i) * 60 : 10 + hsh(cx, cy, 30 + i) * 14,
+          w: (grande ? 0.1 + hsh(cx, cy, 40 + i) * 0.06 : 0.35) * (hsh(cx, cy, 50) < 0.5 ? -1 : 1), f: hsh(cx, cy, 60 + i) * 6.283, plan: grande }); } }
+    function actualizar(x, y) { { const mx = x - x0, my = y - y0, ml = Math.hypot(mx, my); if (ml > 3 && ml < 200) { HD.x += (mx / ml - HD.x) * 0.3; HD.y += (my / ml - HD.y) * 0.3; const l = Math.hypot(HD.x, HD.y) || 1; HD.x /= l; HD.y /= l; } } x0 = x; y0 = y; const bx0 = Math.floor(x / B), by0 = Math.floor(y / B), n = Math.ceil(R_PON / B), nuevos = [];
+      for (let j = -n; j <= n; j++) for (let i = -n; i <= n; i++) { const bx = bx0 + i, by = by0 + j, k = bx + '_' + by; if (BLQ.has(k)) continue; if (Math.hypot(i, j) * B > R_PON) continue; nuevos.push([Math.hypot(i, j), bx, by, k]); }
+      nuevos.sort((a, b) => a[0] - b[0]); let hechos = 0;
+      for (const [, bx, by, k] of nuevos) { if (!listoQ || hechos > 6) break; const L = bloque(bx, by); if (L == null) continue; const objs = []; for (const d of L) { const o = crear(...d); if (o) { objs.push(o); VIVOS.add(o); } } BLQ.set(k, objs); hechos++; }
+      for (const [k, objs] of BLQ) { const [bx, by] = k.split('_').map(Number); if (Math.hypot(bx * B + 50 - x, by * B + 50 - y) > R_QUITA) { soltar(objs); BLQ.delete(k); } }
+      for (const o of [...VIVOS]) if (Math.hypot(o.x - x, o.y - y) < 300 && !sitio(o.x0, o.y0)) { G.remove(o.g); o.mez.stopAllAction(); VIVOS.delete(o); }   /* el pueblo puede cargar después: se revisan siempre */
+      try { aves(x, y); } catch (e) {} if (api.info) api.info({ animales: VIVOS.size, aves: AVES.length }); }
+    /* cada fotograma: animación de los cercanos y paseos cortos de los de pasto */
+    let tA = performance.now(); function paso() { requestAnimationFrame(paso); const t = performance.now(), dt = Math.min(0.1, (t - tA) / 1000); tA = t; if (!G.visible) return;
+      if (!paso.tZ || t - paso.tZ > 1000) { paso.tZ = t; for (const o of VIVOS) { if (Math.hypot(o.x - x0, o.y - y0) > 600) continue; const z = api.suelo(o.x, o.y); if (z != null && Math.abs(z - o.g.position.y) > 0.03) o.g.position.y = z; } }   /* 10-dic (Carlos: «esa vaca voladora»): la altura se tomaba al aparecer, con el terreno basto; al llegar el fino, la vaca quieta se quedaba en el aire. Ahora vuelven a mirar el suelo cada segundo */
+      for (const o of VIVOS) { const d = Math.hypot(o.x - x0, o.y - y0); o.g.visible = d < R_QUITA; if (d > R_ANIMA) continue; o.t += dt;
+        if (o.est === 'andar') { const s = o.vel * dt, nx = o.x + Math.cos(o.ang) * s, ny = o.y + Math.sin(o.ang) * s;
+          if (Math.hypot(nx - o.x0, ny - o.y0) > 6 || !libre(nx, ny)) { o.ang += Math.PI * (0.6 + hsh(o.sem, o.t * 10, 5) * 0.8); rumbo(o, Math.cos(o.ang), Math.sin(o.ang)); cambiar(o, o.ac.comer ? 'comer' : 'quieto', 4 + hsh(o.sem, 7, Math.floor(t)) * 10); }
+          else { o.x = nx; o.y = ny; const z = api.suelo(nx, ny); if (z != null) o.g.position.set(nx, z, -ny); else o.g.position.set(nx, o.g.position.y, -ny); } }
+        if (o.t > o.tTot) { const r = hsh(o.sem, Math.floor(t / 100), 9); if (o.est !== 'andar' && o.ac.andar && r < 0.45) { o.ang += (r - 0.2) * 2.5; rumbo(o, Math.cos(o.ang), Math.sin(o.ang)); cambiar(o, 'andar', 2 + r * 6); }
+          else cambiar(o, o.ac.comer && r < 0.8 ? 'comer' : 'quieto', 5 + r * 12); }
+        o.mez.update(dt); }
+      for (const a of AVES) { const kk = Math.min(1, dt * 0.25), del = a.plan ? 160 : 70; a.cx += (x0 + HD.x * del - a.cx) * kk; a.cy += (y0 + HD.y * del - a.cy) * kk;   /* 7-dic (Carlos: «que vuelen por delante del ciclista… que se vean»): el centro de sus vueltas va por delante */ a.f += a.w * dt; const px = a.cx + Math.cos(a.f) * a.r, py = a.cy + Math.sin(a.f) * a.r, z = (api.suelo(a.cx, a.cy) || 0) + a.h + Math.sin(a.f * 3) * 2;
+        a.g.position.set(px, z, -py); const tx = -Math.sin(a.f) * Math.sign(a.w), ty = Math.cos(a.f) * Math.sign(a.w); a.g.rotation.set(0, Math.atan2(tx, -ty), 0); a.g.rotateZ(-Math.sign(a.w) * (a.plan ? 0.15 : 0.12));
+        if (a.plan) {   /* 7-dic (Carlos: «a veces pasa demasiado tiempo sin mover las alas»): ciclos de 10–14 s con 3–4 s de aleteo; al planear, alas extendidas (se termina el aletazo hasta la postura plana) */
+          a.tc = (a.tc == null ? a.f * 3 : a.tc) + dt; const per = 10 + (a.f * 7) % 4, ale = 3 + (a.f * 13) % 1.2, fase = a.tc % per, dur = a.ac.getClip().duration;
+          if (fase < ale) a.ac.timeScale = 1; else { const tt = a.ac.time % dur, cerca = Math.min(tt, Math.abs(tt - dur / 2), dur - tt); if (a.ac.timeScale && cerca < dur * 0.04) { a.ac.time = tt < dur * 0.25 || tt > dur * 0.75 ? 0 : dur / 2; a.ac.timeScale = 0; } } }
+        else a.ac.timeScale = 1;
+        a.mez.update(dt); } }
+    requestAnimationFrame(paso);
+    return { grupo: G, actualizar, bloque, nb: () => BLQ.size, listo: () => listoQ, cuantos: () => VIVOS.size + AVES.length, lista: () => [...VIVOS].map(o => [o.esp, Math.round(Math.hypot(o.x - x0, o.y - y0))]) }; }
+  window.FAUNA = { poblador, modelo, cargarAnimalesQ, huesosLocales };
+})();

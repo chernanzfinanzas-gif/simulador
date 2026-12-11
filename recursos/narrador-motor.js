@@ -1,0 +1,102 @@
+/* narrador-motor.js · 8-dic-2026 (Carlos: «los narradores hablaban y salía un bocadillo en pantalla, deberías estudiar el modelo antiguo»; «ponte ahora»)
+   Copia del narrador del simulador viejo (index-mundo.html: NARR, narrar, comentar, hablar, mostrarRotulo, libreNarrar, libreGuia, GUIA_REGLAS):
+   - Andrés (narrador) dice por dónde vamos; Marga (comentarista) añade el dato del sitio 3,5 s después.
+   - Cola de 5 con prioridad (alta, media, baja); no se pisan; 6 s entre frases normales; la misma frase no se repite en 20 s (60 s las de prioridad baja).
+   - Bocadillo arriba en el centro, con el nombre de quien habla; voz del navegador en español (Andrés hombre, Marga mujer).
+   - Cuánto hablan (normal → poca → nada → mucha): en Ajustes · Narradores (11-dic: antes con la M, que ahora abre el menú). Se guarda, con la misma clave que el viejo.
+   - Sólo rodando: en pausa, en la portada o con la pestaña oculta, callados. */
+window.NARRADOR = (function () {
+  const NARR = { cola: [], t: 0, ult: {}, nivel: 'normal', voz: true, prioHab: 0, tCom: 0, log: [] };
+  try { NARR.nivel = localStorage.getItem('simulador-narracion') || 'normal'; NARR.voz = localStorage.getItem('simulador-voz') !== '0'; } catch (e) {}
+  const PRIO = { alta: 3, media: 2, baja: 1 }, UMBRAL = { mucha: 1, normal: 2, poca: 3, nada: 9 }, LOC = { N: '🎙 Andrés · narrador', C: '💬 Marga · comentarista' };
+  const estado = () => { try { return window.SIM_ESTADO ? SIM_ESTADO() : { rodando: false }; } catch (e) { return { rodando: false }; } };
+  const activo = () => { const s = estado(); return !!s.rodando && !s.pausa && !s.carga && !document.hidden; };
+  const kmAhora = () => (window.Rodar && Rodar.km) || 0;
+
+  function narrar(prio, texto, clave) {
+    if (!texto || PRIO[prio] < (UMBRAL[NARR.nivel] || 2)) return;
+    const k = clave || texto, ahora = Date.now(); if (NARR.ult[k] && ahora - NARR.ult[k] < (prio === 'baja' ? 60000 : 20000)) return; NARR.ult[k] = ahora;
+    NARR.cola.push({ prio: PRIO[prio], texto, quien: 'N' }); NARR.cola.sort((a, b) => b.prio - a.prio); if (NARR.cola.length > 5) NARR.cola.length = 5; }
+  function comentar(prio, texto, clave, cada) {
+    if (!texto || PRIO[prio] < (UMBRAL[NARR.nivel] || 2)) return;
+    const k = 'C:' + (clave || texto), ahora = Date.now(); if (NARR.ult[k] && ahora - NARR.ult[k] < (cada || 60000)) return;
+    if (prio !== 'alta' && ahora - NARR.tCom < 20000) return; NARR.ult[k] = NARR.tCom = ahora;
+    NARR.cola.push({ prio: PRIO[prio], texto, quien: 'C' }); NARR.cola.sort((a, b) => b.prio - a.prio); if (NARR.cola.length > 5) NARR.cola.length = 5; }
+
+  /* ---- la voz (como en el viejo: se eligen por nombre; si no hay voz de hombre, a Andrés se le baja el tono) ---- */
+  const sinEmojis = t => t.replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}]/gu, '').replace(/\s+/g, ' ').trim();
+  let vocesEs = null;
+  function hablar(t, quien) { if (!NARR.voz || !window.speechSynthesis || !activo()) return;
+    try { if (!vocesEs || !vocesEs.length) { const V = speechSynthesis.getVoices(); vocesEs = V.filter(v => /^es(-|_)ES/i.test(v.lang)).concat(V.filter(v => /^es/i.test(v.lang) && !/^es(-|_)ES/i.test(v.lang))); }
+      const c = quien === 'C', u = new SpeechSynthesisUtterance(sinEmojis(t)); u.lang = 'es-ES';
+      const HOMBRE = /pablo|jorge|[aá]lvaro|ra[uú]l|diego|enrique|carlos|juan|antonio|jos[eé]|dar[ií]o|gonzalo|male|hombre|masculin/i, MUJER = /helena|laura|elvira|luc[ií]a|m[oó]nica|paulina|sabina|marisol|elena|isabel|ximena|dalia|female|mujer|femenin/i;
+      const vH = vocesEs.find(v => HOMBRE.test(v.name) && !MUJER.test(v.name)), vM = vocesEs.find(v => MUJER.test(v.name)) || vocesEs.find(v => v !== vH);
+      const v = c ? (vM || vocesEs[0]) : (vH || vocesEs.find(x => x !== vM) || vocesEs[0]); if (v) { u.voice = v; u.lang = v.lang; }
+      u.rate = c ? 1.0 : 1.1; u.pitch = c ? 1.08 : (vH ? 0.95 : 0.6);
+      if (speechSynthesis.speaking) speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) {} }
+  if (window.speechSynthesis) try { speechSynthesis.onvoiceschanged = () => { vocesEs = null; }; } catch (e) {}
+
+  /* ---- el bocadillo (el #rotulo del viejo: arriba, centrado, fondo oscuro, borde amarillo Andrés / azul Marga) ---- */
+  let R = null;
+  function rotulo() { if (R) return R; const st = document.createElement('style');
+    st.textContent = '#rotulo{position:fixed;left:50%;top:12px;transform:translate(-50%,-12px);z-index:1006;max-width:min(720px,calc(100vw - 40px));background:rgba(13,17,23,.94);color:#fff;border-left:6px solid #ffd33d;border-radius:0 10px 10px 0;padding:10px 18px;font:700 21px/1.25 system-ui,sans-serif;opacity:0;pointer-events:none;transition:opacity .35s,transform .35s}' +
+      '#rotulo.ver{opacity:1;transform:translate(-50%,0)}#rotulo .qn{display:block;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;margin-bottom:2px;color:#ffd33d}' +
+      '#rotulo.com{border-left-color:#58a6ff;font-weight:600;font-style:italic}#rotulo.com .qn{color:#58a6ff;font-style:normal}@media (max-height:900px),(max-width:1500px){#rotulo{font-size:16px;padding:7px 12px}}';
+    document.head.appendChild(st); R = document.createElement('div'); R.id = 'rotulo'; document.body.appendChild(R); return R; }
+  function mostrar(t, quien) { const B = rotulo(); B.innerHTML = (quien ? '<span class="qn">' + LOC[quien] + '</span>' : '') + t.replace(/[<>&]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;' })[c]);
+    B.classList.toggle('com', quien === 'C'); B.classList.remove('ver'); void B.offsetWidth; B.classList.add('ver'); clearTimeout(B._t); B._t = setTimeout(() => B.classList.remove('ver'), Math.max(4600, t.length * 75)); }
+  setInterval(() => { if (!activo()) { NARR.cola.length = 0; try { if (window.speechSynthesis && speechSynthesis.speaking) speechSynthesis.cancel(); } catch (e) {} return; } if (!NARR.cola.length) return;   /* 10-dic (Carlos: «salgo y los narradores no se callan»): sin rodar, también se corta la frase que estaba sonando (la de la grupeta incluida) */ const ahora = Date.now(), sig = NARR.cola[0];
+    const hab = NARR.voz && window.speechSynthesis && speechSynthesis.speaking;
+    if (hab && !(sig.prio >= 3 && NARR.prioHab < 3)) return;   /* no se pisan, salvo lo urgente */
+    if (ahora - NARR.t < (sig.quien === 'C' ? 1500 : sig.prio >= 3 ? 2500 : 6000)) return;
+    NARR.cola.shift(); NARR.t = ahora; NARR.prioHab = sig.prio; NARR.log.push([+kmAhora().toFixed(2), sig.quien, sig.texto]); if (NARR.log.length > 300) NARR.log.shift();
+    mostrar(sig.texto, sig.quien); hablar(sig.texto, sig.quien); }, 400);
+
+  /* ---- la guía (terreno/guia.json, cargada por mundo-motor.js como C5.guia): reglas, frases y datos, como en el viejo (R14) ---- */
+  const GUIA_REGLAS = { 'pueblo': [700, 'media'], 'río': [45, 'media'], 'arroyo': [35, 'baja'], 'canal': [35, 'baja'], 'embalse': [1200, 'media'], 'laguna': [500, 'baja'],
+    'puerto': [220, 'alta'], 'collado': [250, 'media'], 'cuesta': [300, 'media'], 'ladera': [200, 'baja'], 'singular': [250, 'media'], 'valle': [400, 'baja'], 'paraje': [90, 'baja'], 'fuente': [70, 'baja'], 'espacio': [0, 'baja'] };
+  const azar = L => L[Math.floor(Math.random() * L.length)];
+  function guiaFrase(o) { const n = o.n, min = s => s.charAt(0).toLowerCase() + s.slice(1), art = /^(Río|Arroyo|Canal|Caz|Barranco|Acequia)\b/.test(n) ? 'el ' + min(n) : n, z = Math.round(o.z).toLocaleString('es-ES');
+    switch (o.t) {
+      case 'pueblo': return azar(['Entramos en ', 'Llegamos a ', 'Pasamos por ']) + n;
+      case 'río': case 'arroyo': case 'canal': return 'Cruzamos ' + art + (o.puente ? ' por el puente' : '');
+      case 'embalse': case 'laguna': return 'A la vista, ' + (/^(Embalse|Laguna|Presa|Pantano|Charca|Balsa)/.test(n) ? min(n) : 'el agua de ' + n);
+      case 'puerto': return 'Coronamos ' + (/^(Puerto|Alto|Collado|Cerro)/.test(n) ? 'el ' + min(n) : n) + ', a ' + z + ' metros';
+      case 'collado': return 'Pasamos por ' + (/^(Collado|Puerto|Alto)/.test(n) ? 'el ' + min(n) : n) + ', a ' + z + ' metros';
+      case 'cuesta': return 'Aquí empieza ' + (/^(Cuesta|Rampa)/.test(n) ? 'la ' + min(n) : n);
+      case 'singular': return azar(['A nuestro lado, ', 'Junto a la carretera, ']) + n;
+      default: return 'Pasamos por ' + n; } }
+  function guiaDato(o) { if (o.dato) return o.dato; const z = Math.round(o.z).toLocaleString('es-ES');
+    if ((o.t === 'embalse' || o.t === 'laguna') && o.ha) return 'Tiene unas ' + Math.round(o.ha).toLocaleString('es-ES') + ' hectáreas y su lámina está a ' + z + ' metros';
+    if (o.t === 'pueblo') return 'Estamos a ' + z + ' metros de altitud';
+    return null; }
+
+  /* ---- qué se cuenta rodando (libreNarrar del viejo): la carretera, la guía y cada 5 km ---- */
+  const N = { calle: '', guia: {}, sitios: {}, km: 0, t: 0, tRod: 0, km0: null, dmin: {}, quedan: {} };
+  setInterval(() => { try { if (!activo() || !window.Rodar || !Rodar.pos || !window.C5 || !C5.guiaCerca) return; const ahora = Date.now();
+      if (N.km0 == null || kmAhora() < N.km0 - 0.05) { N.km0 = kmAhora(); N.km = 0; N.guia = {}; N.sitios = {}; N.dmin = {}; N.quedan = {}; }   /* salida nueva: la cuenta de 5 km empieza de cero */
+      const enCirc = !!(window.CIRC && CIRC.activo), calle = enCirc ? '' : (Rodar.tramo || '').replace(/^(Acceso al Anillo|Enlace( Anillo)?) · /, '');   /* 9-dic tarde (Carlos: «estaba diciendo todo el rato el nombre de la ruta y lo que quedaba»): en rutas y circuitos el rótulo lleva el nombre y lo que falta, no es una calle */
+      if (enCirc && CIRC.c && CIRC.c.lineal && CIRC.L) { const q = (CIRC.L - CIRC.s) / 1000; for (const [k, t] of [[5, 'Quedan 5 kilómetros para la meta'], [2, 'Dos kilómetros para la meta'], [1, 'Último kilómetro']]) if (q < k && q > k - 0.3 && CIRC.L > k * 1000 + 500 && !N.quedan[k]) { N.quedan[k] = 1; narrar('alta', t, 'quedan' + k); } }
+      if (calle && calle !== N.calle && !/GPX|↔/.test(calle)) { if (N.calle) narrar('media', (/^[A-Z]{1,4}-\d/.test(calle) ? ['Vamos por la ', 'Seguimos por la ', 'Tomamos la '] : ['Entramos en ', 'Ahora por ', 'Giramos a '])[Math.floor(Math.random() * 3)] + calle, 'calle:' + calle); N.calle = calle; }
+      const X = Rodar.pos.x, Y = Rodar.pos.y;
+      const enPu = (() => { try { return !!(C5.enPueblo && C5.enPueblo(X, Y)); } catch (e) { return false; } })();
+      const GC_ = C5.guiaCerca(X, Y, 1500); let puMasCerca = null; for (const [d, o] of GC_) if (o.t === 'pueblo' && (!puMasCerca || d < puMasCerca[0])) puMasCerca = [d, o.id];   /* 11-dic (Carlos: «Entramos en Horcajuelo» saliendo de Montejo): dentro de un pueblo, solo el más cercano */
+      for (const [d, o] of GC_) { const r = GUIA_REGLAS[o.t]; if (!r) continue; const dm = N.dmin[o.id]; N.dmin[o.id] = Math.min(dm == null ? 1e9 : dm, d);
+        if (N.guia[o.id] && (enCirc || ahora - N.guia[o.id] < 900000)) continue;   /* en un circuito, una vez por salida (no en cada vuelta) */
+        /* 9-dic tarde (Carlos: «el texto de los narradores va adelantado»): los pueblos al entrar en ellos (o a menos de 200 m); los puertos en la cima; lo demás al pasar por su punto más cercano */
+        const ya = o.t === 'pueblo' ? (enPu && d < 1500 && puMasCerca && puMasCerca[1] === o.id) || d < 200 : o.t === 'puerto' || o.t === 'collado' ? d < 60 : d < r[0] * 0.35 || (d < r[0] && dm != null && d > dm + 6);
+        if (!ya) continue;
+        if (o.t === 'pueblo' && N.sitios[o.n] && ahora - N.sitios[o.n] < 900000) continue;   /* el mismo pueblo, aunque venga dos veces en la guía */
+        N.guia[o.id] = ahora; if (o.t === 'pueblo') N.sitios[o.n] = ahora;
+        narrar(r[1], guiaFrase(o), 'guia:' + o.id); const dt = guiaDato(o); if (dt) setTimeout(() => { try { comentar(r[1] === 'baja' ? 'media' : r[1], dt, 'guiaD:' + o.id); } catch (e) {} }, 3500);
+        break; }   /* uno cada vez: el narrador no amontona */
+      const k5 = Math.floor((kmAhora() - N.km0) / 5) * 5; if (k5 > N.km) { N.km = k5; narrar('media', 'Llevamos ' + k5 + ' kilómetros', 'km' + k5); }
+    } catch (e) { NARR.error = String(e).slice(0, 200); } }, 1500);
+
+  /* ---- tecla M: cuánto hablan ---- */
+  const NIVELES = ['normal', 'poca', 'nada', 'mucha'], NOMBRE = { normal: 'normal', poca: 'poca (sólo lo importante)', nada: 'callados', mucha: 'mucha (también arroyos, parajes y fuentes)' };
+  /* 11-dic: la M ya es el menú y cada pulsación bajaba un escalón la narración (con dos, callados). Ahora se cambia en Ajustes · Narradores */
+  function ponerNivel(n) { if (!NIVELES.includes(n)) return; NARR.nivel = n; try { localStorage.setItem('simulador-narracion', n); } catch (e) {} if (n === 'nada' && window.speechSynthesis) speechSynthesis.cancel(); }
+
+  return { narrar, comentar, NARR, N, GUIA_REGLAS, NIVELES, NOMBRE, ponerNivel };
+})();
