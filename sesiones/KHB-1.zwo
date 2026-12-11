@@ -1,0 +1,28 @@
+<workout_file>
+  <author>KH&amp;Claude</author>
+  <name>KHB S12 · Suave 1 de 2 · 45'</name>
+  <description>Semana 12 (Descarga · resfriado). Potencia principal 64 % de la FTP. Pulso por debajo de 120 ppm: si se pasa, baja con el boton -. Carga prevista 28 (objetivo de la app 30). Resfriado: SOLO si amaneces con el reposo por debajo de 52, sin fiebre y no peor que ayer. Muy suave, sin apretar nada. Si te encuentras peor a mitad, se corta y ya. QUE PERSIGUE: sumar tiempo en la bici recuperando, sin cansar. COMO: potencia baja y fija con ERG; si el pulso sube sin que suban los vatios, es fatiga: baja con el boton - y no pasa nada.</description>
+  <sportType>bike</sportType>
+  <tags><tag name="KHB"/></tags>
+  <workout>
+    <Warmup Duration="480" PowerLow="0.40" PowerHigh="0.64">
+      <textevent timeoffset="0" message="Si notas presion en el oido, zumbido nuevo o inestabilidad: para. Se repite otro dia."/>
+    </Warmup>
+    <SteadyState Duration="540" Power="0.64" Cadence="86">
+      <textevent timeoffset="0" message="Rodar suelto, cadencia 86 rpm o mas. Bloques de un minuto: nueve a esta cadencia y uno a 95-100."/>
+    </SteadyState>
+    <SteadyState Duration="60" Power="0.64" Cadence="100">
+      <textevent timeoffset="0" message="Un minuto a 95-100 rpm con la misma potencia."/>
+    </SteadyState>
+    <SteadyState Duration="540" Power="0.64" Cadence="86"/>
+    <SteadyState Duration="60" Power="0.64" Cadence="100">
+      <textevent timeoffset="0" message="Un minuto a 95-100 rpm con la misma potencia."/>
+    </SteadyState>
+    <SteadyState Duration="540" Power="0.64" Cadence="86"/>
+    <SteadyState Duration="60" Power="0.64" Cadence="100">
+      <textevent timeoffset="0" message="Un minuto a 95-100 rpm con la misma potencia."/>
+    </SteadyState>
+    <SteadyState Duration="120" Power="0.64" Cadence="86"/>
+    <Cooldown Duration="300" PowerLow="0.64" PowerHigh="0.40"/>
+  </workout>
+</workout_file>
