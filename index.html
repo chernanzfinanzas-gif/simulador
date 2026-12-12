@@ -1315,7 +1315,8 @@ header .sz-logo{white-space:nowrap}.sz-volver{white-space:nowrap}.sz-logo{font:8
     ['Pantalla', [['Y  M', 'Y', '', 'Menú: cámara, hora, tiempo, época'], ['K', 'B', '', 'Mapa: 1·3·8 km / entero / oculto'], ['Z', 'Z', '', 'Cerrar lo abierto · pantalla limpia'], ['F', '', '', 'Mi ficha'], ['O', '', '', 'Recolocar las ventanas'], ['H', '', '', 'Esta ayuda'], ['J  Mayús+J', '', '', 'Hora +1 / −1'], ['T', '', '', 'Tiempo siguiente']]],
     ['Más adelante', [['G', '', 'arriba dcha.', 'Grabar'], ['A', 'A', '', 'Ritmo y vatios fijos (sin equipo)']]]];
   function alternarAyuda() { let A = $('ayudaMandos'); if (A) { A.remove(); return; } A = document.createElement('div'); A.id = 'ayudaMandos'; A.className = 'caja'; A.style.cssText = 'left:50%;top:50%;transform:translate(-50%,-50%);max-height:86vh;overflow:auto;font:13px system-ui;color:#e6edf3;z-index:40;min-width:640px';
-    A.innerHTML = '<div style="font-weight:700;font-size:16px;margin-bottom:6px">Teclas y botones · H o Z para cerrar</div><table style="border-collapse:collapse;width:100%"><tr style="color:#9aa6b2"><td>Teclado</td><td>Zwift Play</td><td>Kickr Bike</td><td></td></tr>'
+    A.style.minWidth = 'min(1080px, 94vw)'; A.style.maxWidth = '96vw'; A.style.position = 'fixed'; A.style.background = 'rgba(13,16,20,.97)'; A.style.padding = '16px 18px'; A.style.borderRadius = '14px'; A.style.border = '1px solid #2a323c'; A.style.boxSizing = 'border-box';   /* 12-dic (Carlos: «lanza el controls diagram y a ver si le puedes asignar mando»): arriba el dibujo de los mandos; se abre con H o manteniendo Y del Play 2 s */
+    A.innerHTML = '<div style="font-weight:700;font-size:16px;margin-bottom:6px">Mandos y teclas · H, Z o un toque para cerrar</div><img src="recursos/mandos-kickr-play.svg?v=M2" alt="Los mandos" style="display:block;width:100%;height:auto;border-radius:10px;margin-bottom:10px"><table style="border-collapse:collapse;width:100%"><tr style="color:#9aa6b2"><td>Teclado</td><td>Zwift Play</td><td>Kickr Bike</td><td></td></tr>'
       + AYUDA.map(([g, L]) => `<tr><td colspan="4" style="padding-top:8px;font-weight:700">${g}</td></tr>` + L.map(r => '<tr>' + r.map((c, i) => `<td style="padding:2px 8px 2px 0;${i < 3 ? 'white-space:nowrap;color:#79c0ff' : ''}">${c}</td>`).join('') + '</tr>').join('')).join('') + '</table>'
       + '<div style="margin-top:8px;color:#9aa6b2">Aparatos: ' + Object.entries(APARATOS.estado).map(([k, v]) => k + ' ' + v).join(' · ') + '</div>'; document.body.appendChild(A); A.onclick = () => A.remove(); }
   addEventListener('keydown', ev => { if ((ev.key === 'h' || ev.key === 'F1' || ev.key === '?') && !ev.shiftKey) { alternarAyuda(); ev.preventDefault(); } else if ((ev.key === 'z' || ev.key === 'Z' || ev.key === 'Escape') && $('ayudaMandos')) { $('ayudaMandos').remove(); ev.stopImmediatePropagation(); } }, true);
@@ -1336,6 +1337,17 @@ header .sz-logo{white-space:nowrap}.sz-volver{white-space:nowrap}.sz-logo{font:8
       + '<div style="font-size:15px;color:#c5ccd3;margin-top:6px">' + (hecho ? (prueba ? 'Sin la bici: no se guarda nada' : 'Ahora sale el resumen') : 'Sigue apretando el botón de arriba izq. · suelta para seguir rodando') + '</div>'
       + '<div style="border-top:1px solid #2a323c;margin-top:18px;padding-top:12px;font-size:13px;color:#9aa6b2">' + (prueba ? 'Es una prueba sin la bici: al completar el círculo se termina, sin guardar nada' : 'Al completar el círculo: se guarda la salida, se para la grabación si estaba en marcha y sale el resumen') + '</div></div>';
     TE.hidden = false; };
+  /* 12-dic (Carlos: «no salta bloque 1A… tampoco salta al siguiente bloque»): como en el viejo, saltar bloque es MANTENER el botón 2 s (corto no salta),
+     pero ahora se ve: un círculo pequeño arriba que se va cerrando; si sueltas antes, no pasa nada */
+  const MANTENER = window.MANTENER = { t: 0, raf: 0, to: 0,
+    ini(texto, ms, fin, z) { const M = MANTENER; M.fuera(); let E = document.getElementById('mantenerR');
+      if (!E) { E = document.createElement('div'); E.id = 'mantenerR'; E.style.cssText = 'position:fixed;left:50%;top:16%;transform:translateX(-50%);display:none;align-items:center;gap:14px;padding:12px 22px 12px 14px;border-radius:16px;background:rgba(17,22,29,.94);border:1px solid #2a323c;font:700 20px Inter,sans-serif;color:#e9edf1;pointer-events:none';
+        E.innerHTML = '<svg width="56" height="56" viewBox="0 0 56 56"><circle cx="28" cy="28" r="22" stroke="#2a323c" stroke-width="6" fill="none"/><circle id="mantenerA" cx="28" cy="28" r="22" stroke="#c6f432" stroke-width="6" fill="none" stroke-linecap="round" stroke-dasharray="138.2" stroke-dashoffset="138.2" transform="rotate(-90 28 28)"/></svg><span id="mantenerT"></span>'; document.body.appendChild(E); }
+      E.style.zIndex = Math.max(9600, z || 0); E.style.display = 'flex'; document.getElementById('mantenerT').textContent = texto; const A = document.getElementById('mantenerA'); A.style.stroke = '#c6f432'; A.setAttribute('stroke-dashoffset', 138.2);
+      M.t = performance.now(); const paso = () => { if (!M.t) return; const f = Math.min(1, (performance.now() - M.t) / ms); A.setAttribute('stroke-dashoffset', 138.2 * (1 - f));
+        if (f < 1) M.raf = requestAnimationFrame(paso); else { M.t = 0; A.style.stroke = '#3ddc6b'; try { fin(); } catch (e) {} M.to = setTimeout(() => { E.style.display = 'none'; }, 700); } }; M.raf = requestAnimationFrame(paso); },
+    soltar() { const M = MANTENER; if (!M.t) return null; const r = performance.now() - M.t < 600 ? 'corto' : 'medio'; M.fuera(); return r; },
+    fuera() { const M = MANTENER; M.t = 0; cancelAnimationFrame(M.raf); clearTimeout(M.to); const E = document.getElementById('mantenerR'); if (E) E.style.display = 'none'; } };
   TERMINAR.circulo = que => { const T = TERMINAR, TE = () => document.getElementById('terminarR');
     if (que === 'inicio') { T.tIni = performance.now(); cancelAnimationFrame(T.raf); const paso = () => { const t = performance.now() - T.tIni; if (!T.tIni) return; if (t > 300) T.pintar(Math.min(1, (t - 300) / 1700), false); if (t < 2050) T.raf = requestAnimationFrame(paso); }; T.raf = requestAnimationFrame(paso); }
     else if (que === 'fuera') { T.tIni = 0; cancelAnimationFrame(T.raf); if (TE()) TE().hidden = true; }
@@ -1392,7 +1404,10 @@ header .sz-logo{white-space:nowrap}.sz-volver{white-space:nowrap}.sz-logo{font:8
   const LARGO = {};
   function largo(clave, pulsado, corto, de2s) { if (pulsado) { LARGO[clave] = { t: Date.now(), hecho: false, to: setTimeout(() => { LARGO[clave].hecho = true; de2s(); }, 2000) }; } else if (LARGO[clave]) { clearTimeout(LARGO[clave].to); if (!LARGO[clave].hecho) corto(); delete LARGO[clave]; } }
   APARATOS.alPulsar = (acc, pulsado, origen) => {
-    if (window.LISTO_SALIDA && LISTO_SALIDA.on && pulsado && (acc === 'B' || acc === 'A' || acc === 'saltar' || acc === 'pausa')) { salirYa(true); return; }   /* 11-dic: también el botón de arriba de la maneta izquierda */
+    if (window.LISTO_SALIDA && LISTO_SALIDA.on && pulsado && (acc === 'B' || acc === 'A' || acc === 'saltar' || acc === 'pausa')) { salirYa(true); return; }
+    if (acc === 'Y' && origen === 'play') { clearTimeout(window._ayudaY); if (pulsado) window._ayudaY = setTimeout(() => { try { cerrarMenu(); } catch (e) {} if (!document.getElementById('ayudaMandos')) alternarAyuda(); }, 2000); }   /* 12-dic: Y mantenido 2 s = el dibujo de los mandos (el toque corto sigue abriendo el menú) */
+    if (acc === 'saltar' && window.SESION_ERG && !SESION_ERG.fin && !(window.ENTRENAR && ENTRENAR.abierta())) {   /* 12-dic: en ruta con sesión, el 1A derecho mantenido 2 s salta el bloque (v189 del viejo) */
+      if (pulsado) MANTENER.ini('⏭ Saltar bloque · mantén 2 s', 2000, saltarBloqueErg); else if (MANTENER.soltar() === 'corto') aviso('Mantén 2 s el botón para saltar el bloque'); return; }   /* 11-dic: también el botón de arriba de la maneta izquierda */
     if (window.LISTO_SALIDA && LISTO_SALIDA.on && acc === 'pausa') return;   /* 9-dic: en la salida, B arranca */
     if (window.ENTRENAR && ENTRENAR.abierta()) { ENTRENAR.mando(acc, pulsado); return; }   /* 10-dic noche: la pantalla de entrenar por bloques */
     if (window.FICHA_VIEJA && FICHA_VIEJA.abierta()) { if (pulsado) FICHA_VIEJA.mando(acc); return; }   /* 10-dic: la ficha del viejo */
@@ -1437,6 +1452,7 @@ header .sz-logo{white-space:nowrap}.sz-volver{white-space:nowrap}.sz-logo{font:8
   /* 10-dic (Carlos: «ir con ERG a un recorrido»): sesión de «Mi semana» en ruta: la bici pone los vatios de cada bloque (ERG), como el zwoRuta del viejo (v187-v189).
      El reloj de la sesión corre rodando y sin pausa; al acabar la sesión la bici vuelve a la pendiente y sigues rodando. */
   const ERG = { t: 0, ult: 0, enviado: null, tEnv: 0 };
+  function saltarBloqueErg() { const E_ = window.SESION_ERG; if (!E_ || E_.fin) return; let t = 0; for (const b of E_.bloques) { if (E_.t < t + b.dur) { E_.t = t + b.dur + 0.01; break; } t += b.dur; } aviso('⏭ Bloque saltado'); }
   function ergAhora() { const E = window.SESION_ERG; if (!E || E.fin) return null; let t = 0; for (let i = 0; i < E.bloques.length; i++) { const b = E.bloques[i]; if (E.t < t + b.dur) { const f = (E.t - t) / Math.max(1, b.dur), p = b.libre ? null : b.p0 + (b.p1 - b.p0) * f, sig = E.bloques[i + 1];
         return { i, b, w: p == null ? null : Math.round(p * E.ftp), queda: t + b.dur - E.t, sig: sig ? (sig.libre ? 'libre' : Math.round((sig.p0 + sig.p1) / 2 * E.ftp) + ' W') : 'fin' }; } t += b.dur; } return null; }
   /* 11-dic (Carlos: «sale arriba tapando algunas instrucciones. Deberíamos bajarlo abajo y que saliera una imagen de los bloques de entrenamiento con la raya de potencia y de pulsaciones»):
@@ -1527,7 +1543,7 @@ header .sz-logo{white-space:nowrap}.sz-volver{white-space:nowrap}.sz-logo{font:8
     else if (k === 'm' || k === 'M') abrirMenu();   /* M: menú, como Y */
     else if (k === 'End') { if (!DLG.on) { DLG.on = true; DLG.pausaAntes = VISTA.pausa; elegirSalir(GRAB.reg.filter(r => !r.pausa).length >= 60 ? 'guardar' : 'sin'); } ev.preventDefault(); }   /* Fin: terminar y guardar */
     else if (k === 'PageUp' || k === 'PageDown') { if (window.cambiarZona && window.GRUPO && GRUPO.conBots()) cambiarZona(k === 'PageUp' ? 1 : -1); else aviso('Zona de la grupeta: solo rodando en grupeta'); ev.preventDefault(); }   /* RePág / AvPág: zona */
-    else if ((k === 's' || k === 'S') && !(LIBRE && LIBRE.on)) { const E_ = window.SESION_ERG; if (E_ && !E_.fin) { let t = 0; for (const b of E_.bloques) { if (E_.t < t + b.dur) { E_.t = t + b.dur + 0.01; break; } t += b.dur; } aviso('⏭ Bloque saltado'); } else aviso('Saltar bloque: solo con una sesión en ERG'); }   /* S: saltar bloque */
+    else if ((k === 's' || k === 'S') && !(LIBRE && LIBRE.on)) { const E_ = window.SESION_ERG; if (E_ && !E_.fin) saltarBloqueErg(); else aviso('Saltar bloque: solo con una sesión en ERG'); }   /* S: saltar bloque */
     else if (ev.shiftKey && /^Digit[1-5]$/.test(ev.code || '')) { let ftp = 0; try { ftp = +localStorage.getItem(claveUsu('simulador-ftp')) || 0; } catch (e) {} if (!ftp) ftp = 182; const pc = [55, 70, 88, 100, 120][+ev.code.slice(5) - 1]; AUTO.on = true; AUTO.w = Math.round(ftp * pc / 100); avisoVuelta('🤖 Pedalea solo al ' + pc + ' % del FTP: ' + AUTO.w + ' W'); ev.preventDefault(); }   /* Mayús+1…5 */
     else if (k === ';' || k === ':') { VISTA.incl = Math.max(-0.5, Math.min(0.8, (VISTA.incl || 0) + (k === ':' ? 0.17 : -0.17))); ev.preventDefault(); }   /* ; : mirar abajo / arriba */
     else if (k === 'Escape') window.pedirSalir && window.pedirSalir(); });
@@ -1825,5 +1841,5 @@ header .sz-logo{white-space:nowrap}.sz-volver{white-space:nowrap}.sz-logo{font:8
 <script src="recursos/menus-motor.js?v=ME12"></script>
 <script src="recursos/garaje-motor.js?v=GA2"></script>
 <script src="recursos/semana-motor.js?v=S3"></script>
-<script src="recursos/entrenar-motor.js?v=E4"></script>
+<script src="recursos/entrenar-motor.js?v=E5"></script>
 </body></html>

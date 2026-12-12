@@ -133,7 +133,7 @@
       if (pulsado) { clearTimeout(LARGO.p); LARGO.pHecho = false; if (T) { T.z = 8600; T.prueba = !S.reg.some(r => r.real); T.circulo('inicio'); }
         LARGO.p = setTimeout(() => { LARGO.pHecho = true; if (T) T.circulo('fin'); else aviso('✓ Terminando y guardando…', 1500); terminar(); setTimeout(() => { if (T) { T.z = null; T.prueba = null; } }, 1500); }, T ? 2000 : 3000); }
       else { clearTimeout(LARGO.p); if (!LARGO.pHecho) { if (T) { T.circulo('fuera'); T.z = null; T.prueba = null; } alternarPausa(); } LARGO.pHecho = false; } pintar(); return true; }
-    if (acc === 'saltar') { if (pulsado) { clearTimeout(LARGO.s); LARGO.s = setTimeout(() => { LARGO.sHecho = true; saltarBloque(); pintar(); }, 2000); } else { clearTimeout(LARGO.s); LARGO.sHecho = false; } return true; }
+    if (acc === 'saltar') { const M = window.MANTENER; if (pulsado) { if (M) M.ini('⏭ Saltar bloque · mantén 2 s', 2000, () => { saltarBloque(); pintar(); }, 8700); else { clearTimeout(LARGO.s); LARGO.s = setTimeout(() => { saltarBloque(); pintar(); }, 2000); } } else { if (M) { if (M.soltar() === 'corto') aviso('Mantén 2 s el botón para saltar el bloque', 1500); } else clearTimeout(LARGO.s); } return true; }   /* 12-dic: se ve el círculo mientras lo mantienes */
     if (!pulsado) return true;
     if (acc === 'dif+' || acc === 'mas') cambiarIntensidad(2); else if (acc === 'dif-' || acc === 'menos') cambiarIntensidad(-2);
     else if (acc === 'B') alternarPausa(); else if (acc === 'Z') descartar();
