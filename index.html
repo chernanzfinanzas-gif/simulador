@@ -61,6 +61,7 @@ window.TRAB = { n: {}, max: {}, ult: null };
 <script src="recursos/decorados.js?v=D6"></script>
 <script src="recursos/cielo-motor.js?v=Q1"></script>
 <script src="recursos/aparatos-motor.js?v=B4"></script>
+<script src="recursos/aparato-prueba-motor.js?v=AP3"></script>
 <script src="recursos/gltf-sim.js?v=G1"></script>
 <script src="recursos/ciclista-motor.js?v=G2"></script>
 <script src="recursos/animales-motor.js?v=F11"></script>
@@ -743,7 +744,7 @@ window.TRAB = { n: {}, max: {}, ult: null };
   function empezarGrabar() { GRAB.on = true; GRAB.reg = []; GRAB.diag = []; GRAB.img = []; GRAB.ini = new Date(); GRAB.ruta = CIRC.activo && CIRC.c ? { id: CIRC.c.id, nombre: CIRC.c.nombre } : null; GRAB.completa = false; if (window.SECTORES) SECTORES.hechosHoy = []; }
   setInterval(() => { if (!GRAB.on || !rodando) return; const A = APARATOS, viva = A.potenciaViva && A.potenciaViva(), auto = window.AUTO_PEDAL && AUTO_PEDAL.on;
     let lat = null, lon = null, alt = null; try { const Me = C5.meta(), o = Me.origen, q = Rodar.pos; if (q) { lon = o[1] + q.x / Me.kx; lat = o[0] + q.y / Me.ky; let z_ = q.z != null ? q.z : null; if (z_ == null) try { z_ = C5.sueloVis(q.x, q.y); } catch (e) {} if (z_ == null) { const c = C5.carreteraCerca(q.x, q.y); z_ = c && c.z != null ? c.z : null; } alt = z_; } } catch (e) {}
-    GRAB.reg.push({ ts: Math.floor(Date.now() / 1000), dist: Rodar.km * 1000, lat, lon, alt, w: viva && !auto ? A.vivo.w : (Rodar.pedalea ? Rodar.W : 0), c: viva ? A.vivo.c : null, p: Date.now() - (A.vivo.tP || 0) < 5000 ? A.vivo.hr : null, v: Rodar.v * 3.6, pausa: !!VISTA.pausa, real: !!(viva && !auto) }); }, 1000);
+    GRAB.reg.push({ ts: Math.floor(Date.now() / 1000), dist: Rodar.km * 1000, lat, lon, alt, w: viva && !auto ? A.vivo.w : (Rodar.pedalea ? Rodar.W : 0), c: viva ? A.vivo.c : null, p: Date.now() - (A.vivo.tP || 0) < 5000 ? A.vivo.hr : null, v: Rodar.v * 3.6, pausa: !!VISTA.pausa, real: !!(viva && !auto && !A.prueba) }); }, 1000);
   /* 10-dic (Carlos: «¿hacer un fichero con todas esas variables?» · «me vuelvo a escapar a 150 vatios» · «va a cortes, tirones»): registro de cada segundo de la salida.
      Al salir (guardando o no) baja a Descargas junto al .fit como «… - registro.json», para leerlo y ver con tus datos qué pasa. No cambia nada de cómo se rueda */
   setInterval(() => { if (!GRAB.on || !rodando) return; const F_ = window.DIAG_F || { n: 0, m: 0 }, A = APARATOS, viva = A.potenciaViva && A.potenciaViva(), auto = !!(window.AUTO_PEDAL && AUTO_PEDAL.on);
@@ -804,7 +805,7 @@ window.TRAB = { n: {}, max: {}, ult: null };
     const np = n4 ? Math.pow(suma / n4, 0.25) : media(W), IF = np / ftp, seg = reg.length, tss = seg * np * IF / (ftp * 3600) * 100, wMed = media(W), fcMed = media(P), kg = Rodar.kg || null;
     const dist = reg[reg.length - 1].dist - reg[0].dist; let desn = 0, za = null; for (const r of reg) if (r.alt != null) { if (za != null && r.alt > za) desn += r.alt - za; za = r.alt; }
     const c = GRAB.ruta || (CIRC.activo && CIRC.c ? CIRC.c : null), nombre = c ? c.nombre : 'Rodar libre'; let bici = 'mia'; try { bici = localStorage.getItem('simulador-bici-' + usuarioSim()) || 'mia'; } catch (e) {}
-    return { fecha: new Date().toISOString(), clave: 'motor|' + (c ? c.id : 'libre'), nombre, sesion: window.SESION_ERG ? (SESION_ERG.cod || '') + ' · ' + SESION_ERG.nombre : null, ruta: true, completa: !!(c && (GRAB.completa || CIRC.fin)), seg, dist, desn: Math.round(desn),
+    return { fecha: new Date().toISOString(), clave: 'motor|' + (c ? c.id : 'libre'), nombre, sesion: window.SESION_ERG ? (SESION_ERG.cod || '') + ' · ' + SESION_ERG.nombre : null, bloques: window.SESION_ERG && SESION_ERG.bloques ? SESION_ERG.bloques : null, ruta: true, completa: !!(c && (GRAB.completa || CIRC.fin)), seg, dist, desn: Math.round(desn),
       wMed: Math.round(wMed), np: Math.round(np), IF: +IF.toFixed(2), tss: Math.round(tss), wkg: kg ? +(wMed / kg).toFixed(2) : null, kj: Math.round(wMed * seg / 1000),
       fcMed: fcMed ? Math.round(fcMed) : null, fcMax: P.length ? Math.max(...P) : null, cad: C.length ? Math.round(media(C)) : null, efic: fcMed ? +(wMed / fcMed).toFixed(2) : null, vel: dist ? +(dist / seg * 3.6).toFixed(1) : null,
       ftp, dif: null, b: mejores(W), origen: 'app', simulador: 'nuevo', kg: kg ? +(+kg).toFixed(1) : null, vi: wMed ? +(np / wMed).toFixed(2) : null, ef: fcMed ? +(np / fcMed).toFixed(2) : null, deriva: deriva(reg), zonas: zonas(W, ftp), bici, rueda: null }; }
@@ -1284,7 +1285,7 @@ header .sz-logo{white-space:nowrap}.sz-volver{white-space:nowrap}.sz-logo{font:8
   /* 11-dic (Carlos: «la Z no limpia la pantalla… ha de quitar todas las ventanas»): la lista fija dejaba fuera las ventanas añadidas después
      (grupo, sectores, Seguir a…, ERG, señales…). Ahora Z esconde TODO lo que haya encima del paisaje, también lo que aparezca mientras está limpia;
      solo se libran el paisaje, el menú, el diálogo de salir y los avisos. Otra Z lo devuelve todo como estaba. */
-  const LIBRES_Z = new Set(['menuRodar', 'dlgSalir', 'avisoVuelta', 'ayudaMandos', 'salida']);
+  const LIBRES_Z = new Set(['menuRodar', 'dlgSalir', 'avisoVuelta', 'ayudaMandos', 'salida', 'aparatoPrueba']);
   function esconderTodo() { if (!LIMPIA) return; const cv = r && r.domElement; for (const e of document.body.children) { if (e === cv || e.contains(cv) || LIBRES_Z.has(e.id) || e.tagName === 'SCRIPT' || e.tagName === 'STYLE') continue;
       if (e.dataset.limpiaZ !== undefined) continue; const cs = getComputedStyle(e); if (cs.display === 'none' || cs.visibility === 'hidden') continue; e.dataset.limpiaZ = e.style.visibility || ''; e.style.visibility = 'hidden'; } }
   function devolverTodo() { for (const e of document.querySelectorAll('[data-limpia-z]')) { e.style.visibility = e.dataset.limpiaZ; delete e.dataset.limpiaZ; } }
@@ -1438,14 +1439,24 @@ header .sz-logo{white-space:nowrap}.sz-volver{white-space:nowrap}.sz-logo{font:8
   const ERG = { t: 0, ult: 0, enviado: null, tEnv: 0 };
   function ergAhora() { const E = window.SESION_ERG; if (!E || E.fin) return null; let t = 0; for (let i = 0; i < E.bloques.length; i++) { const b = E.bloques[i]; if (E.t < t + b.dur) { const f = (E.t - t) / Math.max(1, b.dur), p = b.libre ? null : b.p0 + (b.p1 - b.p0) * f, sig = E.bloques[i + 1];
         return { i, b, w: p == null ? null : Math.round(p * E.ftp), queda: t + b.dur - E.t, sig: sig ? (sig.libre ? 'libre' : Math.round((sig.p0 + sig.p1) / 2 * E.ftp) + ' W') : 'fin' }; } t += b.dur; } return null; }
-  function ergPanel(A) { let P = $('ergPanel'); if (!A) { if (P) P.style.display = 'none'; return; } if (!P) { P = document.createElement('div'); P.id = 'ergPanel'; P.style.cssText = 'position:fixed;left:50%;top:21%;transform:translateX(-50%);z-index:16;background:rgba(17,22,29,.86);border:1px solid rgba(255,255,255,.08);border-radius:14px;padding:10px 18px;font:600 15px Inter,sans-serif;color:#e9edf1;pointer-events:none;min-width:420px;text-align:center'; document.body.appendChild(P); }
-    const E = window.SESION_ERG, mm = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0'), pc = Math.min(100, E.t / Math.max(1, E.dur) * 100);
-    P.style.display = 'block'; P.innerHTML = '<div style="font-size:12px;letter-spacing:.12em;color:#9aa6b2">ERG · ' + String(E.nombre).toUpperCase() + ' · ' + mm(E.t) + ' / ' + mm(E.dur) + '</div>'
-      + '<div style="display:flex;justify-content:center;align-items:baseline;gap:16px;margin-top:2px"><span style="color:#9aa6b2">' + A.b.tipo + '</span><b style="font:700 34px \'Barlow Condensed\',sans-serif;color:#c6f432">' + (A.w == null ? 'libre' : A.w + ' W') + '</b><span>quedan ' + mm(A.queda) + '</span><span style="color:#9aa6b2">luego ' + A.sig + '</span></div>'
-      + '<div style="height:5px;border-radius:3px;background:#222a33;margin-top:6px;overflow:hidden"><div style="width:' + pc + '%;height:100%;background:#c6f432"></div></div>'; }
+  /* 11-dic (Carlos: «sale arriba tapando algunas instrucciones. Deberíamos bajarlo abajo y que saliera una imagen de los bloques de entrenamiento con la raya de potencia y de pulsaciones»):
+     el panel de la sesión, abajo y centrado, con los bloques dibujados como en Entrenar (SEMANA.barras), tu potencia (verde), tu pulso (rojo) y la raya blanca de dónde vas */
+  function ergPanel(A) { let P = $('ergPanel'); if (!A) { if (P) P.style.display = 'none'; return; }
+    if (!P) { P = document.createElement('div'); P.id = 'ergPanel'; P.style.cssText = 'position:fixed;left:50%;bottom:64px;transform:translateX(-50%);z-index:16;background:rgba(17,22,29,.9);border:1px solid rgba(255,255,255,.08);border-radius:14px;padding:8px 14px 10px;font:600 14px Inter,sans-serif;color:#e9edf1;pointer-events:none;width:560px';
+      P.innerHTML = '<div id="ergCab"></div><canvas id="ergGraf" style="display:block;width:100%;height:86px;margin-top:6px"></canvas>'; document.body.appendChild(P); }
+    const E = window.SESION_ERG, mm = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
+    P.style.display = 'block';
+    $('ergCab').innerHTML = '<div style="font-size:11px;letter-spacing:.12em;color:#9aa6b2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">ERG · ' + String(E.nombre).toUpperCase() + ' · ' + mm(E.t) + ' / ' + mm(E.dur) + '</div>'
+      + '<div style="white-space:nowrap;text-align:center"><span style="color:#9aa6b2">' + A.b.tipo + '</span> <b style="font:700 28px \'Barlow Condensed\',sans-serif;color:#c6f432">' + (A.w == null ? 'libre' : A.w + ' W') + '</b> <span>quedan ' + mm(A.queda) + '</span> <span style="color:#9aa6b2">· luego ' + A.sig + '</span></div>';
+    const cv = $('ergGraf'); if (!cv || !cv.clientWidth) return; const W = cv.width = cv.clientWidth * 2, H = cv.height = cv.clientHeight * 2, x = cv.getContext('2d'), F = E.ftp || 180;
+    const dur = (window.SEMANA && SEMANA.barras ? SEMANA.barras(x, W, H, E.bloques.map(b => Object.assign({ dur: b.dur }, b)), F, { hasta: E.t }) : 0) || E.dur || 1;
+    const pM = Math.max(1.2, ...E.bloques.map(b => Math.max(b.p0 || 0, b.p1 || 0))) * 1.08;
+    if (E.pot && E.pot.length > 1) { let sv = null, i0 = false; x.beginPath(); E.pot.forEach(([t, w]) => { if (w == null) return; sv = sv == null ? w : sv + (w - sv) * 0.35; const X = t / dur * W, Y = H - sv / F / pM * H; i0 ? x.lineTo(X, Y) : (x.moveTo(X, Y), i0 = true); }); x.strokeStyle = '#c6f432'; x.lineWidth = 3; x.stroke(); }
+    if (E.pul && E.pul.length > 1) { x.beginPath(); E.pul.forEach(([t, p], k) => { const X = t / dur * W, Y = H - (p - 60) / 140 * H; k ? x.lineTo(X, Y) : x.moveTo(X, Y); }); x.strokeStyle = '#e5534b'; x.lineWidth = 2.5; x.stroke(); }
+    const X = E.t / dur * W; x.fillStyle = '#fff'; x.fillRect(X - 2, 0, 4, H); }
   window.ergAhoraSim = () => ergAhora();
   setInterval(() => { const E_ = window.SESION_ERG, ahora_ = Date.now(), dtE = ERG.ult ? Math.min(2, (ahora_ - ERG.ult) / 1000) : 0; ERG.ult = ahora_;
-    if (E_ && !E_.fin && rodando && !VISTA.pausa && !(window.LISTO_SALIDA && LISTO_SALIDA.on)) { E_.t = (E_.t || 0) + dtE; const A_ = ergAhora(); if (!A_) { E_.fin = true; ergPanel(null); avisoVuelta('✓ Sesión terminada · la bici vuelve a la pendiente y sigues rodando'); }
+    if (E_ && !E_.fin && rodando && !VISTA.pausa && !(window.LISTO_SALIDA && LISTO_SALIDA.on)) { E_.t = (E_.t || 0) + dtE; { const sg = Math.floor(E_.t); if (E_.ultSeg !== sg) { E_.ultSeg = sg; const v_ = APARATOS.vivo || {}; (E_.pot = E_.pot || []).push([E_.t, APARATOS.potenciaViva() ? v_.w : (Rodar.pedalea ? Rodar.W : null)]); if (v_.hr && Date.now() - (v_.tP || 0) < 5000) (E_.pul = E_.pul || []).push([E_.t, v_.hr]); } }   /* 11-dic: para la gráfica del panel */ const A_ = ergAhora(); if (!A_) { E_.fin = true; ergPanel(null); avisoVuelta('✓ Sesión terminada · la bici vuelve a la pendiente y sigues rodando'); }
       else { ergPanel(A_); if (AUTO.on && A_.w) AUTO.w = A_.w; if (APARATOS.biciLista() && A_.w != null && (ERG.enviado !== A_.w || ahora_ - ERG.tEnv > 5000)) { ERG.enviado = A_.w; ERG.tEnv = ahora_; APARATOS.vatiosFijos(A_.w); } if (A_.w != null) return; } }
     else if (!E_ || E_.fin || !rodando) ergPanel(null);
     if (!APARATOS.biciLista()) return; if (window.ENTRENAR && ENTRENAR.abierta()) return;   /* 11-dic (Carlos: «no funciona el ERG»): con Entrenar abierta, este bucle mandaba «pendiente 0 %» cada medio segundo y pisaba los vatios fijos que manda Entrenar */
@@ -1759,7 +1770,7 @@ header .sz-logo{white-space:nowrap}.sz-volver{white-space:nowrap}.sz-logo{font:8
 <script src="recursos/catalogo.js"></script>
 <script src="recursos/sectores-motor.js?v=SM2"></script>
 <script src="recursos/hud-motor.js?v=H14"></script>
-<script src="recursos/resumen-motor.js?v=RS5"></script>
+<script src="recursos/resumen-motor.js?v=RS6"></script>
 <style>
 /* 10-dic: la ficha del simulador viejo (v400) */
 /* v182 (22-nov): pausa, terminar (círculo) y resumen con el diseño del lienzo · 11-dic: estaba como comentario HTML dentro del <style> y el navegador tiraba la regla .finR (la ficha guardada salía DEBAJO de la ficha completa) */
@@ -1811,7 +1822,7 @@ header .sz-logo{white-space:nowrap}.sz-volver{white-space:nowrap}.sz-logo{font:8
 <script src="recursos/grupo-motor.js?v=GR38"></script>
 <script src="recursos/ficha-ajustes-motor.js?v=FA10"></script>
 <script src="recursos/ecg-motor.js?v=EC1"></script>
-<script src="recursos/menus-motor.js?v=ME10"></script>
+<script src="recursos/menus-motor.js?v=ME11"></script>
 <script src="recursos/semana-motor.js?v=S3"></script>
-<script src="recursos/entrenar-motor.js?v=E2"></script>
+<script src="recursos/entrenar-motor.js?v=E4"></script>
 </body></html>

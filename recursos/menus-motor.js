@@ -43,6 +43,8 @@
         + '<span style="display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 600; color: ' + col + '"><span style="width: 10px; height: 10px; border-radius: 50%; background: ' + pto + '"></span>' + esc(s.t || 'Sin conectar') + '</span>'
         + '<span style="margin-top: auto; border: 1px solid #2a323c; background: transparent; color: #c5ccd3; border-radius: 10px; padding: 12px; font: 600 15px Inter, sans-serif; text-align: center">' + (s.si ? 'Reconectar' : 'Conectar') + '<kbd style="font: 800 12px Inter, sans-serif; padding: 2px 7px; border-radius: 5px; background: #2b3540; color: inherit; margin-left: 8px">B</kbd></span></div>'; }).join('') + '</div>'; }
   /* 9-dic: el ECG, como en el viejo (v259): aparece con la banda conectada; el monitor, en papel de médico (ecg-motor.js) */
+  /* 11-dic noche (Carlos: «un quinto dispositivo prueba»): enciende el aparato de prueba (aparato-prueba-motor.js) */
+  function filaPrueba() { const P = window.APARATO_PRUEBA; if (!P) return ''; return '<div data-acc="prueba" style="margin-top:14px;display:flex;align-items:center;gap:14px;padding:14px 20px;border-radius:14px;background:#151a20;border:' + (P.on ? '2px solid #6b5a1d' : '1px dashed #39434e') + ';cursor:pointer"><span style="font-size:24px">🧪</span><span style="flex:1"><b style="font-size:17px">Aparato de prueba</b><span style="display:block;font-size:13px;color:#9aa6b2">Hace de bici, pulsómetro y mandos para probar la app sin conectar nada. No se guarda nada como entreno.</span></span><span style="font-weight:700;color:' + (P.on ? '#f1d36b' : '#c5ccd3') + '">' + (P.on ? 'Encendido · apagar' : 'Encender') + '</span></div>'; }
   function filaEcg() { const E = window.ECG; if (!E) return ''; const pul = est('ePulso').si; if (!pul && !E.activo && !E.ultimo) return '';
     const t = E.t || 'ECG de reposo: 3 min sentado y quieto, sin hablar. Cierra antes ECG Analysis en el móvil.';
     const kb = '<kbd style="font: 800 12px Inter, sans-serif; padding: 2px 7px; border-radius: 5px; background: #2b3540; color: inherit; margin-left: 8px">B</kbd>';
@@ -66,7 +68,7 @@
   function pintar() { let h = por.paso === 1 ? PL.p1 : por.paso === 2 ? PL.p2 : PL.p3;
     h = h.split('{{accent}}').join(AC).replace('{{chips}}', chips());
     if (por.paso === 1) h = h.replace('{{ftpC}}', ftpDe('carlos')).replace('{{ftpS}}', ftpDe('susana')).replace('{{ultC}}', ultimaDe('carlos')).replace('{{ultS}}', ultimaDe('susana'));
-    if (por.paso === 2) h = cabUsuario(h).replace('{{aparatos}}', aparatos() + filaEcg());
+    if (por.paso === 2) h = cabUsuario(h).replace('{{aparatos}}', aparatos() + filaPrueba() + filaEcg());
     if (por.paso === 3) h = ficha(cabUsuario(h));
     P.innerHTML = '<div class="lienzo">' + h + '</div>';
     P.querySelectorAll('[data-acc]').forEach(el => { if (!el.dataset.borde) el.dataset.borde = el.style.border || ''; el.onclick = ev => { ev.preventDefault(); accion(el); }; });
@@ -91,6 +93,7 @@
     if (a === 'zwo' && window.SEMANA) { cerrar(); SEMANA.abrir(() => abrir(3)); return; }   /* 10-dic: «Mi semana» (semana-motor.js) */
     if (a === 'rodar') { if (el.dataset.modo && window.PTD) { PTD.modo = el.dataset.modo; try { window.aplicarCuando && aplicarCuando(); } catch (e) {} }   /* 10-dic noche (Carlos: «que salgan en 5 filas con el botón más grande»): cada modo es un botón que entra en Rodar con ese modo */
       cerrar(); try { const S = $('salida'); if (S) S.style.display = 'block'; if (window.pintarPortada) pintarPortada(); } catch (e) {} return; }
+    if (a === 'prueba') { if (window.APARATO_PRUEBA) APARATO_PRUEBA.alternar(); setTimeout(pintar, 300); return; }
     if (a === 'ecg') { if (window.ECG) ECG.alternar(); setTimeout(pintar, 400); return; }
     if (a === 'ecgmandar') { if (window.ECG) ECG.mandar(); return; }
     if (a === 'ecgguardar') { if (window.ECG) ECG.guardar(); return; }

@@ -81,7 +81,7 @@
   function terminar() { if (!S.abierta) return; S.corriendo = false; const reg = S.reg.filter(r => !r.pausa), real = reg.filter(r => r.real).length > reg.length / 2;
     if (reg.length < 60) aviso('Menos de 1 minuto: no hay actividad que guardar', 3000);
     else if (!real) aviso('🧪 Prueba sin bici: no se guarda nada', 3000);
-    else if (window.guardarRegistroSim) { const nombre = 'KHB ' + (S.cod ? S.cod + ' · ' : '') + S.nombre; try { guardarRegistroSim(reg, { nombre, clave: 'zwo|' + (S.cod || S.nombre), sesion: (S.cod || '') + ' · ' + S.nombre, ruta: false, completa: S.idx >= S.bloques.length, ini: S.ini }); } catch (e) { aviso('⚠ No se pudo guardar: ' + e.message, 5000); } }
+    else if (window.guardarRegistroSim) { const nombre = 'KHB ' + (S.cod ? S.cod + ' · ' : '') + S.nombre; try { guardarRegistroSim(reg, { nombre, clave: 'zwo|' + (S.cod || S.nombre), sesion: (S.cod || '') + ' · ' + S.nombre, bloques: S.bloques, ruta: false, completa: S.idx >= S.bloques.length, ini: S.ini }); } catch (e) { aviso('⚠ No se pudo guardar: ' + e.message, 5000); } }
     const v = S.vuelta; S.vuelta = null; cerrar(); if (!(reg.length >= 60 && real) && v) try { v(); } catch (e) {} }
   /* el reloj, cada 250 ms, como el viejo (paso) */
   setInterval(() => { if (!S.abierta || !S.corriendo) return; const ahora = Date.now(), dt = Math.min(2, (ahora - S.ult) / 1000); S.ult = ahora;
@@ -91,7 +91,7 @@
       if (b) for (const m of b.msgs || []) if (!m.visto && S.tBloque >= m.t) { m.visto = true; if (m.texto) aviso(m.texto, 5000); }
       if (b && S.tBloque >= b.dur) siguienteBloque(); else enviarObjetivo(false); }
     const seg = Math.floor(ahora / 1000); if (S.corriendo && S.tUlt !== seg) { S.tUlt = seg; const p = vivoP(), v = velLlano(w || 0); if (!S.pausa) S.dist += v;
-      S.reg.push({ ts: seg, dist: S.dist, lat: null, lon: null, alt: null, w: w != null ? Math.round(w) : null, c: c != null ? Math.round(c) : null, p, v: v * 3.6, obj: Math.round(objetivoAhora()), pausa: S.pausa, real: !S.auto && bici() && w != null });
+      S.reg.push({ ts: seg, dist: S.dist, lat: null, lon: null, alt: null, w: w != null ? Math.round(w) : null, c: c != null ? Math.round(c) : null, p, v: v * 3.6, obj: Math.round(objetivoAhora()), pausa: S.pausa, real: !S.auto && bici() && w != null && !A().prueba });
       if (!S.pausa) { if (p) S.pulso.push([S.tTotal, p]); S.pot.push([S.tTotal, w]); } }
     pintar(); }, 250);
   function tss() { const R = S.reg.filter(r => !r.pausa); if (R.length < 30) return 0; const W = R.map(r => r.w || 0); let suma = 0, n = 0, acc = 0; for (let i = 0; i < W.length; i++) { acc += W[i]; if (i >= 30) acc -= W[i - 30]; if (i >= 29) { suma += Math.pow(acc / 30, 4); n++; } }
