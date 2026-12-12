@@ -845,11 +845,18 @@ window.TRAB = { n: {}, max: {}, ult: null };
     let subir = true; try { subir = localStorage.getItem(claveUsu('simulador-icu-subir')) !== 'no'; } catch (e) {} if (u === 'carlos' && subir) subirIntervals(bytes, nombre, 'Simulador · ' + R.nombre);
     try { window.RESUMEN_MOTOR && RESUMEN_MOTOR.abrir({ R, reg, prueba: false, bytes, nombreFit: nombre, historial: HIST }); } catch (e) {} }   /* 9-dic: el resumen del viejo */
   function salirYa(cuenta) { if (!LISTO.on || LISTO.contando || CARGA.on) return;
-    const vamos = () => { LISTO.on = false; LISTO.contando = false; empezarGrabar();
+    /* 12-dic (Carlos: «en la salida de la carrera los rivales han aparecido después de la salida; llevaría la cuenta atrás a 10 segundos y que aparezcan todos los corredores despacio antes de la salida»):
+       con grupo, los corredores se crean al empezar la cuenta atrás, quietos en la parrilla, y van apareciendo uno a uno (de delante hacia atrás) en 7 s; arrancan en el 0 */
+    const conGrupo = () => ['grupeta', 'carrera', 'liebres', 'ver'].includes(PTD.modo) && window.GRUPO;
+    const arrancarGrupo = () => { if (LISTO.grupoYa) return; LISTO.grupoYa = true;
       /* 10-dic · grupo y carrera: con el modo Grupeta o Carrera y una ruta del catálogo, salen los bots del viejo */
-      try { const md = PTD.modo; if ((md === 'grupeta' || md === 'carrera' || md === 'liebres' || md === 'ver') && window.GRUPO) { if (CIRC.activo && CIRC.P) { const n = GRUPO.empezar({ espect: md === 'ver', modo: md === 'ver' ? 'carrera' : md, T: { P: CIRC.P, S: CIRC.S, L: CIRC.L }, vueltas: CIRC.c.lineal ? 1 : CIRC.n, nombre: CIRC.c.nombre }); if (md === 'ver') { AUTO.on = false; Rodar.pedalea = false; avisoVuelta('👀 Ves la carrera: tu muñeco corre solo · V cambia a quién sigues · A órdenes a tu equipo · no se guarda nada'); } else avisoVuelta(md === 'liebres' ? '🐇 Liebres · ' + n + (n === 1 ? ' rival' : ' rivales') : (md === 'grupeta' ? '👥 Grupeta' : '🏁 Carrera') + ' · ' + n + ' corredores'); } else avisoVuelta('Grupeta y carrera: elige una ruta del catálogo'); } } catch (e) { window.GRUPO_ERROR = String(e).slice(0, 300); } const d = $('listoSalida'); if (d) d.remove(); if (!APARATOS.potenciaViva()) Rodar.pedalea = true; try { avisoVuelta('¡Adelante!'); } catch (e) {} };
+      try { const md = PTD.modo; if ((md === 'grupeta' || md === 'carrera' || md === 'liebres' || md === 'ver') && window.GRUPO) { if (CIRC.activo && CIRC.P) { const n = GRUPO.empezar({ espect: md === 'ver', modo: md === 'ver' ? 'carrera' : md, T: { P: CIRC.P, S: CIRC.S, L: CIRC.L }, vueltas: CIRC.c.lineal ? 1 : CIRC.n, nombre: CIRC.c.nombre }); if (md === 'ver') { AUTO.on = false; Rodar.pedalea = false; avisoVuelta('👀 Ves la carrera: tu muñeco corre solo · V cambia a quién sigues · A órdenes a tu equipo · no se guarda nada'); } else avisoVuelta(md === 'liebres' ? '🐇 Liebres · ' + n + (n === 1 ? ' rival' : ' rivales') : (md === 'grupeta' ? '👥 Grupeta' : '🏁 Carrera') + ' · ' + n + ' corredores'); } else avisoVuelta('Grupeta y carrera: elige una ruta del catálogo'); } } catch (e) { window.GRUPO_ERROR = String(e).slice(0, 300); } };
+    const vamos = () => { LISTO.on = false; LISTO.contando = false; clearInterval(LISTO.dibuja); empezarGrabar(); arrancarGrupo(); LISTO.grupoYa = false;
+      try { if (window.GRUPO && GRUPO.sesion) { GRUPO.sesion.pausa = false; GRUPO.aparecer && GRUPO.aparecer(0); } } catch (e) {}
+      const d = $('listoSalida'); if (d) d.remove(); if (!APARATOS.potenciaViva()) Rodar.pedalea = true; try { avisoVuelta('¡Adelante!'); } catch (e) {} };
     if (!cuenta) { vamos(); return; } LISTO.contando = true; let n = 3; const d = $('listoSalida');
-    const tic = () => { if (n === 0) { vamos(); return; } if (d) d.innerHTML = `<div style="font:800 150px/1 'Barlow Condensed',Inter,sans-serif;color:#c6f432;padding:10px 60px">${n}</div>`; n--; setTimeout(tic, 800); }; tic(); }
+    if (conGrupo()) { n = 10; arrancarGrupo(); try { if (GRUPO.sesion && GRUPO.sesion.corriendo) { GRUPO.sesion.pausa = true; GRUPO.aparecer && GRUPO.aparecer(7000); clearInterval(LISTO.dibuja); LISTO.dibuja = setInterval(() => { if (!LISTO.contando) { clearInterval(LISTO.dibuja); return; } try { GRUPO.dibujar3D(0.05); } catch (e) {} }, 50); } } catch (e) {} }
+    const tic = () => { if (n === 0) { vamos(); return; } if (d) d.innerHTML = `<div style="font:800 150px/1 'Barlow Condensed',Inter,sans-serif;color:#c6f432;padding:10px 60px">${n}</div>`; n--; setTimeout(tic, conGrupo() ? 1000 : 800); }; tic(); }
   window.salirYa = salirYa;
   addEventListener('keydown', ev => { if (!LISTO.on) return; const k = ev.key;
     if (k === 'Enter' || k === 'b' || k === 'B') { ev.preventDefault(); ev.stopImmediatePropagation(); salirYa(true); }
@@ -1274,7 +1281,7 @@ header .sz-logo{white-space:nowrap}.sz-volver{white-space:nowrap}.sz-logo{font:8
   /* 10-dic (Carlos: «¿los botones de cada acción los llevas a mandos y teclado?»): como el viejo (v183, capa de órdenes): en carrera con tu equipo, A abre el cuadro,
      ↑ ↓ se mueven, B elige y Z vuelve (Carlos, 17:30). Con el mando llega igual: A → «a», flechas → ArrowUp/Down, Z → «z» */
   const ORD = window.ORD_SIM = { abierta: false, i: 0, L: ['venid', 'tirad', 'esperadme', 'tren', 'libres'] };
-  function marcarOrd() { const P = document.getElementById('ordenes3d'); if (!P) return; P.querySelectorAll('button').forEach(b => { const k = ORD.L.indexOf(b.dataset.o); b.style.outline = ORD.abierta && k === ORD.i ? '3px solid #c6f432' : ''; }); const tt = P.querySelector('.tt'); if (tt) tt.textContent = ORD.abierta ? '↑ ↓ moverse · B elegir · Z volver' : 'Tu equipo 🇪🇸'; }
+  function marcarOrd() { try { window.GRUPO && GRUPO.pintarOrdenes && GRUPO.pintarOrdenes(); } catch (e) {} const P = document.getElementById('ordenes3d'); if (!P) return; P.querySelectorAll('button').forEach(b => { const k = ORD.L.indexOf(b.dataset.o); b.style.outline = ORD.abierta && k === ORD.i ? '3px solid #c6f432' : ''; }); const tt = P.querySelector('.tt'); if (tt) tt.textContent = ORD.abierta ? '↑ ↓ moverse · B elegir · Z volver' : 'Tu equipo 🇪🇸'; }
   addEventListener('keydown', ev => { if (!rodando || !window.GRUPO || !GRUPO.hayEquipo || !GRUPO.hayEquipo()) { if (ORD.abierta) { ORD.abierta = false; marcarOrd(); } return; } const k = ev.key;
     if (!ORD.abierta) { if ((k === 'a' || k === 'A') && !ev.ctrlKey && !ev.altKey) { ORD.abierta = true; const cur = GRUPO.carrera && GRUPO.carrera.orden; ORD.i = Math.max(0, ORD.L.indexOf(cur)); try { GRUPO.pintarOrdenes(); } catch (e) {} marcarOrd(); ev.preventDefault(); ev.stopImmediatePropagation(); } return; }
     if (k === 'ArrowUp' || k === 'ArrowDown') ORD.i = (ORD.i + (k === 'ArrowDown' ? 1 : -1) + ORD.L.length) % ORD.L.length;
@@ -1793,7 +1800,7 @@ header .sz-logo{white-space:nowrap}.sz-volver{white-space:nowrap}.sz-logo{font:8
 </script>
 <script src="recursos/catalogo.js"></script>
 <script src="recursos/sectores-motor.js?v=SM2"></script>
-<script src="recursos/hud-motor.js?v=H21"></script>
+<script src="recursos/hud-motor.js?v=H22"></script>
 <script src="recursos/grabar-motor.js?v=GB2"></script>
 <script src="recursos/resumen-motor.js?v=RS6"></script>
 <style>
@@ -1844,7 +1851,7 @@ header .sz-logo{white-space:nowrap}.sz-volver{white-space:nowrap}.sz-logo{font:8
 </style>
 <div id="rivales3d"></div>
 <script src="recursos/bots.js"></script>
-<script src="recursos/grupo-motor.js?v=GR41"></script>
+<script src="recursos/grupo-motor.js?v=GR42"></script>
 <script src="recursos/ficha-ajustes-motor.js?v=FA14"></script>
 <script src="recursos/ecg-motor.js?v=EC1"></script>
 <script src="recursos/menus-motor.js?v=ME12"></script>
