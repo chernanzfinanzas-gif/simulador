@@ -61,7 +61,7 @@ window.TRAB = { n: {}, max: {}, ult: null };
 <script src="recursos/decorados.js?v=D6"></script>
 <script src="recursos/cielo-motor.js?v=Q1"></script>
 <script src="recursos/aparatos-motor.js?v=B4"></script>
-<script src="recursos/aparato-prueba-motor.js?v=AP4"></script>
+<script src="recursos/aparato-prueba-motor.js?v=AP5"></script>
 <script src="recursos/gltf-sim.js?v=G1"></script>
 <script src="recursos/ciclista-motor.js?v=G4"></script>
 <script src="recursos/animales-motor.js?v=F11"></script>
@@ -71,9 +71,10 @@ window.TRAB = { n: {}, max: {}, ult: null };
 <script src="recursos/mundo-motor.js?v=M141"></script>
 <script src="recursos/monumentos.js?v=N4"></script>
 <script src="recursos/peso-app.js?v=P1"></script>
+<script src="recursos/peso-menu-motor.js?v=PM1"></script>
 <script src="recursos/rodar-motor.js?v=M7"></script>
 <script src="recursos/gente-motor.js?v=GM5"></script>
-<script src="recursos/tramo-motor.js?v=TR8"></script>
+<script src="recursos/tramo-motor.js?v=TR9"></script>
 <script src="recursos/narrador-motor.js?v=N5"></script>
 <script src="recursos/cultivos.js?v=CU4"></script>
 <script src="recursos/sitios-gen.js?v=SI1"></script>
@@ -1316,7 +1317,7 @@ header .sz-logo{white-space:nowrap}.sz-volver{white-space:nowrap}.sz-logo{font:8
     ['Más adelante', [['G', '', 'arriba dcha.', 'Grabar'], ['A', 'A', '', 'Ritmo y vatios fijos (sin equipo)']]]];
   function alternarAyuda() { let A = $('ayudaMandos'); if (A) { A.remove(); return; } A = document.createElement('div'); A.id = 'ayudaMandos'; A.className = 'caja'; A.style.cssText = 'left:50%;top:50%;transform:translate(-50%,-50%);max-height:86vh;overflow:auto;font:13px system-ui;color:#e6edf3;z-index:40;min-width:640px';
     A.style.minWidth = 'min(1080px, 94vw)'; A.style.maxWidth = '96vw'; A.style.position = 'fixed'; A.style.background = 'rgba(13,16,20,.97)'; A.style.padding = '16px 18px'; A.style.borderRadius = '14px'; A.style.border = '1px solid #2a323c'; A.style.boxSizing = 'border-box';   /* 12-dic (Carlos: «lanza el controls diagram y a ver si le puedes asignar mando»): arriba el dibujo de los mandos; se abre con H o manteniendo Y del Play 2 s */
-    A.innerHTML = '<div style="font-weight:700;font-size:16px;margin-bottom:6px">Mandos y teclas · H, Z o un toque para cerrar</div><img src="recursos/mandos-kickr-play.svg?v=M2" alt="Los mandos" style="display:block;width:100%;height:auto;border-radius:10px;margin-bottom:10px"><table style="border-collapse:collapse;width:100%"><tr style="color:#9aa6b2"><td>Teclado</td><td>Zwift Play</td><td>Kickr Bike</td><td></td></tr>'
+    A.innerHTML = '<div style="font-weight:700;font-size:16px;margin-bottom:6px">Mandos y teclas · H, Z o un toque para cerrar</div><img src="recursos/mandos-kickr-play.svg?v=M3" alt="Los mandos" style="display:block;width:100%;height:auto;border-radius:10px;margin-bottom:10px"><table style="border-collapse:collapse;width:100%"><tr style="color:#9aa6b2"><td>Teclado</td><td>Zwift Play</td><td>Kickr Bike</td><td></td></tr>'
       + AYUDA.map(([g, L]) => `<tr><td colspan="4" style="padding-top:8px;font-weight:700">${g}</td></tr>` + L.map(r => '<tr>' + r.map((c, i) => `<td style="padding:2px 8px 2px 0;${i < 3 ? 'white-space:nowrap;color:#79c0ff' : ''}">${c}</td>`).join('') + '</tr>').join('')).join('') + '</table>'
       + '<div style="margin-top:8px;color:#9aa6b2">Aparatos: ' + Object.entries(APARATOS.estado).map(([k, v]) => k + ' ' + v).join(' · ') + '</div>'; document.body.appendChild(A); A.onclick = () => A.remove(); }
   addEventListener('keydown', ev => { if ((ev.key === 'h' || ev.key === 'F1' || ev.key === '?') && !ev.shiftKey) { alternarAyuda(); ev.preventDefault(); } else if ((ev.key === 'z' || ev.key === 'Z' || ev.key === 'Escape') && $('ayudaMandos')) { $('ayudaMandos').remove(); ev.stopImmediatePropagation(); } }, true);
@@ -1640,8 +1641,10 @@ header .sz-logo{white-space:nowrap}.sz-volver{white-space:nowrap}.sz-logo{font:8
                el dron va «atado» al corredor a 25 m: si la carretera gira, sigue en línea recta y se recoloca poco a poco; mira siempre al corredor; las flechas giran (← →) e inclinan (↑ ↓) la cámara, no el dron */
             const d = 25 * D; if (!VS.dp || Math.hypot(p.x - VS.dp.x, p.y - VS.dp.y) > 600) VS.dp = { x: p.x - Math.cos(VS.rumbo) * d, y: p.y - Math.sin(VS.rumbo) * d };
             { const vx = p.x - VS.dp.x, vy = p.y - VS.dp.y, L = Math.hypot(vx, vy) || 1, k = (L - d) * Math.min(1, dt * 2.0); VS.dp.x += vx / L * k; VS.dp.y += vy / L * k; }
-            const vx = p.x - VS.dp.x, vy = p.y - VS.dp.y, gg = VS.giro, cg = Math.cos(gg), sg = Math.sin(gg);
-            pos = V3(VS.dp.x, VS.dp.y, p.z + 35 * D); mira = V3(VS.dp.x + vx * cg - vy * sg, VS.dp.y + vx * sg + vy * cg, p.z + 1); suave = 10; }
+            /* 12-dic (Carlos: «con la cámara de dron a veces no se ve a los corredores; en lugar de ir encima debería ir por detrás cuando mira hacia delante… y estar delante cuando se mire hacia detrás»):
+               al girar (← →) el dron da la vuelta alrededor del ciclista en vez de girar sobre sí mismo: siempre queda al otro lado de hacia donde mira, más bajo (22 m) y mirando un poco por delante de él */
+            const bx = VS.dp.x - p.x, by = VS.dp.y - p.y, gg = VS.giro, cg = Math.cos(gg), sg = Math.sin(gg), ox = bx * cg - by * sg, oy = bx * sg + by * cg, Lo = Math.hypot(ox, oy) || 1;
+            pos = V3(p.x + ox, p.y + oy, p.z + 22 * D); mira = V3(p.x - ox / Lo * 8, p.y - oy / Lo * 8, p.z + 1); suave = 10; }
           else if (m === 4) { const bal = Math.sin(performance.now() / 1000 * Math.PI * 1.5) * 0.03 * (Rodar.pedalea ? 1 : 0); pos = V3(p.x + fx * 0.3 + rx * bal, p.y + fy * 0.3 + ry * bal, p.z + 1.6); mira = V3(p.x + fx * 20, p.y + fy * 20, p.z + 1.4 + pend * 20); suave = 20; }
           else { cam.up.set(0, 0, -1); pos = V3(p.x, p.y - 0.01, p.z + 80 * D); mira = V3(p.x, p.y, p.z); suave = 3; }
           /* 10-dic (Carlos: «mover vertical la cámara, girar en vertical y el zoom permiten cualquier plano»): sin la regla de «1,5 m sobre el suelo de debajo», que hacía botar la lateral en aceras y bordillos; la cámara va referida al ciclista */   /* 9-dic (Carlos: «en el zoom lateral al retrasar la cámara llega a un límite donde ya no pinta el terreno y se ve flotar la carretera»): la cámara quedaba dentro de la ladera; nunca por debajo de 1,5 m sobre el suelo que tiene debajo */
@@ -1785,7 +1788,7 @@ header .sz-logo{white-space:nowrap}.sz-volver{white-space:nowrap}.sz-logo{font:8
 </script>
 <script src="recursos/catalogo.js"></script>
 <script src="recursos/sectores-motor.js?v=SM2"></script>
-<script src="recursos/hud-motor.js?v=H17"></script>
+<script src="recursos/hud-motor.js?v=H18"></script>
 <script src="recursos/resumen-motor.js?v=RS6"></script>
 <style>
 /* 10-dic: la ficha del simulador viejo (v400) */
@@ -1836,7 +1839,7 @@ header .sz-logo{white-space:nowrap}.sz-volver{white-space:nowrap}.sz-logo{font:8
 <div id="rivales3d"></div>
 <script src="recursos/bots.js"></script>
 <script src="recursos/grupo-motor.js?v=GR39"></script>
-<script src="recursos/ficha-ajustes-motor.js?v=FA10"></script>
+<script src="recursos/ficha-ajustes-motor.js?v=FA11"></script>
 <script src="recursos/ecg-motor.js?v=EC1"></script>
 <script src="recursos/menus-motor.js?v=ME12"></script>
 <script src="recursos/garaje-motor.js?v=GA2"></script>

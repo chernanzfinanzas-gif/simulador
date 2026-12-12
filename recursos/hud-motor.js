@@ -111,7 +111,13 @@ body.hudOn #rotulo{top:auto!important;bottom:76px;max-width:600px!important}   /
      la bici manda la POSICIÓN de plato y piñón; se traduce con el perfil de marchas (el mismo del viejo: simulador-perfiles-marchas), y sale en amarillo 4 s al cambiar */
   const RUEDA_M = 2.105, PERFIL0 = { nombre: 'Shimano 10-36 · 50/30', platos: [30, 50], pinones: [9, 10, 11, 12, 13, 14, 16, 18, 20, 23, 27, 31, 36] }, MARCHA = { clave: null, tCambio: 0 };
   function perfilMarchas() { try { const u = localStorage.getItem('simulador-usuario') || 'carlos', g = JSON.parse(localStorage.getItem(u === 'carlos' ? 'simulador-perfiles-marchas' : 'simulador-perfiles-marchas-' + u) || 'null'); if (g && g.perfiles && g.perfiles.length) return g.perfiles[Math.min(g.activo || 0, g.perfiles.length - 1)]; } catch (e) {} return PERFIL0; }
-  function celdaMarcha() { const A = window.APARATOS, m = A && A.marcha; if (!m) return []; const P = perfilMarchas(), PL = [...P.platos].sort((a, b) => a - b), PI = [...P.pinones].sort((a, b) => a - b);
+  /* 12-dic (Carlos: «haz lo de los platos, piñones, los metros que se avanzan por pedalada»): si la bici no manda la marcha, como el viejo (deducirMarcha):
+     de la velocidad y la cadencia (mediana de 6 medidas) se busca el plato y piñón del perfil que más se parecen, y sale «MARCHA ≈» */
+  function marchaDeducida() { const A = window.APARATOS, v = A && A.vivo; if (!v || !(v.c > 30) || !(v.v > 0) || Date.now() - (v.tW || 0) > 3000) return null;
+    const L = MARCHA.r = MARCHA.r || []; L.push((v.v / 3.6) / (v.c / 60) / RUEDA_M); if (L.length > 6) L.shift(); const r = [...L].sort((a, b) => a - b)[L.length >> 1], P = perfilMarchas();
+    let b = null; for (const pl of P.platos) for (const pi of P.pinones) { const e = Math.abs(pl / pi - r) / r; if (!b || e < b.e) b = { pl, pi, e }; } return b && b.e < 0.12 ? b : null; }
+  function celdaMarcha() { const A = window.APARATOS, m = A && A.marcha; if (!m) { const d = marchaDeducida(); if (!d) return []; const k = d.pl + 'x' + d.pi; if (MARCHA.clave && MARCHA.clave !== k) MARCHA.tCambio = Date.now(); MARCHA.clave = k;
+      return [['MARCHA ≈', d.pl + '×' + d.pi, '', 34, Date.now() - MARCHA.tCambio < 4000 ? '#ffd33d' : null, (d.pl / d.pi * RUEDA_M).toFixed(2).replace('.', ',') + ' m/pedalada']]; } const P = perfilMarchas(), PL = [...P.platos].sort((a, b) => a - b), PI = [...P.pinones].sort((a, b) => a - b);
     const plato = PL[m.plato] != null ? PL[m.plato] : PL[PL.length - 1], pinon = PI[PI.length - 1 - Math.min(m.pinon, PI.length - 1)], k = plato + 'x' + pinon;
     if (MARCHA.clave && MARCHA.clave !== k) MARCHA.tCambio = Date.now(); MARCHA.clave = k; const nuevo = Date.now() - MARCHA.tCambio < 4000;
     return [['MARCHA', plato + '×' + pinon, '', 34, nuevo ? '#ffd33d' : null, (plato / pinon * RUEDA_M).toFixed(2).replace('.', ',') + ' m/pedalada']]; }

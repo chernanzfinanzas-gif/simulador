@@ -44,8 +44,8 @@
   /* cada botón: [acción, origen, nombre del botón, para qué sirve en ruta] */
   /* 11-dic noche (Carlos: «identificar cada punto con una tecla del teclado para la evaluación»): cada mando, su tecla (por posición, vale con cualquier teclado).
      Mano izquierda = maneta y Play izquierdos; mano derecha = los derechos; flechas = cruceta; Y G H B = el rombo Y Z A B. F8 lo activa y lo quita. */
-  const TECLAS = { KeyQ: ['pausa', 'bici'], KeyW: ['abajoI', 'bici'], KeyE: ['dif-', 'bici'], KeyS: ['menos', 'bici'], KeyD: ['menos', 'bici'], KeyX: ['frenoI', 'bici'],
-    KeyP: ['saltar', 'bici'], KeyO: ['abajoD', 'bici'], KeyI: ['dif+', 'bici'], KeyK: ['mas', 'bici'], KeyL: ['mas', 'bici'], KeyM: ['frenoD', 'bici'],
+  const TECLAS = { KeyQ: ['pausa', 'bici'], KeyW: ['abajoI', 'bici'], KeyE: ['dif-', 'bici'], KeyS: ['mas', 'bici'], KeyD: ['menos', 'bici'], KeyX: ['frenoI', 'bici'],
+    KeyP: ['saltar', 'bici'], KeyO: ['abajoD', 'bici'], KeyI: ['dif+', 'bici'], KeyK: ['mas', 'bici'], KeyL: ['menos', 'bici'], KeyM: ['frenoD', 'bici'],
     ArrowUp: ['arr', 'play'], ArrowDown: ['ab', 'play'], ArrowLeft: ['izq', 'play'], ArrowRight: ['der', 'play'], KeyC: ['encI', 'play'], KeyV: ['palaI', 'play'], KeyF: ['latI', 'play'],
     KeyY: ['Y', 'play'], KeyA: ['A', 'play'], KeyB: ['B', 'play'], KeyZ: ['Z', 'play'], KeyN: ['encD', 'play'], KeyH: ['palaD', 'play'], KeyU: ['latD', 'play'] };   /* 11-dic noche (Carlos: «me va a costar YZAB y YHBG»): el Play derecho con sus propias letras */
   const NOMBRE_T = k => ({ Semicolon: 'Ñ', ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→' })[k] || k.replace('Key', '');
@@ -56,8 +56,8 @@
     + '<div class="nota" id="apModo">Libre: pedaleas a los vatios que pongas</div>'
     + '<div class="fila"><span class="et">PULSO</span><div class="bt" data-x="p-">− 5</div><div class="val" id="apP">70 ppm</div><div class="bt" data-x="p+">+ 5</div></div>'
     + '<div class="mandos">'
-    + '<div class="mando"><div class="tt">KICKR · MANETA IZQ.</div><div class="g2" style="margin-top:0">' + b('pausa', 'bici', '1A', 'pausa · 2 s fin', '', 'KeyQ') + b('abajoI', 'bici', '1B', '2 s relevos', '', 'KeyW') + '</div><div class="g2">' + b('dif-', 'bici', '3 pulgar', 'carril · 2 s vuelta', '', 'KeyE') + b('frenoI', 'bici', '4 freno', 'frenar', '', 'KeyX') + '</div><div class="g2">' + b('menos', 'bici', '2 leva ▲', '− 2 %', '', 'KeyS') + b('menos', 'bici', '2 leva ▼', '− 2 %', '', 'KeyD') + '</div></div>'
-    + '<div class="mando"><div class="tt">KICKR · MANETA DCHA.</div><div class="g2" style="margin-top:0">' + b('saltar', 'bici', '1A', 'saltar bloque', '', 'KeyP') + b('abajoD', 'bici', '1B', 'cámara', '', 'KeyO') + '</div><div class="g2">' + b('dif+', 'bici', '3 pulgar', 'carril · 2 s vuelta', '', 'KeyI') + b('frenoD', 'bici', '4 freno', 'frenar', '', 'KeyM') + '</div><div class="g2">' + b('mas', 'bici', '2 leva ▲', '+ 2 %', '', 'KeyK') + b('mas', 'bici', '2 leva ▼', '+ 2 %', '', 'KeyL') + '</div></div>'
+    + '<div class="mando"><div class="tt">KICKR · MANETA IZQ.</div><div class="g2" style="margin-top:0">' + b('pausa', 'bici', '1A', 'pausa · 2 s fin', '', 'KeyQ') + b('abajoI', 'bici', '1B', '2 s relevos', '', 'KeyW') + '</div><div class="g2">' + b('dif-', 'bici', '3 pulgar', 'carril · 2 s vuelta', '', 'KeyE') + b('frenoI', 'bici', '4 freno', 'frenar', '', 'KeyX') + '</div><div class="g2">' + b('mas', 'bici', '2 leva ▲', 'plato + · Entr. +2 %', '', 'KeyS') + b('menos', 'bici', '2 leva ▼', 'plato − · Entr. −2 %', '', 'KeyD') + '</div></div>'
+    + '<div class="mando"><div class="tt">KICKR · MANETA DCHA.</div><div class="g2" style="margin-top:0">' + b('saltar', 'bici', '1A', 'saltar bloque', '', 'KeyP') + b('abajoD', 'bici', '1B', 'cámara', '', 'KeyO') + '</div><div class="g2">' + b('dif+', 'bici', '3 pulgar', 'carril · 2 s vuelta', '', 'KeyI') + b('frenoD', 'bici', '4 freno', 'frenar', '', 'KeyM') + '</div><div class="g2">' + b('mas', 'bici', '2 leva ▲', 'piñón + · Entr. +2 %', '', 'KeyK') + b('menos', 'bici', '2 leva ▼', 'piñón − · Entr. −2 %', '', 'KeyL') + '</div></div>'
     + '<div class="mando"><div class="tt">ZWIFT PLAY IZQ.</div><div class="g3">' + vacio + b('arr', 'play', '▲', '', '', 'ArrowUp') + vacio + b('izq', 'play', '◀', '', '', 'ArrowLeft') + vacio + b('der', 'play', '▶', '', '', 'ArrowRight') + vacio + b('ab', 'play', '▼', '', '', 'ArrowDown') + vacio + '</div>'
     + '<div class="g2">' + b('latI', 'play', 'Lateral', 'seguir a…', '', 'KeyF') + b('encI', 'play', 'Encendido', 'beber', '', 'KeyC') + b('palaI', 'play', 'Paleta', 'zoom', '', 'KeyV') + '</div></div>'
     + '<div class="mando"><div class="tt">ZWIFT PLAY DCHO.</div><div class="g3">' + vacio + b('Y', 'play', 'Y', 'menú', 'redondo cY', 'KeyY') + vacio + b('Z', 'play', 'Z', 'limpiar', 'redondo cZ', 'KeyZ') + vacio + b('A', 'play', 'A', 'elegir', 'redondo cA', 'KeyA') + vacio + b('B', 'play', 'B', 'mapa', 'redondo cB', 'KeyB') + vacio + '</div>'
@@ -68,10 +68,15 @@
   const $ = id => D.querySelector('#' + id);
   /* botones de mando: se pulsan al bajar el ratón y se sueltan al subirlo (así se pueden mantener 2 s) */
   let apretado = null;
+  /* 12-dic: el aparato también hace de cambio, como la Kickr: leva izquierda = plato, leva derecha = piñón (▲ más duro, ▼ más blando);
+     deja la posición en APARATOS.marcha igual que la bici (plato 0 = pequeño, piñón 0 = el más blando) y la casilla MARCHA la traduce */
+  const LEVA_P = { KeyS: ['plato', 1], KeyD: ['plato', -1], KeyK: ['pinon', 1], KeyL: ['pinon', -1] };
+  function cambiarMarcha(code) { const l = LEVA_P[code], m = A.marcha; if (!l || !m || !P.on) return; const n = m.n || 13;
+    if (l[0] === 'plato') m.plato = Math.max(0, Math.min(1, m.plato + l[1])); else m.pinon = Math.max(0, Math.min(n - 1, m.pinon + l[1])); m.t = Date.now(); }
   const mandar = (acc, org, si) => { if (acc === 'palaI' || acc === 'palaD') A.pala[acc === 'palaI' ? 'I' : 'D'] = si ? 1 : 0; else try { A.alPulsar(acc, si, org); } catch (e) {} };
   const soltar = () => { if (!apretado) return; const { acc, org, el } = apretado; apretado = null; el.classList.remove('on'); mandar(acc, org, false); };
   D.addEventListener('pointerdown', ev => { const el = ev.target.closest('.bo'); if (!el) return; ev.preventDefault(); ev.stopPropagation(); soltar();
-    const acc = el.dataset.acc, org = el.dataset.org; apretado = { acc, org, el }; el.classList.add('on'); mandar(acc, org, true); });
+    const acc = el.dataset.acc, org = el.dataset.org; apretado = { acc, org, el }; el.classList.add('on'); cambiarMarcha(el.dataset.k); mandar(acc, org, true); });
   /* el teclado de mandos: mantener la tecla = mantener el botón; con F8 vuelven las teclas normales de la app */
   P.teclado = true; const TEC_ABAJO = new Set();
   const OTRAS = { '+': () => { P.w = Math.min(1500, P.w + 10); }, '-': () => { P.w = Math.max(0, P.w - 10); }, PageUp: () => { P.hrOff += 5; }, PageDown: () => { P.hrOff -= 5; }, '0': () => { P.pedal = !P.pedal; } };
@@ -81,7 +86,7 @@
     const t = TECLAS[ev.code], o = !t && (OTRAS[ev.key] || OTRAS[ev.code]); if (!t && !o) return;
     ev.preventDefault(); ev.stopImmediatePropagation(); if (ev.repeat) return;
     if (o) { o(); pintar(); return; }
-    TEC_ABAJO.add(ev.code); const el = D.querySelector('[data-k="' + ev.code + '"]'); if (el) el.classList.add('on'); mandar(t[0], t[1], true); };
+    TEC_ABAJO.add(ev.code); const el = D.querySelector('[data-k="' + ev.code + '"]'); if (el) el.classList.add('on'); cambiarMarcha(ev.code); mandar(t[0], t[1], true); };
   const tecArriba = ev => { if (!TEC_ABAJO.has(ev.code)) return; ev.preventDefault(); ev.stopImmediatePropagation(); TEC_ABAJO.delete(ev.code);
     const t = TECLAS[ev.code], el = D.querySelector('[data-k="' + ev.code + '"]'); if (el) el.classList.remove('on'); if (t) mandar(t[0], t[1], false); };
   addEventListener('keydown', tecAbajo, true); addEventListener('keyup', tecArriba, true);
@@ -122,10 +127,10 @@
     v.w = base > 0 ? Math.max(0, Math.round(base + (Math.random() * 6 - 3))) : 0; v.c = base > 0 ? 84 + Math.round(Math.random() * 4) : 0; v.tW = ahora;
     const obj = 62 + base * 0.5 + P.hrOff; P.hr += (obj - P.hr) * 0.0125; v.hr = Math.max(40, Math.round(P.hr)); v.tP = ahora; v.p = v.hr; pintar(); }
   function encender() { if (P.on) return; P.on = true; A.prueba = true; window.SIN_BICI = false; orig.estado = Object.assign({}, A.estado); P.hr = 62 + P.hrOff;
-    PAPELES.forEach(k => ponEstado(k, '🧪 Prueba')); D.hidden = false; clearInterval(reloj); reloj = setInterval(paso, 250); paso();
+    PAPELES.forEach(k => ponEstado(k, '🧪 Prueba')); A.marcha = { plato: 1, pinon: 6, n: 13, t: Date.now(), prueba: true }; D.hidden = false; clearInterval(reloj); reloj = setInterval(paso, 250); paso();
     try { sessionStorage.setItem('simulador-aparato-prueba', '1'); } catch (e) {} A.log('Aparato de prueba encendido'); }
   function apagar() { if (!P.on) return; if (P.vent) devolver(); soltar(); P.on = false; A.prueba = false; A.ergW = null; clearInterval(reloj); reloj = null; D.hidden = true;
-    const v = A.vivo; v.w = 0; v.c = 0; v.tW = 0; v.hr = 0; v.tP = 0; PAPELES.forEach(k => ponEstado(k, orig.estado && orig.estado[k] && orig.estado[k] !== '🧪 Prueba' ? orig.estado[k] : 'sin conectar'));
+    const v = A.vivo; v.w = 0; v.c = 0; v.tW = 0; v.hr = 0; v.tP = 0; if (A.marcha && A.marcha.prueba) A.marcha = null; PAPELES.forEach(k => ponEstado(k, orig.estado && orig.estado[k] && orig.estado[k] !== '🧪 Prueba' ? orig.estado[k] : 'sin conectar'));
     try { sessionStorage.removeItem('simulador-aparato-prueba'); } catch (e) {} A.log('Aparato de prueba apagado'); }
   Object.assign(P, { encender, apagar, alternar: () => P.on ? apagar() : encender() });
   try { if (sessionStorage.getItem('simulador-aparato-prueba') === '1') setTimeout(encender, 500); } catch (e) {}   /* sigue encendido si recargas la página */
