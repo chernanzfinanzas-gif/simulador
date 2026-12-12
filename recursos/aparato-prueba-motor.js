@@ -51,7 +51,7 @@
   const NOMBRE_T = k => ({ Semicolon: 'Ñ', ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→' })[k] || k.replace('Key', '');
   const b = (acc, org, n, f, cl, k) => '<div class="bo' + (cl ? ' ' + cl : '') + '" data-acc="' + acc + '" data-org="' + org + '"' + (k ? ' data-k="' + k + '"' : '') + '><b>' + n + (k ? ' <kbd>' + NOMBRE_T(k) + '</kbd>' : '') + '</b>' + (f ? '<i>' + f + '</i>' : '') + '</div>';
   const vacio = '<div></div>';
-  const html = '<div class="cab"><span>🧪 APARATO DE PRUEBA</span><div class="x" data-x="teclado" id="apTec">⌨ F8</div><div class="x" data-x="plegar">▾</div><div class="x" data-x="apagar">✕ Apagar</div></div><div class="cuerpo">'
+  const html = '<div class="cab"><span>🧪 APARATO DE PRUEBA</span><div class="x" data-x="teclado" id="apTec">⌨ F8</div><div class="x" data-x="fuera" id="apFuera" title="Abrir el panel en otra ventana (para llevarlo a otro monitor)">⧉</div><div class="x" data-x="plegar">▾</div><div class="x" data-x="apagar">✕ Apagar</div></div><div class="cuerpo">'
     + '<div class="fila"><span class="et">POTENCIA</span><div class="bt" data-x="w-">− 10</div><div class="val" id="apW">120 W</div><div class="bt" data-x="w+">+ 10</div><div class="bt" data-x="pedal" id="apPedal">⏸ Parar</div></div>'
     + '<div class="nota" id="apModo">Libre: pedaleas a los vatios que pongas</div>'
     + '<div class="fila"><span class="et">PULSO</span><div class="bt" data-x="p-">− 5</div><div class="val" id="apP">70 ppm</div><div class="bt" data-x="p+">+ 5</div></div>'
@@ -75,16 +75,18 @@
   /* el teclado de mandos: mantener la tecla = mantener el botón; con F8 vuelven las teclas normales de la app */
   P.teclado = true; const TEC_ABAJO = new Set();
   const OTRAS = { '+': () => { P.w = Math.min(1500, P.w + 10); }, '-': () => { P.w = Math.max(0, P.w - 10); }, PageUp: () => { P.hrOff += 5; }, PageDown: () => { P.hrOff -= 5; }, '0': () => { P.pedal = !P.pedal; } };
-  addEventListener('keydown', ev => { if (!P.on) return;
+  const tecAbajo = ev => { if (!P.on) return;
     if (ev.key === 'F8') { ev.preventDefault(); ev.stopImmediatePropagation(); if (!ev.repeat) { P.teclado = !P.teclado; pintar(); } return; }
     if (!P.teclado || ev.ctrlKey || ev.altKey || ev.metaKey) return;
     const t = TECLAS[ev.code], o = !t && (OTRAS[ev.key] || OTRAS[ev.code]); if (!t && !o) return;
     ev.preventDefault(); ev.stopImmediatePropagation(); if (ev.repeat) return;
     if (o) { o(); pintar(); return; }
-    TEC_ABAJO.add(ev.code); const el = D.querySelector('[data-k="' + ev.code + '"]'); if (el) el.classList.add('on'); mandar(t[0], t[1], true); }, true);
-  addEventListener('keyup', ev => { if (!TEC_ABAJO.has(ev.code)) return; ev.preventDefault(); ev.stopImmediatePropagation(); TEC_ABAJO.delete(ev.code);
-    const t = TECLAS[ev.code], el = D.querySelector('[data-k="' + ev.code + '"]'); if (el) el.classList.remove('on'); if (t) mandar(t[0], t[1], false); }, true);
-  addEventListener('blur', () => { for (const c of TEC_ABAJO) { const t = TECLAS[c]; if (t) mandar(t[0], t[1], false); const el = D.querySelector('[data-k="' + c + '"]'); if (el) el.classList.remove('on'); } TEC_ABAJO.clear(); });
+    TEC_ABAJO.add(ev.code); const el = D.querySelector('[data-k="' + ev.code + '"]'); if (el) el.classList.add('on'); mandar(t[0], t[1], true); };
+  const tecArriba = ev => { if (!TEC_ABAJO.has(ev.code)) return; ev.preventDefault(); ev.stopImmediatePropagation(); TEC_ABAJO.delete(ev.code);
+    const t = TECLAS[ev.code], el = D.querySelector('[data-k="' + ev.code + '"]'); if (el) el.classList.remove('on'); if (t) mandar(t[0], t[1], false); };
+  addEventListener('keydown', tecAbajo, true); addEventListener('keyup', tecArriba, true);
+  const soltarTeclas = () => { for (const c of TEC_ABAJO) { const t = TECLAS[c]; if (t) mandar(t[0], t[1], false); const el = D.querySelector('[data-k="' + c + '"]'); if (el) el.classList.remove('on'); } TEC_ABAJO.clear(); };
+  addEventListener('blur', soltarTeclas);
   addEventListener('pointerup', soltar); addEventListener('blur', soltar);
   D.addEventListener('click', ev => { const x = ev.target.closest('[data-x]'); if (!x) return; ev.stopPropagation(); const k = x.dataset.x;
     if (k === 'w+') P.w = Math.min(1500, P.w + 10); else if (k === 'w-') P.w = Math.max(0, P.w - 10);
@@ -93,13 +95,25 @@
     else if (k === 'plegar') { P.plegado = !P.plegado; D.classList.toggle('plegado', P.plegado); x.textContent = P.plegado ? '▸' : '▾'; }
     else if (k === 'apagar') { apagar(); return; }
     else if (k === 'teclado') P.teclado = !P.teclado;
+    else if (k === 'fuera') { P.vent ? devolver() : sacar(); return; }
     pintar(); });
   /* arrastrar por la cabecera */
-  D.querySelector('.cab').addEventListener('pointerdown', ev => { if (ev.target.closest('[data-x]')) return; const r = D.getBoundingClientRect(), dx = ev.clientX - r.left, dy = ev.clientY - r.top;
+  D.querySelector('.cab').addEventListener('pointerdown', ev => { if (ev.target.closest('[data-x]') || P.vent) return; const r = D.getBoundingClientRect(), dx = ev.clientX - r.left, dy = ev.clientY - r.top;
     const mv = e => { D.style.left = Math.max(0, Math.min(innerWidth - r.width, e.clientX - dx)) + 'px'; D.style.top = Math.max(0, Math.min(innerHeight - 40, e.clientY - dy)) + 'px'; D.style.bottom = 'auto'; };
     const up = () => { removeEventListener('pointermove', mv); removeEventListener('pointerup', up); }; addEventListener('pointermove', mv); addEventListener('pointerup', up); });
-  function pintar() { const erg = A.ergW != null; $('apTec').classList.toggle('on', P.teclado); $('apTec').textContent = '⌨ ' + (P.teclado ? 'Teclas: mandos' : 'Teclas: app') + ' · F8';
-    $('apTecN').textContent = P.teclado ? 'Teclado = mandos · potencia + y − · pulso RePág / AvPág · 0 parar o pedalear' : 'Teclado normal de la app (F8 para usarlo como mandos)'; $('apW').textContent = (P.pedal ? (erg ? A.ergW : P.w) : 0) + ' W'; $('apP').textContent = Math.round(P.hr) + ' ppm';
+  /* 12-dic (Carlos: «la ventana con los botones no sale de la ventana, ¿se podría llevar a otro monitor?»): el panel se muda a una ventana propia
+     que se arrastra al otro monitor; los botones y el teclado siguen mandando al simulador. Al cerrarla, el panel vuelve a la app. */
+  function sacar() { const w = open('', 'aparatoPruebaVentana', 'popup=yes,width=440,height=660'); if (!w) { try { aviso('El navegador no deja abrir la ventana: permite las ventanas emergentes de esta web'); } catch (e) {} return; }
+    w.document.title = '🧪 Aparato de prueba · simulador'; w.document.body.innerHTML = ''; w.document.body.style.cssText = 'margin:0;background:#0d1014';
+    const st2 = w.document.createElement('style'); st2.textContent = st.textContent + '#aparatoPrueba{position:static!important;width:auto!important;border-radius:0!important;box-shadow:none!important;min-height:100vh}#aparatoPrueba .cab{cursor:default}'; w.document.head.appendChild(st2);
+    w.document.body.appendChild(w.document.adoptNode(D)); D.classList.remove('plegado'); P.plegado = false;
+    w.addEventListener('keydown', tecAbajo, true); w.addEventListener('keyup', tecArriba, true); w.addEventListener('pointerup', soltar); w.addEventListener('blur', () => { soltar(); soltarTeclas(); });
+    w.addEventListener('pagehide', () => setTimeout(devolver, 0)); P.vent = w; pintar(); }
+  function devolver() { const w = P.vent; P.vent = null; soltar(); soltarTeclas(); if (D.ownerDocument !== document) document.body.appendChild(document.adoptNode(D));
+    D.style.left = '16px'; D.style.top = ''; D.style.bottom = '64px'; D.hidden = !P.on; try { if (w && !w.closed) w.close(); } catch (e) {} pintar(); }
+  addEventListener('pagehide', () => { try { if (P.vent && !P.vent.closed) P.vent.close(); } catch (e) {} });
+  function pintar() { $('apFuera').textContent = P.vent ? '⧉ Volver' : '⧉'; $('apFuera').title = P.vent ? 'Devolver el panel a la app' : 'Abrir el panel en otra ventana (para llevarlo a otro monitor)'; const erg = A.ergW != null; $('apTec').classList.toggle('on', P.teclado); $('apTec').textContent = '⌨ ' + (P.teclado ? 'Teclas: mandos' : 'Teclas: app') + ' · F8';
+    $('apTecN').textContent = P.teclado ? 'Teclado = mandos · potencia + y − · pulso Fn + ↑ / ↓ (RePág / AvPág) · 0 parar o pedalear' : 'Teclado normal de la app (F8 para usarlo como mandos)'; $('apW').textContent = (P.pedal ? (erg ? A.ergW : P.w) : 0) + ' W'; $('apP').textContent = Math.round(P.hr) + ' ppm';
     $('apPedal').textContent = P.pedal ? '⏸ Parar' : '▶ Pedalear'; $('apPedal').classList.toggle('on', !P.pedal);
     $('apModo').textContent = !P.pedal ? 'Parado: no pedaleas' : erg ? 'ERG: la sesión pone ' + A.ergW + ' W (como la Kickr; + y − no cuentan)' : 'Libre: pedaleas a los vatios que pongas'; }
   /* los datos, 4 veces por segundo, por el mismo sitio que los de la bici y el pulsómetro */
@@ -110,7 +124,7 @@
   function encender() { if (P.on) return; P.on = true; A.prueba = true; window.SIN_BICI = false; orig.estado = Object.assign({}, A.estado); P.hr = 62 + P.hrOff;
     PAPELES.forEach(k => ponEstado(k, '🧪 Prueba')); D.hidden = false; clearInterval(reloj); reloj = setInterval(paso, 250); paso();
     try { sessionStorage.setItem('simulador-aparato-prueba', '1'); } catch (e) {} A.log('Aparato de prueba encendido'); }
-  function apagar() { if (!P.on) return; soltar(); P.on = false; A.prueba = false; A.ergW = null; clearInterval(reloj); reloj = null; D.hidden = true;
+  function apagar() { if (!P.on) return; if (P.vent) devolver(); soltar(); P.on = false; A.prueba = false; A.ergW = null; clearInterval(reloj); reloj = null; D.hidden = true;
     const v = A.vivo; v.w = 0; v.c = 0; v.tW = 0; v.hr = 0; v.tP = 0; PAPELES.forEach(k => ponEstado(k, orig.estado && orig.estado[k] && orig.estado[k] !== '🧪 Prueba' ? orig.estado[k] : 'sin conectar'));
     try { sessionStorage.removeItem('simulador-aparato-prueba'); } catch (e) {} A.log('Aparato de prueba apagado'); }
   Object.assign(P, { encender, apagar, alternar: () => P.on ? apagar() : encender() });
