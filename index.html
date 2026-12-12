@@ -788,7 +788,7 @@ window.TRAB = { n: {}, max: {}, ult: null };
         window.RESULTADO_CARRERA = { tablas: T_, modo: window.PTD ? PTD.modo : null, puesto: py_ >= 0 ? py_ + 1 : null, de: fl_.length, cron: window.CRONICA_SIM ? CRONICA_SIM().slice() : [] }; } } catch (e) {}
     cerrarDlg(); if (q === 'guardar' && window.GRUPO && GRUPO.espectador && GRUPO.espectador()) q = 'noguardar';   /* 10-dic: viendo una carrera no se guarda nada, como el viejo */ if (q === 'guardar') { try { guardarActividad(); } catch (e) { avisoVuelta('⚠ No se pudo guardar: ' + e.message); } try { if (window.GRUPO && GRUPO.guardarFantasmaYo) GRUPO.guardarFantasmaYo(GRAB.reg); } catch (e) {} }   /* 10-dic: tu vuelta queda para el fantasma (liebres, grupeta, carrera) */ try { bajarDiag(); } catch (e) {} GRAB.diag = []; GRAB.on = false; volverASalida(); }
   window.elegirSalir = elegirSalir; window.pedirSalir = pedirSalir; window.guardarRegistroSim = (reg, extra) => guardarRegistro(reg, extra);
-  function volverASalida() { try { window.senalCurvaSim && senalCurvaSim(null); } catch (e) {}  try { const CP_ = document.getElementById('clasifPanel'); if (CP_) CP_.hidden = true; } catch (e) {}   try { CAMSEG.k = null; window.SEGUIR_D = null; SGV.abierta = false; pintarSeguir(); } catch (e) {}   /* 10-dic (Carlos: «salgo de la actividad y se me queda la ventana de clasificaciones encendida»): se cierra al salir */
+  function volverASalida() { try { window.GRABAR_SIM && GRABAR_SIM.alTerminar(); } catch (e) {}   /* 12-dic: al terminar se para la grabación y se apaga la webcam (diseño del 22-nov) */  try { window.senalCurvaSim && senalCurvaSim(null); } catch (e) {}  try { const CP_ = document.getElementById('clasifPanel'); if (CP_) CP_.hidden = true; } catch (e) {}   try { CAMSEG.k = null; window.SEGUIR_D = null; SGV.abierta = false; pintarSeguir(); } catch (e) {}   /* 10-dic (Carlos: «salgo de la actividad y se me queda la ventana de clasificaciones encendida»): se cierra al salir */
     try { for (const id of ['hud3d', 'rivales3d', 'rivalesFila', 'sectorHud', 'ayudaMandos']) { const x = document.getElementById(id); if (x) x.style.display = 'none'; } { const r_ = document.getElementById('rotulo'); if (r_) r_.classList.remove('ver'); } document.body.classList.remove('hudOn'); } catch (e) {}   /* 10-dic (Carlos: «los paneles, todos, se apagan al cerrar… no uno, luego otro»): todos a la vez, al momento */
     try { window.SESION_ERG = null; ergPanel(null); ERG.enviado = null; } catch (e) {}   window.LADO_LIBRE = null;   /* 10-dic: cada salida empieza en tu sitio de siempre */   /* 10-dic: la sesión ERG acaba al volver a la salida */
     try { MAPA.puntos = []; MAPA.recorrido = null; MAPA.sel = null; } catch (e) {}   /* 10-dic (Carlos: «si elijo rodar libre se guarda lo de antes y no puedo elegir un sitio nuevo»): cada salida libre empieza de cero */ try { window.GRUPO && GRUPO.parar(); } catch (e) {} try { window.SECTORES && SECTORES.quitar(); } catch (e) {} try { if (MAPA.cv && MAPA.cv.style.display === 'block') MAPA.cerrar(); } catch (e) {}   /* 10-dic (Carlos: «al salir de la actividad la pantalla del mapa no se cierra») */ LISTO.on = false; const l_ = $('listoSalida'); if (l_) l_.remove(); try { window.TRAMO && TRAMO.quitar(); } catch (e) {} CIRC.activo = false; rodando = false; Rodar.pedalea = false; VISTA.pausa = false; if (window.AUTO_PEDAL) AUTO_PEDAL.on = false; bici.visible = false; $('salida').style.display = 'block'; try { pintarPortada(); } catch (e) {} for (const id of ['marcador', 'calle', 'ayuda', 'cruce']) $(id).style.display = 'none'; }
@@ -1298,6 +1298,8 @@ header .sz-logo{white-space:nowrap}.sz-volver{white-space:nowrap}.sz-logo{font:8
     ['Hora', [['ahora', 'Ahora'], [8, '8:00'], [11, '11:00'], [14, '14:00'], [17.5, '17:30'], [19, '19:00'], [21, '21:00'], [23, '23:00']], PTD.hora, v => { PTD.hora = v === 'ahora' ? v : +v; aplicarCuando(); }],
     ['Tiempo', [['no', 'Despejado'], ['nubes', 'Nubes'], ['niebla', 'Niebla'], ['si', 'Lluvia']], PTD.tiempo, v => { PTD.tiempo = v; aplicarCuando(); }],
     ['Época', [['hoy', 'Hoy'], ['primavera', 'Primavera'], ['verano', 'Verano'], ['otono', 'Otoño'], ['invierno', 'Invierno']], PTD.epoca, v => { PTD.epoca = v; aplicarCuando(); }],
+    ['Webcam', [['no', 'Apagada'], ['si', '📷 Encendida']], window.GRABAR_SIM && GRABAR_SIM.camaraOn() ? 'si' : 'no', v => { if (window.GRABAR_SIM && (v === 'si') !== GRABAR_SIM.camaraOn()) GRABAR_SIM.alternarCamara(); }],   /* 12-dic: como el menú TV del diseño */
+    ['Grabar', [['no', 'Parado'], ['si', '⏺ Grabando']], window.GRABAR_SIM && GRABAR_SIM.grabando() ? 'si' : 'no', v => { if (window.GRABAR_SIM && (v === 'si') !== GRABAR_SIM.grabando()) GRABAR_SIM.grabar(false); }],
     ['Pedaleo', [['bici', '🚴 Con la bici'], [100, 'Solo 100 W'], [150, 'Solo 150 W'], [200, 'Solo 200 W'], [250, 'Solo 250 W']], window.AUTO_PEDAL && AUTO_PEDAL.on ? AUTO_PEDAL.w : 'bici', v => { const A_ = window.AUTO_PEDAL; if (!A_) return; if (v === 'bici') { A_.on = false; if (!(APARATOS.potenciaViva && APARATOS.potenciaViva())) Rodar.pedalea = false; } else { A_.on = true; A_.w = +v; } }]].concat(window.GRUPO && rodando && GRUPO.conBots() ? [['Relevos', [['no', 'No'], ['si', 'Conmigo']], GRUPO.carrera && GRUPO.carrera.relevosYo ? 'si' : 'no', v => { const on = !!(GRUPO.carrera && GRUPO.carrera.relevosYo); if ((v === 'si') !== on) GRUPO.relevos(); }]] : []);   /* 10-dic: «Relevos conmigo» en el menú Y, como el viejo (con bots) */   /* 9-dic: pedalear solo */
   function pintarMenu() { let M = $('menuRodar'); if (!MENU.abierto) { if (M) M.remove(); return; } if (!M) { M = document.createElement('div'); M.id = 'menuRodar'; M.className = 'caja'; M.style.cssText = 'left:50%;top:80px;transform:translateX(-50%);min-width:420px;font:14px system-ui;color:#e6edf3;z-index:30'; document.body.appendChild(M); }
     M.innerHTML = '<div style="font-weight:700;margin-bottom:6px">Menú · ↑ ↓ fila · ← → cambiar · Y o Z cerrar</div>' + FILAS_MENU().map(([t, ops, act], i) => `<div style="display:flex;gap:6px;align-items:center;margin:4px 0;${i === MENU.f ? 'background:#1f6feb33;border-radius:6px;padding:2px 4px' : 'padding:2px 4px'}"><b style="min-width:64px;color:#9aa6b2">${t}</b>${ops.map(([v, n]) => `<span data-f="${i}" data-v="${v}" style="cursor:pointer;padding:3px 8px;border-radius:12px;${String(v) === String(act) ? 'background:#1f6feb;color:#fff' : 'background:#21262d'}">${n}</span>`).join('')}</div>`).join('');
@@ -1314,7 +1316,8 @@ header .sz-logo{white-space:nowrap}.sz-volver{white-space:nowrap}.sz-logo{font:8
     ['Carrera y grupeta', [['L', 'lateral dcho.', '', 'Clasificación (↑ ↓ la recorren)'], ['Mayús+V', 'lateral izq.', '', 'Seguir a… (Susana, cabeza, grupos, pelotón)'], ['A', 'A', '', 'Cuadro de órdenes al equipo'], ['7 8 9 0 X', '', '', 'Venid · tirad · esperadme · tren · libres'], ['RePág AvPág', '', '', 'Zona de la grupeta'], ['Mayús+J', '', 'abajo izq.', 'Relevos'], ['F2 F3 F4', 'encendido izq. / dcho. / 2 toques', '', 'Beber · barrita · gel']]],
     ['Sesión ERG', [['S', '', '', 'Saltar bloque']]],
     ['Pantalla', [['Y  M', 'Y', '', 'Menú: cámara, hora, tiempo, época'], ['K', 'B', '', 'Mapa: 1·3·8 km / entero / oculto'], ['Z', 'Z', '', 'Cerrar lo abierto · pantalla limpia'], ['F', '', '', 'Mi ficha'], ['O', '', '', 'Recolocar las ventanas'], ['H', '', '', 'Esta ayuda'], ['J  Mayús+J', '', '', 'Hora +1 / −1'], ['T', '', '', 'Tiempo siguiente']]],
-    ['Más adelante', [['G', '', 'arriba dcha.', 'Grabar'], ['A', 'A', '', 'Ritmo y vatios fijos (sin equipo)']]]];
+    ['Grabar y webcam', [['G', '', 'arriba dcha.', 'Grabar / parar (pantalla entera con tu voz; con OBS configurado, graba OBS)'], ['Mayús+G', '', '', 'Grabar solo el 3D'], ['W', '', '', 'Webcam (arriba a la derecha; 🔁 otra cámara)']]],
+    ['Más adelante', [['A', 'A', '', 'Ritmo y vatios fijos (sin equipo)']]]];
   function alternarAyuda() { let A = $('ayudaMandos'); if (A) { A.remove(); return; } A = document.createElement('div'); A.id = 'ayudaMandos'; A.className = 'caja'; A.style.cssText = 'left:50%;top:50%;transform:translate(-50%,-50%);max-height:86vh;overflow:auto;font:13px system-ui;color:#e6edf3;z-index:40;min-width:640px';
     A.style.minWidth = 'min(1080px, 94vw)'; A.style.maxWidth = '96vw'; A.style.position = 'fixed'; A.style.background = 'rgba(13,16,20,.97)'; A.style.padding = '16px 18px'; A.style.borderRadius = '14px'; A.style.border = '1px solid #2a323c'; A.style.boxSizing = 'border-box';   /* 12-dic (Carlos: «lanza el controls diagram y a ver si le puedes asignar mando»): arriba el dibujo de los mandos; se abre con H o manteniendo Y del Play 2 s */
     A.innerHTML = '<div style="font-weight:700;font-size:16px;margin-bottom:6px">Mandos y teclas · H, Z o un toque para cerrar</div><img src="recursos/mandos-kickr-play.svg?v=M3" alt="Los mandos" style="display:block;width:100%;height:auto;border-radius:10px;margin-bottom:10px"><table style="border-collapse:collapse;width:100%"><tr style="color:#9aa6b2"><td>Teclado</td><td>Zwift Play</td><td>Kickr Bike</td><td></td></tr>'
@@ -1408,7 +1411,8 @@ header .sz-logo{white-space:nowrap}.sz-volver{white-space:nowrap}.sz-logo{font:8
     if (window.LISTO_SALIDA && LISTO_SALIDA.on && pulsado && (acc === 'B' || acc === 'A' || acc === 'saltar' || acc === 'pausa')) { salirYa(true); return; }
     if (acc === 'Y' && origen === 'play') { clearTimeout(window._ayudaY); if (pulsado) window._ayudaY = setTimeout(() => { try { cerrarMenu(); } catch (e) {} if (!document.getElementById('ayudaMandos')) alternarAyuda(); }, 2000); }   /* 12-dic: Y mantenido 2 s = el dibujo de los mandos (el toque corto sigue abriendo el menú) */
     if (acc === 'saltar' && window.SESION_ERG && !SESION_ERG.fin && !(window.ENTRENAR && ENTRENAR.abierta())) {   /* 12-dic: en ruta con sesión, el 1A derecho mantenido 2 s salta el bloque (v189 del viejo) */
-      if (pulsado) MANTENER.ini('⏭ Saltar bloque · mantén 2 s', 2000, saltarBloqueErg); else if (MANTENER.soltar() === 'corto') aviso('Mantén 2 s el botón para saltar el bloque'); return; }   /* 11-dic: también el botón de arriba de la maneta izquierda */
+      if (pulsado) MANTENER.ini('⏭ Saltar bloque · mantén 2 s', 2000, saltarBloqueErg); else if (MANTENER.soltar() === 'corto' && window.GRABAR_SIM) GRABAR_SIM.grabar(false); return; }   /* 12-dic: como el viejo (v189): toque corto = grabar / parar */
+    if (acc === 'saltar' && rodando && !(window.ENTRENAR && ENTRENAR.abierta())) { if (!pulsado && window.GRABAR_SIM) GRABAR_SIM.grabar(false); return; }   /* 12-dic: como el viejo (v167): en ruta, arriba dcha. = grabar / parar */   /* 11-dic: también el botón de arriba de la maneta izquierda */
     if (window.LISTO_SALIDA && LISTO_SALIDA.on && acc === 'pausa') return;   /* 9-dic: en la salida, B arranca */
     if (window.ENTRENAR && ENTRENAR.abierta()) { ENTRENAR.mando(acc, pulsado); return; }   /* 10-dic noche: la pantalla de entrenar por bloques */
     if (window.FICHA_VIEJA && FICHA_VIEJA.abierta()) { if (pulsado) FICHA_VIEJA.mando(acc); return; }   /* 10-dic: la ficha del viejo */
@@ -1532,7 +1536,8 @@ header .sz-logo{white-space:nowrap}.sz-volver{white-space:nowrap}.sz-logo{font:8
     else if (k === 'z' || k === 'Z') { if (MENU.abierto) cerrarMenu(); else if (MAPA.cv && MAPA.cv.style.display === 'block' && (MAPA.modo >= 4 || MAPA.embebido || MAPA.elegir)) MAPA.cerrar(); else pantallaLimpia(); }   /* 11-dic: el mapa pequeño ya no se come la Z: solo se cierra antes el mapa grande */   /* Z: cerrar lo abierto; si no hay nada, pantalla limpia */
     else if (k === 'y' || k === 'Y') abrirMenu();
     else if (k === 'a' || k === 'A') aviso('Ritmo y vatios fijos: llegan con las sesiones');
-    else if (k === 'g' || k === 'G') aviso('Grabar: todavía no');
+    else if (k === 'g' || k === 'G') { if (window.GRABAR_SIM) GRABAR_SIM.grabar(ev.shiftKey); }   /* 12-dic: como el viejo: G graba la pantalla entera (o OBS si está configurado) · Mayús+G solo el 3D */
+    else if (k === 'w' || k === 'W') { if (window.GRABAR_SIM) GRABAR_SIM.alternarCamara(); }   /* 12-dic: W webcam, como el viejo */
     else if (k === 'F2' || k === 'F3' || k === 'F4') { aviso(k === 'F2' ? '🥤 Bebes' : k === 'F3' ? '🍫 Barrita' : '⚡ Gel'); ev.preventDefault(); }
     else if (k === '<') FRENO.tec = true;
     else if (k === 'o' || k === 'O') recolocarVentanas();   /* O: recolocar las ventanas (como el simulador viejo) */
@@ -1788,7 +1793,8 @@ header .sz-logo{white-space:nowrap}.sz-volver{white-space:nowrap}.sz-logo{font:8
 </script>
 <script src="recursos/catalogo.js"></script>
 <script src="recursos/sectores-motor.js?v=SM2"></script>
-<script src="recursos/hud-motor.js?v=H18"></script>
+<script src="recursos/hud-motor.js?v=H19"></script>
+<script src="recursos/grabar-motor.js?v=GB1"></script>
 <script src="recursos/resumen-motor.js?v=RS6"></script>
 <style>
 /* 10-dic: la ficha del simulador viejo (v400) */
@@ -1838,8 +1844,8 @@ header .sz-logo{white-space:nowrap}.sz-volver{white-space:nowrap}.sz-logo{font:8
 </style>
 <div id="rivales3d"></div>
 <script src="recursos/bots.js"></script>
-<script src="recursos/grupo-motor.js?v=GR39"></script>
-<script src="recursos/ficha-ajustes-motor.js?v=FA11"></script>
+<script src="recursos/grupo-motor.js?v=GR40"></script>
+<script src="recursos/ficha-ajustes-motor.js?v=FA12"></script>
 <script src="recursos/ecg-motor.js?v=EC1"></script>
 <script src="recursos/menus-motor.js?v=ME12"></script>
 <script src="recursos/garaje-motor.js?v=GA2"></script>
