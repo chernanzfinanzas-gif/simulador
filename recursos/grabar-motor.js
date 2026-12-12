@@ -32,7 +32,10 @@
 
   /* ---------- señal ● REC (se ve aunque la webcam esté apagada) ---------- */
   function rec() { let R = $('recSim'); if (!R) { R = document.createElement('div'); R.id = 'recSim'; R.style.cssText = 'position:fixed;top:6px;right:10px;z-index:1700;color:#ff5555;font:700 13px Inter,system-ui,sans-serif;text-shadow:0 1px 3px #000;pointer-events:none;display:none'; document.body.appendChild(R); } return R; }
-  setInterval(() => { const R = rec(), t0 = grab.rec ? grab.t0 : OBS.nuestra ? OBS.t0 : 0; if (!t0) { R.style.display = 'none'; return; }
+  setInterval(() => { const R = rec(), t0 = grab.rec ? grab.t0 : OBS.nuestra ? OBS.t0 : 0, B = $('hGrabB'), C = $('hCamB'), conB = B && B.offsetParent !== null;   /* 12-dic: con el botón ⏺ en pantalla, el tiempo va en el botón */
+    if (B) { B.innerHTML = t0 ? '⏹ Parar ' + mmss((performance.now() - t0) / 1000) + (grab.rec ? (grab.pestana ? '' : ' · 3D') : ' · OBS') : '⏺ Grabar <kbd>G</kbd>'; B.style.background = t0 ? '#c62828' : '#2b3540'; }
+    if (C) { C.innerHTML = cam.flujo ? '📷 Apagar <kbd>W</kbd>' : '📷 Webcam <kbd>W</kbd>'; C.style.background = cam.flujo ? '#3d4a24' : '#2b3540'; }
+    if (!t0 || conB) { R.style.display = 'none'; return; }
     R.style.display = 'block'; R.textContent = '● REC ' + (grab.rec ? (grab.pestana ? '' : '3D ') : 'OBS ') + mmss((performance.now() - t0) / 1000); }, 500);
 
   /* ---------- grabar con Chrome (v108–v120 del viejo) ---------- */
@@ -105,7 +108,8 @@
     if (lista.length < 2) { aviso('Solo veo una cámara. ¿Está enchufada la otra?'); return; }
     const actual = cam.flujo && cam.flujo.getVideoTracks()[0] ? cam.flujo.getVideoTracks()[0].getSettings().deviceId : null, i = lista.findIndex(d => d.deviceId === actual), sig = lista[(i + 1) % lista.length];
     try { localStorage.setItem('simulador-camara-id', sig.deviceId); } catch (e) {} if (cam.flujo) cam.flujo.getTracks().forEach(t => t.stop()); cam.flujo = null; await encenderCamara(); });
-  document.addEventListener('click', e => { if (e.target && e.target.id === 'hCamOtra') { e.stopPropagation(); otraCamara(); } }, true);
+  document.addEventListener('click', e => { const t = e.target && e.target.closest && e.target.closest('#hCamOtra,#hGrabB,#hCamB'); if (!t) return; e.stopPropagation(); t.blur();
+    if (t.id === 'hCamOtra') otraCamara(); else if (t.id === 'hGrabB') grabar(false); else alternarCamara(); }, true);   /* 12-dic: los botones de pantalla (el clic deja a Chrome grabar la pantalla entera) */
 
   /* ---------- al terminar la salida ---------- */
   function alTerminar() { setTimeout(() => { if (grab.rec && grab.rec.state !== 'inactive') grab.rec.stop(); setTimeout(cerrarCaptura, 1500); }, 300);

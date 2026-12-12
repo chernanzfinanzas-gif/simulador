@@ -61,7 +61,7 @@ window.TRAB = { n: {}, max: {}, ult: null };
 <script src="recursos/decorados.js?v=D6"></script>
 <script src="recursos/cielo-motor.js?v=Q1"></script>
 <script src="recursos/aparatos-motor.js?v=B4"></script>
-<script src="recursos/aparato-prueba-motor.js?v=AP5"></script>
+<script src="recursos/aparato-prueba-motor.js?v=AP6"></script>
 <script src="recursos/gltf-sim.js?v=G1"></script>
 <script src="recursos/ciclista-motor.js?v=G4"></script>
 <script src="recursos/animales-motor.js?v=F11"></script>
@@ -1320,7 +1320,7 @@ header .sz-logo{white-space:nowrap}.sz-volver{white-space:nowrap}.sz-logo{font:8
     ['Más adelante', [['A', 'A', '', 'Ritmo y vatios fijos (sin equipo)']]]];
   function alternarAyuda() { let A = $('ayudaMandos'); if (A) { A.remove(); return; } A = document.createElement('div'); A.id = 'ayudaMandos'; A.className = 'caja'; A.style.cssText = 'left:50%;top:50%;transform:translate(-50%,-50%);max-height:86vh;overflow:auto;font:13px system-ui;color:#e6edf3;z-index:40;min-width:640px';
     A.style.minWidth = 'min(1080px, 94vw)'; A.style.maxWidth = '96vw'; A.style.position = 'fixed'; A.style.background = 'rgba(13,16,20,.97)'; A.style.padding = '16px 18px'; A.style.borderRadius = '14px'; A.style.border = '1px solid #2a323c'; A.style.boxSizing = 'border-box';   /* 12-dic (Carlos: «lanza el controls diagram y a ver si le puedes asignar mando»): arriba el dibujo de los mandos; se abre con H o manteniendo Y del Play 2 s */
-    A.innerHTML = '<div style="font-weight:700;font-size:16px;margin-bottom:6px">Mandos y teclas · H, Z o un toque para cerrar</div><img src="recursos/mandos-kickr-play.svg?v=M3" alt="Los mandos" style="display:block;width:100%;height:auto;border-radius:10px;margin-bottom:10px"><table style="border-collapse:collapse;width:100%"><tr style="color:#9aa6b2"><td>Teclado</td><td>Zwift Play</td><td>Kickr Bike</td><td></td></tr>'
+    A.innerHTML = '<div style="font-weight:700;font-size:16px;margin-bottom:6px">Mandos y teclas · H, Z o un toque para cerrar</div><img src="recursos/mandos-kickr-play.svg?v=M4" alt="Los mandos" style="display:block;width:100%;height:auto;border-radius:10px;margin-bottom:10px"><table style="border-collapse:collapse;width:100%"><tr style="color:#9aa6b2"><td>Teclado</td><td>Zwift Play</td><td>Kickr Bike</td><td></td></tr>'
       + AYUDA.map(([g, L]) => `<tr><td colspan="4" style="padding-top:8px;font-weight:700">${g}</td></tr>` + L.map(r => '<tr>' + r.map((c, i) => `<td style="padding:2px 8px 2px 0;${i < 3 ? 'white-space:nowrap;color:#79c0ff' : ''}">${c}</td>`).join('') + '</tr>').join('')).join('') + '</table>'
       + '<div style="margin-top:8px;color:#9aa6b2">Aparatos: ' + Object.entries(APARATOS.estado).map(([k, v]) => k + ' ' + v).join(' · ') + '</div>'; document.body.appendChild(A); A.onclick = () => A.remove(); }
   addEventListener('keydown', ev => { if ((ev.key === 'h' || ev.key === 'F1' || ev.key === '?') && !ev.shiftKey) { alternarAyuda(); ev.preventDefault(); } else if ((ev.key === 'z' || ev.key === 'Z' || ev.key === 'Escape') && $('ayudaMandos')) { $('ayudaMandos').remove(); ev.stopImmediatePropagation(); } }, true);
@@ -1793,8 +1793,8 @@ header .sz-logo{white-space:nowrap}.sz-volver{white-space:nowrap}.sz-logo{font:8
 </script>
 <script src="recursos/catalogo.js"></script>
 <script src="recursos/sectores-motor.js?v=SM2"></script>
-<script src="recursos/hud-motor.js?v=H19"></script>
-<script src="recursos/grabar-motor.js?v=GB1"></script>
+<script src="recursos/hud-motor.js?v=H21"></script>
+<script src="recursos/grabar-motor.js?v=GB2"></script>
 <script src="recursos/resumen-motor.js?v=RS6"></script>
 <style>
 /* 10-dic: la ficha del simulador viejo (v400) */
@@ -1844,8 +1844,8 @@ header .sz-logo{white-space:nowrap}.sz-volver{white-space:nowrap}.sz-logo{font:8
 </style>
 <div id="rivales3d"></div>
 <script src="recursos/bots.js"></script>
-<script src="recursos/grupo-motor.js?v=GR40"></script>
-<script src="recursos/ficha-ajustes-motor.js?v=FA12"></script>
+<script src="recursos/grupo-motor.js?v=GR41"></script>
+<script src="recursos/ficha-ajustes-motor.js?v=FA14"></script>
 <script src="recursos/ecg-motor.js?v=EC1"></script>
 <script src="recursos/menus-motor.js?v=ME12"></script>
 <script src="recursos/garaje-motor.js?v=GA2"></script>
