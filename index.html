@@ -1383,7 +1383,7 @@ header .sz-logo{white-space:nowrap}.sz-volver{white-space:nowrap}.sz-logo{font:8
     const RV = document.getElementById('rivales3d'), r = RV && getComputedStyle(RV).display !== 'none' ? RV.getBoundingClientRect() : null;
     P.style.right = 'auto'; let pg_ = null; try { pg_ = JSON.parse(localStorage.getItem('simulador-pos-seguir3d') || 'null'); } catch (e) {}
     if (pg_) { P.style.left = Math.max(0, Math.min(innerWidth - 120, pg_.x)) + 'px'; P.style.top = Math.max(0, Math.min(innerHeight - 40, pg_.y)) + 'px'; }   /* 11-dic (Carlos: «debe poder modificarse de posición»): donde lo dejaste */
-    else if (r && r.height) { P.style.left = Math.max(8, r.left) + 'px'; P.style.top = Math.max(8, r.top - P.offsetHeight - 8) + 'px'; } else { P.style.left = '14px'; P.style.top = '210px'; }
+    else if (r && r.height) { P.style.left = Math.min(innerWidth - P.offsetWidth - 8, r.right + 16) + 'px'; P.style.top = Math.max(8, r.bottom - P.offsetHeight) + 'px'; P.style.zIndex = 1600; }   /* 12-dic (Carlos: «Seguir a… sale muy alto y tapa la primera pestaña» y su captura «yo dejaría las ventanas así»): a la derecha del bloque de la carrera, alineado por abajo */ else { P.style.left = '14px'; P.style.top = '210px'; }
     if (!P.dataset.arrastre) { P.dataset.arrastre = '1'; P.style.cursor = 'grab'; let ar = null;
       P.addEventListener('pointerdown', e => { if (e.button > 0) return; const q = P.getBoundingClientRect(); ar = { x: e.clientX, y: e.clientY, dx: e.clientX - q.left, dy: e.clientY - q.top, mov: false }; e.preventDefault(); });
       addEventListener('pointermove', e => { if (!ar) return; if (!ar.mov && Math.hypot(e.clientX - ar.x, e.clientY - ar.y) < 4) return; ar.mov = true; P.style.left = (e.clientX - ar.dx) + 'px'; P.style.top = (e.clientY - ar.dy) + 'px'; P.style.cursor = 'grabbing'; });
@@ -1785,7 +1785,7 @@ header .sz-logo{white-space:nowrap}.sz-volver{white-space:nowrap}.sz-logo{font:8
 </script>
 <script src="recursos/catalogo.js"></script>
 <script src="recursos/sectores-motor.js?v=SM2"></script>
-<script src="recursos/hud-motor.js?v=H15"></script>
+<script src="recursos/hud-motor.js?v=H17"></script>
 <script src="recursos/resumen-motor.js?v=RS6"></script>
 <style>
 /* 10-dic: la ficha del simulador viejo (v400) */
