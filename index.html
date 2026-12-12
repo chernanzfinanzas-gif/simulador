@@ -63,7 +63,7 @@ window.TRAB = { n: {}, max: {}, ult: null };
 <script src="recursos/aparatos-motor.js?v=B4"></script>
 <script src="recursos/aparato-prueba-motor.js?v=AP4"></script>
 <script src="recursos/gltf-sim.js?v=G1"></script>
-<script src="recursos/ciclista-motor.js?v=G2"></script>
+<script src="recursos/ciclista-motor.js?v=G3"></script>
 <script src="recursos/animales-motor.js?v=F11"></script>
 <script src="recursos/veh-gen.js?v=VG17"></script>
 <script src="recursos/vehiculos-motor.js?v=T15"></script>
@@ -1042,7 +1042,7 @@ window.TRAB = { n: {}, max: {}, ult: null };
 .sz header{display:flex;align-items:center;gap:18px;height:72px;border-bottom:1px solid #1b2128;margin:0 -40px;padding:0 40px}
 header .sz-logo{white-space:nowrap}.sz-volver{white-space:nowrap}.sz-logo{font:800 26px 'Barlow Condensed',Inter,sans-serif;letter-spacing:.5px}.sz-logo b{color:#c6f432}
 .sz-volver{background:none;border:0;color:#c5ccd3;font:600 15px Inter,sans-serif;cursor:pointer;order:-1}
-.sz-ap{margin-left:auto;display:flex;gap:8px}.sz-ap .pt-op{max-width:230px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font:600 12px Inter,sans-serif;padding:6px 10px;border-radius:8px;background:#1b2026;border:0;color:#8b96a1}.sz-ap .pt-op.on{background:#14261a;color:#8be3a0}
+.sz-ap{margin-left:auto;display:flex;gap:8px}.sz-garaje{margin-left:18px;display:flex;align-items:center;gap:8px;padding:7px 16px;border-radius:999px;border:1px solid #2a323c;background:#161b21;color:#e9edf1;font:700 15px Inter,sans-serif;cursor:pointer}.sz-garaje:hover{border-color:#58a6ff}.sz-ap .pt-op{max-width:230px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font:600 12px Inter,sans-serif;padding:6px 10px;border-radius:8px;background:#1b2026;border:0;color:#8b96a1}.sz-ap .pt-op.on{background:#14261a;color:#8be3a0}
 #salida .sz h1{font:800 40px/1 'Barlow Condensed',Inter,sans-serif;text-transform:uppercase;margin:12px 0 10px;letter-spacing:.5px}
 .sz-arriba{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:22px}
 .sz-opc{background:#151a20;border:2px solid #232a33;border-radius:18px;padding:8px 18px;display:grid;grid-template-columns:minmax(0,auto) minmax(0,1fr);gap:0 26px}.sz-gr{border-left:1px solid #2a323c;padding-left:22px}.sz-gb{padding:2px 0 4px}.sz-gb>b{font:700 11px Inter,sans-serif;letter-spacing:1.4px;text-transform:uppercase;color:#8b96a1}.sz-gb>small{margin-left:8px;color:#c5ccd3;font:600 12px Inter,sans-serif}.sz-gb>div{display:flex;flex-wrap:wrap;gap:5px;margin-top:3px}.sz-gr{min-width:0}   /* 10-dic (Carlos, captura: las 12 liebres se salían del recuadro): pasan a otra línea */.sz-gr .pt-op{padding:3px 9px;font-size:13px;min-width:30px;width:auto;flex:none;white-space:nowrap}.sz-gr small{color:#8b96a1;font:600 12px Inter,sans-serif}
@@ -1166,7 +1166,7 @@ header .sz-logo{white-space:nowrap}.sz-volver{white-space:nowrap}.sz-logo{font:8
         + `<div class="sz-bot"><button id="sz-ir" data-mapasal="1">👆 Toca el mapa ${kb('B', true)}</button><button id="sz-alt" class="alt" data-mapasig="1">↻ Siguiente ruta ${kb('Y')}</button></div></div><div class="sz-mapa"></div></div>`;
     else { const i_ = +sel.k.slice(2); der = `<div class="sz-info"><small class="sz-zn">Rodar libre</small><h2>${sel.nom}</h2><p>Sales desde la carretera más cercana a ${sel.nom}, sin recorrido fijo: en cada cruce eliges el camino con ← →.</p>`
         + `<div class="sz-bot"><button id="sz-ir" data-i="${i_}">▶ Salir desde aquí ${kb('B', true)}</button></div></div>`; }
-    let html = `<div class="sz"><header><span class="sz-logo"><b>KHB</b> SIMULADOR</span><button class="sz-volver" data-volver="1">‹ Volver ${kb('Z')}</button><span class="sz-ap" id="pt-aparatos">${filaAparatos()}</span></header>`
+    let html = `<div class="sz"><header><span class="sz-logo"><b>KHB</b> SIMULADOR</span><button class="sz-volver" data-volver="1">‹ Volver ${kb('Z')}</button><button class="sz-garaje" data-garaje="1">🚲 Garaje</button><span class="sz-ap" id="pt-aparatos">${filaAparatos()}</span></header>`
       + '<h1>Elige tu salida</h1>'
       + `<div class="sz-arriba"><div class="sz-opc">${opc}</div>${desp}</div>`
       + (PTD.zona === 'libre' ? '<div class="sz-abajo sz-libre"><div class="sz-mapa"></div><div class="sz-info" id="sz-pest"></div></div>' : `<div class="sz-abajo">${izq}${der}</div>`)
@@ -1819,10 +1819,11 @@ header .sz-logo{white-space:nowrap}.sz-volver{white-space:nowrap}.sz-logo{font:8
 </style>
 <div id="rivales3d"></div>
 <script src="recursos/bots.js"></script>
-<script src="recursos/grupo-motor.js?v=GR38"></script>
+<script src="recursos/grupo-motor.js?v=GR39"></script>
 <script src="recursos/ficha-ajustes-motor.js?v=FA10"></script>
 <script src="recursos/ecg-motor.js?v=EC1"></script>
 <script src="recursos/menus-motor.js?v=ME12"></script>
+<script src="recursos/garaje-motor.js?v=GA2"></script>
 <script src="recursos/semana-motor.js?v=S3"></script>
 <script src="recursos/entrenar-motor.js?v=E4"></script>
 </body></html>

@@ -732,5 +732,7 @@ const TUBOS_CLASICA = { diag: [[0.443, 0.16], [0.707, 0.64]], sup: [[0.29, 0.705
     for (const r of (u.ruedas || [])) r.rotation.x += Math.max(0, avance) / 0.335; try { girarCanyon(u, Math.max(0, avance)); } catch (e) {} }
   return { hacer, animar, usuario: () => USUARIO,
     /* 10-dic: para los bots del motor de grupo (grupo-motor.js), las mismas piezas del viejo */
-    hacerCiclista, conCanyon, posarPiernas, girarCanyon, biciDe, COLORES_CICLISTA, USUARIOS };
+    hacerCiclista, conCanyon, posarPiernas, girarCanyon, biciDe, COLORES_CICLISTA, USUARIOS,
+    /* 12-dic: para el garaje (garaje-motor.js) y para que el tipo de bici cuente en carrera (grupo-motor.js) */
+    BICIS, ROPA, ropaDe, ropaGusto, coloresRopa, coloresUsuario, U: () => U, cargarBici: async () => { if (!(window.RECURSOS_SIM && RECURSOS_SIM.bici)) { try { await cargarScript('recursos/bici.js?v=R76'); } catch (e) {} } } };
 })();

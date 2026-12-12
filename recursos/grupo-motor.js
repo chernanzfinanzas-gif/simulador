@@ -73,7 +73,7 @@ let pesoChar = null, pesoBiciKg = null;
 const pesoUsuario = () => { try { if (USUARIO === 'carlos' && localStorage.getItem(CLAVE('simulador-peso-amano')) !== '1') { const b = window.PESO_APP && PESO_APP.carlos; if (b && b.kg > 30) return +b.kg; }
   const v = +localStorage.getItem(CLAVE('simulador-peso')); return v > 30 ? v : (window.Rodar && Rodar.kg) || null; } catch(e) { return null; } };
 const TIPOS_BICI = { aero: { nombre: 'Aero', kg: 7.8, aire: 0.955, ic: '💨' }, polivalente: { nombre: 'Polivalente', kg: 7.2, aire: 1, ic: '⚖️' }, escaladora: { nombre: 'Escaladora', kg: 6.6, aire: 1.035, ic: '⛰️' } };
-function tipoBici(k){ const P = (typeof BICIS !== 'undefined' && BICIS[k]) || {}; return P.tipo || (P.modelo === 'clasica' ? 'escaladora' : 'polivalente'); }
+function tipoBici(k){ const P = (CI().BICIS || BICIS)[k] || {};   /* 12-dic: el catálogo de bicis está en ciclista-motor.js; aquí BICIS estaba vacío y todas contaban como polivalentes */ return P.tipo || (P.modelo === 'clasica' ? 'escaladora' : 'polivalente'); }
 function tipoDe(u){ try { return TIPOS_BICI[tipoBici(biciDe(u))] || TIPOS_BICI.polivalente; } catch(e) { return TIPOS_BICI.polivalente; } }
 function tipoMio(){ try { return TIPOS_BICI[tipoBici(biciDe(USUARIO))]; } catch(e) { return TIPOS_BICI.polivalente; } }
 const kgEquipo = () => tipoMio().kg + 1.8;   /* bici + ropa, zapatillas, bidón */
