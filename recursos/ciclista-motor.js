@@ -367,7 +367,7 @@ async function conCanyon(g, Kc){
     try { u.canyon.discos = u.canyon.ruedas.map(r => { const s = r.b.getWorldScale(new THREE.Vector3()).x || 1, m = new THREE.Mesh(new THREE.CircleGeometry(0.285 / s, 32), new THREE.MeshBasicMaterial({ color: 0x2f3236, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide }));
       m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), r.eje); m.renderOrder = 2; r.b.add(m); return m; }); } catch(e) {}
     try { extrasBici(g, u, BICIS[(Kc || coloresUsuario()).bici || biciDe(USUARIO)]); } catch(e) {}
-    $('credito3d').textContent = [R.credito, window.CREDITO_ARB].filter(Boolean).join(' · ');
+    { const cr_ = $('credito3d'); if (cr_) cr_.textContent = [R.credito, window.CREDITO_ARB].filter(Boolean).join(' · '); }   /* 12-dic: en la app nueva no hay recuadro de créditos; antes esto rompía la Canyon y salía la bici dibujada */
     log('3D: bici Canyon puesta bajo el ciclista.');
   } catch(e) { log('3D: no se pudo poner la Canyon (' + e.message + '); queda la bici dibujada.'); }
   return g;
@@ -570,7 +570,7 @@ async function conClasica(g, P){
   u.canyon = { ruedas: [pT, pD].map(b => ({ b, rest: b.quaternion.clone(), eje })), plato: { b: pB, rest: pB.quaternion.clone(), eje }, giroRueda: 0 };
   try { u.canyon.discos = [pT, pD].map(b => { const d = new THREE.Mesh(new THREE.CircleGeometry(0.285 / s, 32), new THREE.MeshBasicMaterial({ color: 0x2f3236, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide })); d.renderOrder = 2; b.add(d); return d; }); } catch(e) {}
   try { extrasBici(g, u, P); } catch(e) {}
-  $('credito3d').textContent = [R.credito, window.CREDITO_ARB].filter(Boolean).join(' · '); log('3D: bici clásica puesta bajo el ciclista.'); return g; }
+  { const cr_ = $('credito3d'); if (cr_) cr_.textContent = [R.credito, window.CREDITO_ARB].filter(Boolean).join(' · '); }   /* 12-dic: en la app nueva no hay recuadro de créditos; antes esto rompía la Canyon y salía la bici dibujada */ log('3D: bici clásica puesta bajo el ciclista.'); return g; }
 function pintarBici(m, P, K){   /* P: pintura de BICIS; K: colores del usuario (para «la de siempre») */
   const cuadro = P.cuadro != null ? P.cuadro : P.original ? null : K.biciCanyon; if (cuadro == null && P.comp == null && !P.degradado) return; const pendientes = [];
   m.traverse(o => { const c = o.isMesh && o.geometry.attributes.color; if (!c) return; const g = o.geometry, si = g.attributes.skinIndex, sw = g.attributes.skinWeight, pos = g.attributes.position;
