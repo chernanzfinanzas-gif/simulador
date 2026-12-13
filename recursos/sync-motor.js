@@ -8,7 +8,7 @@
    que lleva también las fichas guardadas de cada salida (IndexedDB «simulador-fichas»). */
 (function () {
   const SYNC_SIM = { ruta: 'datos/simulador.json.gz', sha: null, horas: {}, aplicando: false, tSubir: null, ocupado: false, estado: '', recargar: true };
-  const SYNC_RE = /^simulador-(borrado-records|historial|ftp|peso|peso-amano|wprima|wprima-log|techo-pulso|importadas|segmentos|bots-tramos|tramos\|.+|fantasma-.+|liebres|liebres-serie|perfiles-marchas|carrera|dificultad|altura)(-[a-z]+)?$/;
+  const SYNC_RE = /^simulador-(borrado-records|historial|ftp|peso|peso-amano|wprima|wprima-log|techo-pulso|importadas|segmentos|bots-tramos|tramos\|.+|fantasma-.+|liebres|liebres-serie|perfiles-marchas|carrera|dificultad|altura|mis-rutas)(-[a-z]+)?$/;   /* 13-dic: también las rutas diseñadas en el mapa (gana el último cambio) */
   const SYNC_LISTA = /^simulador-(historial|importadas|wprima-log)(-[a-z]+)?$/, SYNC_DICC = /^simulador-(segmentos|tramos\|)/;
   const log = t => { try { console.log('[sync] ' + t); } catch (e) {} };
   try { SYNC_SIM.horas = JSON.parse(localStorage.getItem('simulador-sync-horas') || '{}') || {}; } catch (e) {}

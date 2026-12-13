@@ -1180,7 +1180,7 @@ header .sz-logo{white-space:nowrap}.sz-volver{white-space:nowrap}.sz-logo{font:8
         + `<div class="sz-bot"><button id="sz-ir" data-mapasal="1">👆 Toca el mapa ${kb('B', true)}</button><button id="sz-alt" class="alt" data-mapasig="1">↻ Siguiente ruta ${kb('Y')}</button></div></div><div class="sz-mapa"></div></div>`;
     else { const i_ = +sel.k.slice(2); der = `<div class="sz-info"><small class="sz-zn">Rodar libre</small><h2>${sel.nom}</h2><p>Sales desde la carretera más cercana a ${sel.nom}, sin recorrido fijo: en cada cruce eliges el camino con ← →.</p>`
         + `<div class="sz-bot"><button id="sz-ir" data-i="${i_}">▶ Salir desde aquí ${kb('B', true)}</button></div></div>`; }
-    let html = `<div class="sz"><header><span class="sz-logo"><b>KHB</b> SIMULADOR</span><button class="sz-volver" data-volver="1">‹ Volver ${kb('Z')}</button><button class="sz-garaje" data-garaje="1">🚲 Garaje</button><span class="sz-ap" id="pt-aparatos">${filaAparatos()}</span></header>`
+    let html = `<div class="sz"><header><span class="sz-logo"><b>KHB</b> SIMULADOR</span><button class="sz-volver" data-volver="1">‹ Volver ${kb('Z')}</button><button class="sz-garaje" data-garaje="1">🚲 Garaje</button><button class="sz-garaje" data-disenar="1" style="margin-left:10px">✎ Diseñar ruta</button><span class="sz-ap" id="pt-aparatos">${filaAparatos()}</span></header>`
       + '<h1>Elige tu salida</h1>'
       + `<div class="sz-arriba"><div class="sz-opc">${opc}</div>${desp}</div>`
       + (PTD.zona === 'libre' ? '<div class="sz-abajo sz-libre"><div class="sz-mapa"></div><div class="sz-info" id="sz-pest"></div></div>' : `<div class="sz-abajo">${izq}${der}</div>`)
@@ -1214,7 +1214,12 @@ header .sz-logo{white-space:nowrap}.sz-volver{white-space:nowrap}.sz-logo{font:8
     if (d.i != null) { aplicarCuando(); CIRC.activo = false; const q = aXZ(SITIOS[+d.i][1], SITIOS[+d.i][2]); if (!Rodar.salirDesde(q.x, -q.z)) return; empezar(); } };
   /* 10-dic noche (Carlos: «quítalas, son malas… ya haremos rutas buenas poco a poco; quita las que procedan de rutas antiguas»): las 20 rutas viejas (terreno/rutas-motor: Clásicas, Anillo) ya no se cargan; los ficheros se quedan */
   // fetch('terreno/rutas-motor/indice.json?v=R1').then(r_ => r_.json()).then(L => { RUTAS = L; pintarPortada(); }).catch(() => {});
-  fetch('terreno/catalogo-motor.json?v=K7').then(r_ => r_.json()).then(C => { CATN = C; pintarPortada(); }).catch(() => {});
+  fetch('terreno/catalogo-motor.json?v=K7').then(r_ => r_.json()).then(C => { CATN = C; mezclarMisRutas(); }).catch(() => {});
+  /* 13-dic (Carlos: «quiero diseñar rutas sobre el mapa y que se guarden en el catálogo»): las rutas diseñadas (diseno-motor.js) son rutas del catálogo de la zona «Mis rutas» */
+  function mezclarMisRutas() { if (!CATN) return; let M = []; try { M = JSON.parse(localStorage.getItem('simulador-mis-rutas') || '[]') || []; } catch (e) {}
+    CATN.rutas = CATN.rutas.filter(r => !r.mia).concat(M.map(r => Object.assign({}, r, { mia: true, zona: 'Mis rutas' }))); CATN.zonas = CATN.zonas.filter(z => z !== 'Mis rutas'); if (M.length) CATN.zonas.unshift('Mis rutas');
+    for (const r of M) delete CATP[r.id]; CIRC.lista && (CIRC.lista = CIRC.lista.filter(c => !(c.catId && String(c.catId).startsWith('mia-')))); try { pintarPortada(); } catch (e) {} }
+  window.mezclarMisRutas = mezclarMisRutas; window.CATN_SIM = () => CATN;
   (function esperar() { if (CIRC.lista) pintarPortada(); else setTimeout(esperar, 300); })(); aplicarCuando();
   addEventListener('keydown', ev => { if (!rodando) return; if ((ev.key === 'j' || ev.key === 'J') && !(window.GRUPO && GRUPO.conBots && GRUPO.conBots())) {   /* 12-dic: con bots, la J es de los relevos (como el viejo: J pasar, Mayús+J sí/no) */ let h0 = PTD.hora === 'ahora' ? new Date().getHours() + new Date().getMinutes() / 60 : PTD.hora; PTD.hora = ((h0 + (ev.shiftKey ? -1 : 1)) % 24 + 24) % 24; aplicarCuando(); avisoVuelta('🕒 ' + fmtH(PTD.hora)); }
     if (ev.key === 't' || ev.key === 'T') { const T_ = ['no', 'nubes', 'niebla', 'si'], N_ = { no: '☀️ Despejado', nubes: '⛅ Nubes', niebla: '🌫️ Niebla', si: '🌧️ Lluvia' }; PTD.tiempo = T_[(T_.indexOf(PTD.tiempo) + 1) % 4]; aplicarCuando(); avisoVuelta(N_[PTD.tiempo]); } });
@@ -1860,7 +1865,9 @@ header .sz-logo{white-space:nowrap}.sz-volver{white-space:nowrap}.sz-logo{font:8
 <script src="recursos/grupo-motor.js?v=GR43"></script>
 <script src="recursos/ficha-ajustes-motor.js?v=FA14"></script>
 <script src="recursos/ecg-motor.js?v=EC1"></script>
-<script src="recursos/menus-motor.js?v=ME12"></script>
+<script src="recursos/menus-motor.js?v=ME12u"></script>
+<script src="recursos/tramos-hoja-motor.js?v=TH1"></script>
+<script src="recursos/diseno-motor.js?v=DR1"></script>
 <script src="recursos/garaje-motor.js?v=GA2"></script>
 <script src="recursos/semana-motor.js?v=S3"></script>
 <script src="recursos/entrenar-motor.js?v=E5"></script>
