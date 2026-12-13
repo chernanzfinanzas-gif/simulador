@@ -1,7 +1,7 @@
 /* sectores-motor.js · 9-dic noche (Carlos: «de la ruta en general hacer sectores, subidas a los puertos, tramos de puertos, sprints entre pueblos…
    tramos de todo tipo (sprint, rodador, escalada, esfuerzo de 1, 5, 10, 20 min…) que sirvan para probar un FTP o un reto… y eso son los tramos que se contabilizan»).
    · terreno/sectores-motor.json: 685 segmentos del simulador viejo que caen en el mapa nuevo (mismo id, mismos récords) y los nuevos sacados de todas las rutas.
-   · Al empezar una ruta se buscan los que tiene (empiezan y acaban en ella, en orden y por el mismo camino) y se cronometran.
+   · Al empezar una ruta se buscan los que tiene (13-dic: rodando libre, se vigila la entrada de los cercanos) (empiezan y acaban en ella, en orden y por el mismo camino) y se cronometran.
    · Los tiempos van a las mismas marcas que el viejo (localStorage «simulador-segmentos», por corredor): historial y mejor tiempo por segmento.
    · Sin la bici (teclado o pedaleo automático) se cronometra pero no se guarda, como el viejo. */
 (function () {
@@ -37,6 +37,7 @@
   /* cada cuarto de segundo: el reloj del sector (sólo corre rodando y sin pausa) */
   let tUlt = performance.now();
   setInterval(() => { const ahora = performance.now(), dt = Math.min(1, (ahora - tUlt) / 1000); tUlt = ahora; const C = window.CIRC, E = window.SIM_ESTADO && SIM_ESTADO();
+    if ((!C || !C.activo) && E && E.rodando && !E.pausa && !(window.LISTO_SALIDA && LISTO_SALIDA.on)) { try { libre(dt); } catch (e) { S.errorLibre = String(e).slice(0, 200); } return; }   /* 13-dic: rodando libre también */
     if (!C || !C.activo || !S.listo || !E || !E.rodando || C.fase !== 1) { if (!C || !C.activo) pintar(null); return; } if (E.pausa || (window.LISTO_SALIDA && LISTO_SALIDA.on)) return;
     S.t += dt; const s = C.s;
     if (s + 30 < S.sUlt) for (const x of S.lista) { x.hecho = false; x.t0 = null; }   /* nueva vuelta: se pueden volver a hacer */ S.sUlt = s;
@@ -49,6 +50,28 @@
           if (g.guardado && (x.mejor == null || t < x.mejor)) x.mejor = t; x.t0 = null; }
         else if (s < x.a - 50) x.t0 = null; } }
     pintar(s); }, 250);
+  /* 13-dic (Carlos: «hay que cronometrar también rodando en libre, si se completa un tramo pues se anota»): sin ruta no se sabe qué viene, así que se vigila
+     la ENTRADA de los sectores cercanos: al pasar a menos de 25 m de su inicio y en su sentido, arranca el reloj; se sigue su trazado punto a punto y, si llegas
+     a su final, el tiempo se guarda igual que en ruta (mismas marcas, mismo récord). Si te sales de su camino más de 80 m, se cancela sin avisar */
+  const LB = { celdas: null, act: [], vistos: new Map(), prev: [] };
+  function indiceInicios() { const M = new Map(); for (const g of S.todos) { const Q = g.Q; if (!Q || Q.length < 3) continue; let j = 1, acc = 0; while (j < Q.length - 1 && acc < 25) { acc += Math.hypot(Q[j][0] - Q[j - 1][0], Q[j][1] - Q[j - 1][1]); j++; }
+      const dx = Q[j][0] - Q[0][0], dy = Q[j][1] - Q[0][1], l = Math.hypot(dx, dy) || 1; g._ux = dx / l; g._uy = dy / l; const k = Math.floor(Q[0][0] / 200) + '_' + Math.floor(Q[0][1] / 200); if (!M.has(k)) M.set(k, []); M.get(k).push(g); } return M; }
+  function libre(dt) { if (!S.todos || !S.todos.length || !window.Rodar || !Rodar.pos) { pintar(null); return; } if (!LB.celdas) LB.celdas = indiceInicios();
+    S.t += dt; const P = Rodar.pos, D = (Rodar.km || 0) * 1000; LB.prev.push([P.x, P.y, D]); while (LB.prev.length > 2 && D - LB.prev[1][2] > 15) LB.prev.shift();
+    const q0 = LB.prev[0], hx = P.x - q0[0], hy = P.y - q0[1], hl = Math.hypot(hx, hy);
+    const A = window.APARATOS, w = A && A.potenciaViva && A.potenciaViva() ? A.vivo.w : (Rodar.pedalea ? Rodar.W : 0), pr = A && Date.now() - (A.vivo.tP || 0) < 5000 ? A.vivo.hr : null;
+    /* entradas */
+    if (hl > 3) { const cx = Math.floor(P.x / 200), cy = Math.floor(P.y / 200); for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const g of (LB.celdas.get((cx + i) + '_' + (cy + j)) || [])) {
+      if (LB.act.some(x => x.g === g) || (LB.vistos.get(g.id) || 0) > S.t) continue; const Q = g.Q; if (Math.hypot(P.x - Q[0][0], P.y - Q[0][1]) > 25) continue; if ((hx * g._ux + hy * g._uy) / hl < 0.5) continue;
+      LB.act.push({ g, a: D, b: D + (g.dist || 0), t0: S.t, k: 0, okD: D, w: 0, n: 0, p: 0, pn: 0, hecho: false, mejor: mejorDe(leer(), g.id) }); LB.vistos.set(g.id, S.t + 30); } }
+    /* seguimiento */
+    for (const x of LB.act) { const Q = x.g.Q; let bj = -1, bd = 35; for (let j = x.k; j < Math.min(Q.length, x.k + 40); j++) { const d = Math.hypot(P.x - Q[j][0], P.y - Q[j][1]); if (d < bd) { bd = d; bj = j; } }
+      if (bj >= 0) { x.k = bj; x.okD = D; } x.w += w * dt; x.n += dt; if (pr > 40) { x.p += pr * dt; x.pn += dt; }
+      if (D - x.okD > 80 || D - x.a > (x.g.dist || 0) * 1.5 + 150) { x.fuera = true; continue; }
+      if (x.k >= Q.length - 2 || (x.k >= Q.length * 0.85 && Math.hypot(P.x - Q[Q.length - 1][0], P.y - Q[Q.length - 1][1]) < 25)) { x.hecho = true; const t = S.t - x.t0, wm = x.n ? x.w / x.n : null, pm = x.pn ? x.p / x.pn : null, gu = guardar(x, t, wm, pm), rec = x.mejor != null && t < x.mejor;
+        S.ultimo = { x, t, rec, hasta: Date.now() + 9000, guardado: gu.guardado }; S.hechosHoy.push({ id: x.g.id, nombre: x.g.nombre, tipo: x.g.tipo, t, w: wm, mejorAnt: x.mejor, libre: true }); LB.vistos.set(x.g.id, S.t + 120); } }
+    LB.act = LB.act.filter(x => !x.hecho && !x.fuera); S.lista = LB.act.map(x => Object.assign(x, { b: x.a + Math.max(1, (x.g.dist || 0)) })); pintar(D); }
+  S.libreActivos = () => LB.act.map(x => ({ id: x.g.id, nombre: x.g.nombre, k: x.k, n: x.g.Q.length }));
   /* el cuadro de arriba a la derecha: el sector en marcha, el siguiente y el último acabado */
   function pintar(s) { const hud = document.getElementById('hTramo'), enHud = !!(hud && document.getElementById('hud3d') && document.getElementById('hud3d').style.display === 'block');   /* con las ventanas del viejo, va en su ventana «Tramo» */
     let d = enHud ? hud : document.getElementById('sectorHud'); { const o = enHud ? document.getElementById('sectorHud') : hud; if (o) o.style.display = 'none'; } if (s == null) { if (d) d.style.display = 'none'; return; }
