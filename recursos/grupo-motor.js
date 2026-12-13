@@ -424,7 +424,40 @@ function cambiarZona(paso){ const c = carreraConf(), i = Math.max(0, Math.min(ZO
   c.zona = ZONAS[i].n; guardarCarrera(c); const z = ZONAS[i], f1 = x => x.toFixed(1).replace('.', ',');
   aviso3d('Grupeta en ' + z.n + ' (' + z.txt + ') · ' + f1(wkgZona(z)) + ' W/kg'); narrar('media', 'La grupeta cambia a ' + z.n + ': ' + f1(wkgZona(z)) + ' vatios por kilo', 'zona'); }
 function acabarTurno(txt){ carrera.turnoYo = 0; aviso3d('✔ ' + txt); narrar('media', txt, 'finTurno'); }
-function pasarRelevo(){ if (carrera.turnoYo > 0) acabarTurno('Pasas el relevo: el siguiente tira'); }
+function pasarRelevo(){ if (carrera.turnoYo > 0) acabarTurno('Pasas el relevo: el siguiente tira');
+  else if (carrera.rc && carrera.rc.yoT > 0) { carrera.rc.yoT = 0; carrera.rc.sig = 0; aviso3d('🔄 Pasas el relevo: el siguiente tira'); } }
+/* 12-dic (Carlos: «en carrera deberían salir también con mi equipo o con rivales para consolidar la escapada… los rivales pueden colaborar si hay escapada y no llevan
+   nadie delante, también pueden decidir ahorrar (aleatorio o por fuerzas)»): mantener 2 s el 1B izquierdo o Mayús+J. En tu grupo (3 o más contándote) os turnáis delante */
+function grupoMio(bots){ return bots.filter(b => !b.llego && !(b.parado > 0) && Math.abs(b.d - ruta.dist) < 25); }
+function alternarRelevosCarrera(){ const bots = rivales.lista.filter(r => r.tipo === 'bot');
+  if (carrera.rc && carrera.rc.on) { carrera.rc.on = false; bots.forEach(b => { b.relT = 0; b.relC = null; }); aviso3d('🔄 Relevos: se acabó, cada uno a lo suyo'); narrar('media', 'Se acaban los relevos en tu grupo', 'relFin'); return; }
+  const G = grupoMio(bots); if (G.length < 2) { aviso3d('🔄 Relevos: necesitas un grupo de 3 o más'); return; }
+  const delanteEq = new Set(bots.filter(b => !b.llego && b.d - ruta.dist > 40).map(b => b.equipo)), escapada = bots.some(b => !b.llego && ruta.dist - b.d > 40) && delanteEq.size === 0;
+  const si = [], ahorra = [], fuera = [];
+  for (const b of G) { if (b.equipo === 2) { b.relC = 'si'; si.push(b); continue; }
+    if (!escapada || delanteEq.has(b.equipo)) { b.relC = null; fuera.push(b); continue; }
+    const justo = (b.fStam || 1) < 0.6 || b.wp < 0.4 * b.wpMax || (b.gl && b.gl.paj); if (justo || Math.random() < 0.25) { b.relC = 'ahorra'; ahorra.push(b); } else { b.relC = 'si'; si.push(b); } }
+  if (!si.length) { aviso3d('🔄 Nadie quiere darte relevos' + (escapada ? '' : ': no vais escapados')); narrar('media', 'Pides relevos, pero nadie colabora' + (escapada ? (ahorra.length ? ': ' + ahorra.map(b => b.nombre).join(', ') + ' prefieren ahorrar' : '') : ': solo los dan los compañeros, o los rivales en una escapada'), 'relNadie'); G.forEach(b => b.relC = null); return; }
+  carrera.rc = { on: true, ord: si.slice(), i: 0, sig: 3, yoT: 0 };
+  aviso3d('🔄 Relevos: colaboran ' + si.length + (ahorra.length ? ' · ahorran ' + ahorra.length : ''));
+  narrar('alta', '🔄 Relevos en tu grupo: ' + si.map(b => b.nombre + (b.equipo === 2 ? '' : ' (' + (b.sigla || '') + ')')).join(', ') + (si.length > 1 ? ' colaboran' : ' colabora') + (ahorra.length ? '; ' + ahorra.map(b => b.nombre).join(', ') + (ahorra.length > 1 ? ' prefieren' : ' prefiere') + ' ahorrar' : '') + (fuera.length && !escapada ? '. Los rivales no tiran: no vais escapados' : ''), 'relSi'); }
+function pasoRelevosCarrera(bots, dt, grupos){ const R = carrera.rc;
+  /* ayuda a la caza: si hay escapada delante y tu equipo tira (orden «Tirad»), otro equipo sin nadie delante puede unirse (como mucho dos) */
+  { const T = carrera.tac; if (carrera.orden === 'tirad' && hayEquipo() && bots.some(b => b.equipo === 2 && b.tirad && !b.llego)) { const del = new Set(bots.filter(b => !b.llego && b.d - ruta.dist > 60).map(b => b.equipo));
+      if (del.size && !del.has(2)) { carrera.ayudan = carrera.ayudan || new Set(); carrera.tAyuda = (carrera.tAyuda || 0) + dt;
+        if (carrera.tAyuda > 20 && carrera.ayudan.size < 2) { carrera.tAyuda = 0; if (Math.random() < 0.35) { const cand = bots.filter(b => !b.llego && b.equipo !== 2 && !del.has(b.equipo) && !carrera.ayudan.has(b.equipo) && b.rol !== 'lider' && Math.abs(b.d - ruta.dist) < 60 && (b.fStam || 1) > 0.6).sort((p, q) => (q.rol === 'gregario') - (p.rol === 'gregario'));
+            if (cand.length) { const eq = cand[Math.floor(Math.random() * cand.length)].equipo, los = cand.filter(b => b.equipo === eq).slice(0, 2); carrera.ayudan.add(eq); los.forEach(b => b.ayudaCaza = 120 + Math.random() * 120);
+              const E = ((window.RECURSOS_SIM && RECURSOS_SIM.equipos) || []).find(x => +x.n === +eq) || {}; narrar('alta', '🤝 ' + (E.nombre || los[0].sigla || 'Otro equipo') + ' se une a tirar con España: ' + los.map(b => b.nombre).join(' y '), 'ayuda' + eq); } } } }
+      else carrera.ayudan = null; } else carrera.ayudan = null; }
+  if (!R || !R.on) return;
+  const G = grupoMio(bots); R.ord = R.ord.filter(b => !b.llego && !(b.parado > 0) && Math.abs(b.d - ruta.dist) < 60 && b.relC === 'si');
+  if (G.length < 2 || !R.ord.length) { R.on = false; bots.forEach(b => { b.relT = 0; b.relC = null; }); R.yoT = 0; aviso3d('🔄 Relevos: el grupo se ha roto'); narrar('media', 'Se rompe el grupo: se acaban los relevos', 'relRoto'); return; }
+  if (R.yoT > 0) { R.yoT -= dt; if (R.yoT <= 0) { aviso3d('🔄 Relevo hecho: apártate, tira el siguiente'); R.sig = 0; } return; }
+  if (R.ord.some(b => b.relT > 0)) return;
+  R.sig -= dt; if (R.sig > 0) return;
+  /* turno siguiente: los que colaboran por orden y, cada vuelta, tú */
+  if (R.i >= R.ord.length) { R.i = 0; R.yoT = 20 + Math.round(Math.random() * 20); aviso3d('🔄 Te toca relevo: ' + R.yoT + ' s · J o toque en 1B izq. para pasar', 4000); narrar('alta', 'Te toca relevo: tira ' + R.yoT + ' segundos, o pasa el relevo', 'turnoYoC'); return; }
+  const b = R.ord[R.i++]; b.relT = 20 + Math.random() * 15; R.sig = 2; }
 function alternarRelevosYo(){ carrera.relevosYo = !carrera.relevosYo; if (!carrera.relevosYo && carrera.turnoYo > 0) carrera.turnoYo = 0;
   aviso3d(carrera.relevosYo ? '🔄 Relevos contigo: te tocará tirar de vez en cuando (J para pasar)' : '🔄 Relevos sin ti: solo ruedas a rueda'); }
 function carreraConf(){ let c = null; try { c = JSON.parse(localStorage.getItem(CLAVE('simulador-carrera')) || 'null'); } catch(e) {}
@@ -832,6 +865,10 @@ function moverBotCalc(b, dt, todos){
   if (b.ficha && carrera.metas && resta > 1500 && !b.cortado) { const mt = carrera.metas.find(x => x.d > b.d && x.tipo !== 'meta');   // v151: a por los puntos intermedios
     if (mt) { const dd = mt.d - b.d, va = mt.tipo === 'sprint' ? (b.perfil === 'sprinter' && b.rol !== 'gregario') || b.escapado : (b.perfil === 'escalador' && b.rol === 'outsider') || b.escapado;
       if (va && b.wp > 0.45 * b.wpMax && mt.pasados.length < 2) { if (mt.tipo === 'sprint' && dd < 260) obj = Math.max(obj, curvaPot(b, 15)); else if (mt.tipo === 'puerto' && dd < 350) obj = Math.max(obj, curvaPot(b, 40)); } } }
+  /* 12-dic (Carlos): relevos en carrera contigo: en su turno tira delante; el que ahorra va a rueda sin tirar; el que ayuda a cazar a tu equipo tira */
+  if (b.relT > 0 && !(b.ataque > 0)) { b.relT -= dt; if ((b.fStam || 1) < 0.4 || b.wp < 0.12 * b.wpMax) { b.relT = 0; b.relC = 'ahorra'; if (Math.abs(b.d - ruta.dist) < 200) narrar('media', '😮‍💨 ' + b.nombre + ' ya no puede dar relevos', 'relNo' + b.dorsal); } else obj = Math.max(obj, F * (g > 2 ? 0.98 : 0.92)); }
+  else if (b.relC === 'ahorra' && carrera.rc && carrera.rc.on && !(b.ataque > 0) && resta > 1500) obj = Math.min(obj, F * 0.75);
+  if (b.ayudaCaza > 0 && !(b.ataque > 0)) { b.ayudaCaza -= dt; if ((b.fStam || 1) < 0.4 || b.wp < 0.12 * b.wpMax) b.ayudaCaza = 0; else obj = Math.max(obj, F * (g > 2 ? 0.95 : 0.9)); }
   // escapada: en un grupo pequeño con hueco por detrás, ritmo alto y relevos (el de cabeza tira y se aparta)
   if (b.noTira > 0) b.noTira -= dt;
   if (b.escapado) { obj = Math.max(obj, F * (b.noTira > 0 ? 0.72 : 0.9)); if (b.enCabeza) { b.turno = (b.turno || 0) + dt; if (b.turno > 35 && !b.aparta) { b.aparta = 8; b.turno = 0; } } else b.turno = 0; }
@@ -1110,7 +1147,7 @@ function prepararCarrera(){ Object.assign(carrera, { grupeta: null, turnoYo: 0, 
   if (T > 8000) for (const fr of [1 / 3, 2 / 3]) { let d = Math.round(T * fr / 100) * 100; if (carrera.metas.some(m => Math.abs(m.d - d) < 600)) d += 700;
     carrera.metas.push({ d, tipo: 'sprint', nombre: 'Meta volante km ' + (d / 1000).toFixed(1).replace('.', ','), pts: [6, 4, 2, 1], pasados: [] }); }
   }
-  carrera.tac = null; carrera.final = tipoFinal(); carrera.orden = 'libres';
+  carrera.tac = null; carrera.final = tipoFinal(); carrera.orden = 'libres'; carrera.rc = null;
   // v155 · fase 5 (Carlos): 1–2 incidentes en carreras largas, 1 en cortas; uno de cada ocho te toca a ti
   carrera.incid = []; sesion.incid = null; sesion.neutralRef = null; carrera.salida = null;
   if (bots[0].ficha && carreraConf().incidentes !== false) { const T0 = dMeta(), n = T0 > 40000 ? 1 + (Math.random() < 0.5 ? 1 : 0) : 1;
@@ -1210,6 +1247,7 @@ function moverRivales(dt){
     const orden = [...(sesion.espect ? [] : [{ d: ruta.dist, yo: true }]), ...bots.filter(b => !b.llego)].sort((a, b) => b.d - a.d), grupos = [];
     for (const x of orden) { const g = grupos[grupos.length - 1]; if (g && g[g.length - 1].d - x.d <= 20) g.push(x); else grupos.push([x]); }
     grupos.forEach((g, i) => { const tras = grupos[i + 1], esc = !grupeta && tras && g.length <= 6 && tras.length >= g.length + 2 && g[g.length - 1].d - tras[0].d >= 40;
+    if (!grupeta) { try { pasoRelevosCarrera(bots, dt, grupos); } catch (e) { window.GRUPO_ERROR = 'relevos: ' + String(e).slice(0, 200); } }   /* 12-dic: relevos en carrera */
       g.forEach((x, j) => { const f = g.length > 1 ? j / (g.length - 1) : 0; if (x.yo) { carrera.fGrupoYo = f; carrera.nGrupoYo = g.length; } else { x.escapado = esc; x.enCabeza = j === 0 || (j === 1 && g[0].yo); x.fGrupo = f; x.nGrupo = g.length; } }); });
     // tu ataque: más del 120 % de tu FTP 5 s seguidos con bots cerca → algunos salen a tu rueda
     if (!grupeta && !sesion.espect) { carrera.fuerte = vivo.w > 1.2 * FTP() ? carrera.fuerte + dt : 0; carrera.cd -= dt;
@@ -1610,7 +1648,7 @@ function vYoComoElViejo(w, v, dt){ velYo.v = v;
   velYo.v += (obj - velYo.v) * Math.min(1, dt / tau);
   return velYo.v; }
 window.GRUPO = { vYo: vYoComoElViejo, bici: () => ({ g: pendAplicada(ruta.dist), cw: Math.round(51 * (1 - (vivo.rebufo || 0))) }),   /* lo que el viejo mandaba a la bici (enviarPendiente) */ dbg: () => { const G = carrera.grupeta || {}; return { Gd: Math.round(G.d || 0), Gv: +((G.v || 0) * 3.6).toFixed(1), ajuste: +(carrera.ajuste ?? 1).toFixed(2), lento: +(carrera.lento || 0).toFixed(1), neutra: neutralizada(), turno: carrera.turnoYo || 0, wYo: Math.round(carrera.wYo || 0), wZona: wGrupeta() }; }, empezar, paso, parar, dibujar3D, puntoVia, opciones, ponerOpcion, peso: () => pesoCiclista(),
-  colocarme: s => colocarmeEnGrupo(s), relevos: () => { if (rivales.lista.some(r => r.grupeta)) alternarRelevosYo(); else aviso3d('Relevos: solo en grupeta'); }, conBots: () => sesion.corriendo && rivales.lista.some(r => r.tipo === 'bot'), rutaDesde, rivales, carrera, ruta, sesion, vivo, velYo, clasificacion: () => clasificacion(), carreraConf: () => carreraConf(), AVISOS, CRONICA: () => carrera.cronica,
+  colocarme: s => colocarmeEnGrupo(s), relevos: () => { if (rivales.lista.some(r => r.grupeta)) alternarRelevosYo(); else if (sesion.corriendo && !sesion.espect && rivales.lista.some(r => r.tipo === 'bot')) alternarRelevosCarrera(); else aviso3d('Relevos: en grupeta o en carrera'); }, pasar: () => pasarRelevo(), turnoMio: () => !!(carrera.turnoYo > 0 || (carrera.rc && carrera.rc.yoT > 0)), conBots: () => sesion.corriendo && rivales.lista.some(r => r.tipo === 'bot'), rutaDesde, rivales, carrera, ruta, sesion, vivo, velYo, clasificacion: () => clasificacion(), carreraConf: () => carreraConf(), AVISOS, CRONICA: () => carrera.cronica,
   /* 10-dic: la casilla RESERVA del viejo en el panel (reserva W′ y glucógeno) */ celdaReserva: () => { try { const r = miRes.wpMax && sesion.corriendo ? Math.max(0, miRes.wp) / miRes.wpMax : null, G = glucYo(); if (r == null && !G) return ''; return '<div class="hd" style="flex:1;align-items:stretch;min-width:0"><span class="et">RESERVA</span>' + (r != null ? '<b style="font-size:28px;white-space:nowrap">' + (miRes.vacia ? 'vacía' : Math.round(r * 100) + ' %') + '</b><span style="display:block;width:100%;max-width:120px;box-sizing:border-box;height:' + (G ? 5 : 6) + 'px;border-radius:3px;background:#2a323c;margin-top:' + (G ? 3 : 6) + 'px"><i style="display:block;height:100%;border-radius:3px;width:' + Math.round(r * 100) + '%;background:' + colorRes(miRes) + '"></i></span>' : '') + glucCelda(r == null) + '</div>'; } catch (e) { return ''; } }, nutri: b => nutriBoton(b), orden: o => darOrden(o), hayEquipo: () => hayEquipo(), pintarOrdenes: () => pintarOrdenes(),
   /* 10-dic: liebres (las del viejo, misma clave) y fantasma */ liebres: () => liebres.map(l => ({ id: l.id, nombre: l.nombre, media: l.media, color: l.color, activa: !!l.activa })),
   alternarLiebre: id => { const l = liebres.find(x => x.id === id); if (l) { l.activa = !l.activa; guardarLiebres(); } }, fantasma: () => fantasmaActivo(),

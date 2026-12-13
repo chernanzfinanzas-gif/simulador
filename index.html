@@ -61,7 +61,7 @@ window.TRAB = { n: {}, max: {}, ult: null };
 <script src="recursos/decorados.js?v=D6"></script>
 <script src="recursos/cielo-motor.js?v=Q1"></script>
 <script src="recursos/aparatos-motor.js?v=B4"></script>
-<script src="recursos/aparato-prueba-motor.js?v=AP6"></script>
+<script src="recursos/aparato-prueba-motor.js?v=AP8"></script>
 <script src="recursos/gltf-sim.js?v=G1"></script>
 <script src="recursos/ciclista-motor.js?v=G4"></script>
 <script src="recursos/animales-motor.js?v=F11"></script>
@@ -508,13 +508,18 @@ window.TRAB = { n: {}, max: {}, ult: null };
     if (!TR.tren) { TR.espera -= dt; if (TR.espera <= 0) { TR.espera = 2;   // ¿vas cerca de una vía y en paralelo? sale por detrás y te adelanta despacio
         const c = cercaDeVia(x, y, 160), hb = VS.rumbo; if (c) { const dot = Math.cos(hb) * c.hx + Math.sin(hb) * c.hy; if (Math.abs(dot) > 0.8 && Rodar.v > 1.5) { const dir = dot > 0 ? 1 : -1, s0 = c.s - dir * 380;
           let pronto = false; TR.pn.forEach((q, i) => { if (etaPN(i) < 45 && (q.vias || [[q.via]]).some(([vi]) => vi === c.li)) pronto = true; });   // no sale si vas a cruzar su vía enseguida
-          if (!pronto) lanzarTren(c.li, s0, dir, Rodar.v + 2.5); } } } }
+          if (!pronto) lanzarTren(c.li, s0, dir, Rodar.v + 2.5); } }
+        /* 12-dic (Carlos: «no se ha visto tren mientras pasa el pelotón», con la vía a la vista pero no en paralelo): como el v226 del viejo, si llevas un rato sin tren
+           y hay vía a menos de 450 m, pasa uno a su velocidad (80–108 km/h) por el punto más cercano a ti en unos 30–40 s */
+        if (!TR.tren) { TR.sinTren = (TR.sinTren || 0) + 2; if (TR.sinTren > (TR.toca || (TR.toca = 50 + Math.random() * 90))) { const c2 = cercaDeVia(x, y, 450);
+          if (c2) { const dir = Math.random() < 0.6 ? (Math.cos(VS.rumbo) * c2.hx + Math.sin(VS.rumbo) * c2.hy >= 0 ? 1 : -1) : (Math.random() < 0.5 ? 1 : -1), v = 22 + Math.random() * 8, T3 = lanzarTren(c2.li, c2.s - dir * v * (30 + Math.random() * 10), dir, v); if (T3) T3.libre = true; TR.sinTren = 0; TR.toca = 0; } } } } }
+    if (TR.tren) TR.sinTren = 0;
     const T = TR.tren; if (T) { const ln = T.cam;
       // velocidad que necesita para dejar libre, LIB s antes de que llegues, cada paso a nivel de su camino al que te acercas; si a alguno no le da, espera lejos de él
       let vMin = 0, vTope = VMAX; TR.pn.forEach((q, i) => { const e = etaPN(i); if (e > 90) return; for (const [vi, sv] of (q.vias || [[q.via, q.s]])) { if (!T.cam.lis.has(vi)) continue; const sC = T.cam.sDe(vi, sv), rem = colaLibre(T, sC); if (rem <= 0) continue;
         const vn = rem / Math.max(1, e - LIB); if (vn <= VMAX) vMin = Math.max(vMin, vn); else vTope = Math.min(vTope, Math.max(0, sC - T.s - 150) / Math.max(1, e + 8)); } });
       let vq; if (T.pn != null) { const e = etaPN(T.pn), rem = colaLibre(T, T.sC); vq = rem > 0 && isFinite(e) ? Math.max(VMIN, rem / Math.max(1, e - LIB)) : T.v; }   // tren del cruce: a la hora
-      else { const cb = cercaDeVia(x, y, 400); vq = cb && T.cam.lis.has(cb.li) ? Math.max(6, Rodar.v + 2.5) : T.v; }   // tren que te adelanta: a tu ritmo + 2,5 m/s
+      else if (T.libre) vq = T.v; else { const cb = cercaDeVia(x, y, 400); vq = cb && T.cam.lis.has(cb.li) ? Math.max(6, Rodar.v + 2.5) : T.v; }   // tren que te adelanta: a tu ritmo + 2,5 m/s
       vq = Math.min(vTope, Math.max(vq, vMin)); T.v += (vq - T.v) * Math.min(1, dt * 0.5);
       T.s += T.dir * T.v * dt; let sc = T.s;
       T.coches.forEach((c, i) => { const sf = sc - T.dir * 3, sb = sc - T.dir * 17, a = puntoLinea(ln, sf), b = puntoLinea(ln, sb), m = puntoLinea(ln, (sf + sb) / 2); c.position.set(m[0], m[2] + 0.2, -m[1]); c.rotation.set(0, Math.atan2(a[1] - b[1], a[0] - b[0]), 0); c.rotateZ(Math.atan2(a[2] - b[2], Math.hypot(a[0] - b[0], a[1] - b[1]))); sc -= T.dir * 20.6; });
@@ -1210,7 +1215,7 @@ header .sz-logo{white-space:nowrap}.sz-volver{white-space:nowrap}.sz-logo{font:8
   // fetch('terreno/rutas-motor/indice.json?v=R1').then(r_ => r_.json()).then(L => { RUTAS = L; pintarPortada(); }).catch(() => {});
   fetch('terreno/catalogo-motor.json?v=K7').then(r_ => r_.json()).then(C => { CATN = C; pintarPortada(); }).catch(() => {});
   (function esperar() { if (CIRC.lista) pintarPortada(); else setTimeout(esperar, 300); })(); aplicarCuando();
-  addEventListener('keydown', ev => { if (!rodando) return; if (ev.key === 'j' || ev.key === 'J') { let h0 = PTD.hora === 'ahora' ? new Date().getHours() + new Date().getMinutes() / 60 : PTD.hora; PTD.hora = ((h0 + (ev.shiftKey ? -1 : 1)) % 24 + 24) % 24; aplicarCuando(); avisoVuelta('🕒 ' + fmtH(PTD.hora)); }
+  addEventListener('keydown', ev => { if (!rodando) return; if ((ev.key === 'j' || ev.key === 'J') && !(window.GRUPO && GRUPO.conBots && GRUPO.conBots())) {   /* 12-dic: con bots, la J es de los relevos (como el viejo: J pasar, Mayús+J sí/no) */ let h0 = PTD.hora === 'ahora' ? new Date().getHours() + new Date().getMinutes() / 60 : PTD.hora; PTD.hora = ((h0 + (ev.shiftKey ? -1 : 1)) % 24 + 24) % 24; aplicarCuando(); avisoVuelta('🕒 ' + fmtH(PTD.hora)); }
     if (ev.key === 't' || ev.key === 'T') { const T_ = ['no', 'nubes', 'niebla', 'si'], N_ = { no: '☀️ Despejado', nubes: '⛅ Nubes', niebla: '🌫️ Niebla', si: '🌧️ Lluvia' }; PTD.tiempo = T_[(T_.indexOf(PTD.tiempo) + 1) % 4]; aplicarCuando(); avisoVuelta(N_[PTD.tiempo]); } });
   /* ---- 6-dic · PANTALLA DE CARGA (Carlos: «estaba bien la pantalla de generando ruta… unos segundos de generando ruta y el vídeo hasta que sale el mundo totalmente montado»):
      la del simulador viejo (su vídeo recursos/carga.mp4), encima de todo, hasta que el mundo de alrededor está cargado y va fluido (mín. 5 s, máx. 45 s) */
@@ -1275,7 +1280,7 @@ header .sz-logo{white-space:nowrap}.sz-volver{white-space:nowrap}.sz-logo{font:8
   function camaraInicial() { VISTA.modo = 0; VISTA.dist = 1; VISTA.giro = 0; VISTA.incl = 0; VS.giro = 0; VS.dron = null; VS.dp = null; }
   setTimeout(() => { try { camaraInicial(); } catch (e) {} }, 0);
   const aviso = t => { try { avisoVuelta(t); } catch (e) {} }; window.GRUPO_AVISO = aviso;   /* 10-dic: los avisos del motor de grupo, en pantalla */
-  addEventListener('keydown', ev => { if (!rodando || !window.GRUPO || !GRUPO.conBots()) return; if (false) {} else if ((ev.key === 'J' || ev.key === 'j') && ev.shiftKey) { GRUPO.relevos(); ev.preventDefault(); } else if (GRUPO.orden && GRUPO.hayEquipo() && ['0', '7', '8', '9', 'x', 'X'].includes(ev.key) && !ev.ctrlKey && !ev.altKey) { GRUPO.orden({ '0': 'tren', '7': 'venid', '8': 'tirad', '9': 'esperadme', x: 'libres', X: 'libres' }[ev.key]); ev.preventDefault(); ev.stopImmediatePropagation(); } });   /* 10-dic: órdenes a tu equipo, 7 venid, 8 tirad, 9 esperadme, X libres y 0 tren (Carlos: el 6 es la cámara cenital, no se pisa) */
+  addEventListener('keydown', ev => { if (!rodando || !window.GRUPO || !GRUPO.conBots()) return; if (false) {} else if ((ev.key === 'J' || ev.key === 'j') && ev.shiftKey) { GRUPO.relevos(); ev.preventDefault(); } else if ((ev.key === 'J' || ev.key === 'j') && !ev.ctrlKey && !ev.altKey) { if (GRUPO.turnoMio && GRUPO.turnoMio()) GRUPO.pasar(); else aviso('Relevos: Mayús+J (o 2 s el 1B izq.) para pedirlos'); ev.preventDefault(); } else if (GRUPO.orden && GRUPO.hayEquipo() && ['0', '7', '8', '9', 'x', 'X'].includes(ev.key) && !ev.ctrlKey && !ev.altKey) { GRUPO.orden({ '0': 'tren', '7': 'venid', '8': 'tirad', '9': 'esperadme', x: 'libres', X: 'libres' }[ev.key]); ev.preventDefault(); ev.stopImmediatePropagation(); } });   /* 10-dic: órdenes a tu equipo, 7 venid, 8 tirad, 9 esperadme, X libres y 0 tren (Carlos: el 6 es la cámara cenital, no se pisa) */
   setInterval(() => { try { if (rodando && window.GRUPO && GRUPO.pintarOrdenes) GRUPO.pintarOrdenes(); } catch (e) {} }, 1000);
   addEventListener('keydown', ev => { if (!rodando || !window.GRUPO || !GRUPO.espectador || !GRUPO.espectador()) return; if ((ev.key === 'v' || ev.key === 'V') && !ev.ctrlKey && !ev.altKey) { const r_ = GRUPO.cambiarSeguido(); avisoVuelta('👀 Sigues a ' + ({ carlos: 'Carlos', susana: 'Susana', cabeza: 'la cabeza', peloton: 'el pelotón' }[r_.sigue] || r_.nombre) + (r_.nombre && r_.sigue !== 'carlos' && r_.sigue !== 'susana' ? ' (' + r_.nombre + ')' : '')); ev.preventDefault(); ev.stopImmediatePropagation(); } else if ((ev.key === 'r' || ev.key === 'R' || ev.key === '+' || ev.key === '-') ) { ev.preventDefault(); ev.stopImmediatePropagation(); } }, true);   /* 10-dic: viendo la carrera: V cambia a quién sigues; sin pedaleo (R, + y − no hacen nada) */
   /* 10-dic (Carlos: «¿los botones de cada acción los llevas a mandos y teclado?»): como el viejo (v183, capa de órdenes): en carrera con tu equipo, A abre el cuadro,
@@ -1320,14 +1325,14 @@ header .sz-logo{white-space:nowrap}.sz-volver{white-space:nowrap}.sz-logo{font:8
   const AYUDA = [['Rodar', [['R', '', '', 'Pedalear sin bici (+ − vatios)'], ['Mayús+1 … 5', '', '', 'Pedalear sin bici al 55 · 70 · 88 · 100 · 120 % del FTP'], ['Espacio  P', '', 'arriba izq.', 'Pausa / seguir'], ['Fin', '', 'arriba izq. mantener', 'Terminar y guardar'], ['Esc', '', '', 'Salir (pregunta si guardar)'], ['` [   + ]', '', '', 'Dificultad del rodillo −10 / +10 %'], ['<', '', 'frenos', 'Frenar mientras se mantiene']]],
     ['Cruces y carretera', [['← →', '', 'internos', 'A menos de 450 m de un cruce: elegir la salida'], ['', '', 'internos', 'Moverte a la izquierda / derecha de la carretera'], ['V', '', 'internos 2 s', 'Dar la vuelta']]],
     ['Cámaras', [['1 … 6', '', '', 'Detrás · de lado · de frente · dron · ojos · cenital'], ['C', '', 'abajo dcha.', 'Cámara siguiente · 2 s: la normal'], [', .  ← →', '← →', '', 'Girar la cámara'], ['↑ ↓  ; :', '↑ ↓', '', 'Inclinar la cámara'], ['I U  rueda', 'frenos izq. / dcho.', '', 'Alejar / acercar'], ['L', '', '', 'Vuelo libre (sin corredores)']]],
-    ['Carrera y grupeta', [['L', 'lateral dcho.', '', 'Clasificación (↑ ↓ la recorren)'], ['Mayús+V', 'lateral izq.', '', 'Seguir a… (Susana, cabeza, grupos, pelotón)'], ['A', 'A', '', 'Cuadro de órdenes al equipo'], ['7 8 9 0 X', '', '', 'Venid · tirad · esperadme · tren · libres'], ['RePág AvPág', '', '', 'Zona de la grupeta'], ['Mayús+J', '', 'abajo izq.', 'Relevos'], ['F2 F3 F4', 'encendido izq. / dcho. / 2 toques', '', 'Beber · barrita · gel']]],
+    ['Carrera y grupeta', [['L', 'lateral dcho.', '', 'Clasificación (↑ ↓ la recorren)'], ['Mayús+V', 'lateral izq.', '', 'Seguir a… (Susana, cabeza, grupos, pelotón)'], ['A', 'A', '', 'Cuadro de órdenes al equipo'], ['7 8 9 0 X', '', '', 'Venid · tirad · esperadme · tren · libres'], ['RePág AvPág', '', '', 'Zona de la grupeta'], ['Mayús+J', '', 'abajo izq. 2 s', 'Relevos sí / no (grupeta, o tu grupo en carrera)'], ['J', '', 'abajo izq.', 'Pasar el relevo cuando te toca'], ['F2 F3 F4', 'encendido izq. / dcho. / 2 toques', '', 'Beber · barrita · gel']]],
     ['Sesión ERG', [['S', '', '', 'Saltar bloque']]],
     ['Pantalla', [['Y  M', 'Y', '', 'Menú: cámara, hora, tiempo, época'], ['K', 'B', '', 'Mapa: 1·3·8 km / entero / oculto'], ['Z', 'Z', '', 'Cerrar lo abierto · pantalla limpia'], ['F', '', '', 'Mi ficha'], ['O', '', '', 'Recolocar las ventanas'], ['H', '', '', 'Esta ayuda'], ['J  Mayús+J', '', '', 'Hora +1 / −1'], ['T', '', '', 'Tiempo siguiente']]],
     ['Grabar y webcam', [['G', '', 'arriba dcha.', 'Grabar / parar (pantalla entera con tu voz; con OBS configurado, graba OBS)'], ['Mayús+G', '', '', 'Grabar solo el 3D'], ['W', '', '', 'Webcam (arriba a la derecha; 🔁 otra cámara)']]],
     ['Más adelante', [['A', 'A', '', 'Ritmo y vatios fijos (sin equipo)']]]];
   function alternarAyuda() { let A = $('ayudaMandos'); if (A) { A.remove(); return; } A = document.createElement('div'); A.id = 'ayudaMandos'; A.className = 'caja'; A.style.cssText = 'left:50%;top:50%;transform:translate(-50%,-50%);max-height:86vh;overflow:auto;font:13px system-ui;color:#e6edf3;z-index:40;min-width:640px';
     A.style.minWidth = 'min(1080px, 94vw)'; A.style.maxWidth = '96vw'; A.style.position = 'fixed'; A.style.background = 'rgba(13,16,20,.97)'; A.style.padding = '16px 18px'; A.style.borderRadius = '14px'; A.style.border = '1px solid #2a323c'; A.style.boxSizing = 'border-box';   /* 12-dic (Carlos: «lanza el controls diagram y a ver si le puedes asignar mando»): arriba el dibujo de los mandos; se abre con H o manteniendo Y del Play 2 s */
-    A.innerHTML = '<div style="font-weight:700;font-size:16px;margin-bottom:6px">Mandos y teclas · H, Z o un toque para cerrar</div><img src="recursos/mandos-kickr-play.svg?v=M4" alt="Los mandos" style="display:block;width:100%;height:auto;border-radius:10px;margin-bottom:10px"><table style="border-collapse:collapse;width:100%"><tr style="color:#9aa6b2"><td>Teclado</td><td>Zwift Play</td><td>Kickr Bike</td><td></td></tr>'
+    A.innerHTML = '<div style="font-weight:700;font-size:16px;margin-bottom:6px">Mandos y teclas · H, Z o un toque para cerrar</div><img src="recursos/mandos-kickr-play.svg?v=M5" alt="Los mandos" style="display:block;width:100%;height:auto;border-radius:10px;margin-bottom:10px"><table style="border-collapse:collapse;width:100%"><tr style="color:#9aa6b2"><td>Teclado</td><td>Zwift Play</td><td>Kickr Bike</td><td></td></tr>'
       + AYUDA.map(([g, L]) => `<tr><td colspan="4" style="padding-top:8px;font-weight:700">${g}</td></tr>` + L.map(r => '<tr>' + r.map((c, i) => `<td style="padding:2px 8px 2px 0;${i < 3 ? 'white-space:nowrap;color:#79c0ff' : ''}">${c}</td>`).join('') + '</tr>').join('')).join('') + '</table>'
       + '<div style="margin-top:8px;color:#9aa6b2">Aparatos: ' + Object.entries(APARATOS.estado).map(([k, v]) => k + ' ' + v).join(' · ') + '</div>'; document.body.appendChild(A); A.onclick = () => A.remove(); }
   addEventListener('keydown', ev => { if ((ev.key === 'h' || ev.key === 'F1' || ev.key === '?') && !ev.shiftKey) { alternarAyuda(); ev.preventDefault(); } else if ((ev.key === 'z' || ev.key === 'Z' || ev.key === 'Escape') && $('ayudaMandos')) { $('ayudaMandos').remove(); ev.stopImmediatePropagation(); } }, true);
@@ -1433,7 +1438,7 @@ header .sz-logo{white-space:nowrap}.sz-volver{white-space:nowrap}.sz-logo{font:8
     /* 10-dic (Carlos: «los botones laterales… no presentan el menú de clasificación… cambian de cámara porque tú quieres»): como el viejo, lateral dcho. del Play = clasificación */
     if (acc === 'latD') { if (pulsado && rodando && window.alternarClasif) { alternarClasif(); aviso('Lateral derecho: clasificación'); } return; }
     if (acc === 'abajoD') return largo(origen + acc, pulsado, () => tecla('c'), () => ponerCamara(0, true));
-    if (acc === 'abajoI') return largo(origen + acc, pulsado, () => { if (window.GRUPO && GRUPO.conBots()) aviso('Relevos: mantén 2 s'); }, () => { if (window.GRUPO && GRUPO.conBots()) GRUPO.relevos(); else aviso('Relevos: solo en grupeta'); });   /* 10-dic: como el viejo (v167): mantener 2 s = relevos sí/no */
+    if (acc === 'abajoI') return largo(origen + acc, pulsado, () => { if (window.GRUPO && GRUPO.turnoMio && GRUPO.turnoMio()) GRUPO.pasar(); else if (window.GRUPO && GRUPO.conBots()) aviso('Relevos: mantén 2 s'); }, () => { if (window.GRUPO && GRUPO.conBots()) GRUPO.relevos(); else aviso('Relevos: solo en grupeta'); });   /* 10-dic: como el viejo (v167): mantener 2 s = relevos sí/no */
     /* 10-dic (Carlos: «¿por qué no sale lo de terminar y grabar al dejar el botón de arriba de la maneta izquierda… una rueda que acaba y graba?»): como el viejo (v167):
        corto = pausa / seguir; mantener = círculo «TERMINANDO…» y a los 2 s se guarda y sale el resumen; si sueltas antes, sigues rodando */
     if (acc === 'pausa' && rodando && !DLG.on) { const T = TERMINAR;
@@ -1851,7 +1856,7 @@ header .sz-logo{white-space:nowrap}.sz-volver{white-space:nowrap}.sz-logo{font:8
 </style>
 <div id="rivales3d"></div>
 <script src="recursos/bots.js"></script>
-<script src="recursos/grupo-motor.js?v=GR42"></script>
+<script src="recursos/grupo-motor.js?v=GR43"></script>
 <script src="recursos/ficha-ajustes-motor.js?v=FA14"></script>
 <script src="recursos/ecg-motor.js?v=EC1"></script>
 <script src="recursos/menus-motor.js?v=ME12"></script>
