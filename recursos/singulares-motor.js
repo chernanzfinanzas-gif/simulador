@@ -1,4 +1,4 @@
-/* singulares-motor.js (9-dic-2026) — Carlos: «los sitios singulares y el árbol centenario».
+/* singulares-motor.js (9-dic-2026; 13-dic: el olmo seco se sustituye por el árbol rojo y el roble otoñal) — Carlos: «los sitios singulares y el árbol centenario».
    Junto a cada sitio de la guía (327 «singular»: ermitas, puentes, castillos, molinos… y 78 «fuente») un árbol centenario de los elegidos el 7-dic en el probador:
    roble singular, encina centenaria, olmo seco y roble grande (arboles-nuevos.js, claves sRoble, sEncina, sOlmo, sRobleG; se cargan sólo cuando hacen falta).
    El árbol va a 10-16 m del punto, en una dirección fija por sitio, fuera de la calzada y en suelo cargado. Se ponen a menos de 600 m de la bici y se quitan a más de 900 m.
@@ -8,7 +8,10 @@ window.SINGULARES = (function () {
   let G = null, ultimo = null;
   const hsh = (a, b) => { const s = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453; return s - Math.floor(s); };
   const est = () => { try { const e = window.C5 && C5.estacion ? C5.estacion() : 1; return ['primavera', 'verano', 'otono', 'invierno'][e] || 'verano'; } catch (e) { return 'verano'; } };
-  function modelo(o) { const n = (o.n || '').toLowerCase(), r = hsh(o.xy[0], o.xy[1]);
+  /* 13-dic (Carlos: «¿no hay ninguno de hojas rojas?… deja la encina con ese modelo de tinte y añade este como otro modelo de árbol que siempre aparezca rojo y sustituya al olmo»):
+     el olmo seco (árbol muerto, 137 sitios) pasa a ser sRojo: el mismo modelo que la encina centenaria (Low poly big old tree, iGauravRajput, CC-BY) con sus hojas rojas originales, sin tinte */
+  function modelo(o) { const m = modelo0(o); return m === 'sOlmo' ? (hsh(o.xy[1] * 1.7, o.xy[0] * 0.3) < 0.5 ? 'sRojo' : 'sRobleO') : m; }   /* 13-dic: la mitad, el roble otoñal (Oak tree 3d model free, iGauravRajput, CC-BY) */
+  function modelo0(o) { const n = (o.n || '').toLowerCase(), r = hsh(o.xy[0], o.xy[1]);
     if (o.t === 'fuente') return r < 0.6 ? 'sOlmo' : 'sEncina';
     if (/ermita|iglesia|santuario|convento|monasterio/.test(n)) return r < 0.45 ? 'sRoble' : r < 0.8 ? 'sEncina' : 'sOlmo';
     if (/puente|molino|bat[aá]n|presa|aceña/.test(n)) return r < 0.5 ? 'sOlmo' : 'sRobleG';
