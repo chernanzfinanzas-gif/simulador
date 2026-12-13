@@ -91,7 +91,7 @@ input[type=text],select{width:100%;padding:7px 8px;border:1px solid var(--linea)
   <p class="sub">El parche se descarga en tu carpeta Descargas. Las alturas sin saltos se calculan al aplicarlo al simulador, con su propio terreno.</p>
 
   <h2>Mapa</h2>
-  <div class="leyenda"><span><i style="background:#2a5d8f"></i>Red actual</span><span><i style="background:#9e3b32"></i>Se quita</span><span><i style="background:#e0741c"></i>Calle nueva</span></div>
+  <div class="leyenda"><span><i style="background:#2a5d8f"></i>Red actual</span><span><i style="background:#9e3b32"></i>Se quita</span><span><i style="background:#e0741c"></i>Calle nueva</span><span><i style="background:#8e44ad"></i>Circuitos CX</span></div>
   <p class="sub">Teclas: <b>N</b> calle nueva · <b>Intro</b> o doble clic terminar · <b>Esc</b> cancelar · <b>Supr</b> borrar · <b>Ctrl+Z</b> deshacer.</p>
 </div>
 <div id="mapa"></div>
@@ -119,7 +119,7 @@ const fondos = {
 const map = L.map('mapa', { doubleClickZoom: false, preferCanvas: true, zoomSnap: 0.5 }).setView([40.4045, -3.6045], 16);
 fondos['Ortofoto PNOA'].addTo(map); L.control.layers(fondos, null, { position: 'topright' }).addTo(map); L.control.scale({ imperial: false }).addTo(map);
 const lienzo = L.canvas({ padding: 0.3, tolerance: 6 });
-const capaRed = L.layerGroup().addTo(map), capaZona = L.layerGroup().addTo(map), capaNueva = L.layerGroup().addTo(map), capaPuntos = L.layerGroup().addTo(map), capaTemp = L.layerGroup().addTo(map);
+const capaRed = L.layerGroup().addTo(map), capaZona = L.layerGroup().addTo(map), capaNueva = L.layerGroup().addTo(map), capaPuntos = L.layerGroup().addTo(map), capaTemp = L.layerGroup().addTo(map); const capaCircuitos = L.layerGroup().addTo(map);
 
 /* ===== Estado del editor ===== */
 let RED = null;            // red del simulador {aristas:[{a,b,n,p}]}
@@ -334,6 +334,11 @@ function todo() { pintarRed(); pintarZona(); pintarNuevas(); pintarSel(); revisa
     const r = await fetch('terreno/red-definitiva.json'); if (!r.ok) throw new Error('HTTP ' + r.status); RED = await r.json();
     $('carga').textContent = `Red del simulador cargada: ${RED.aristas.length} tramos.`; }
   catch (e) { $('carga').textContent = 'No se ha podido cargar la red del simulador (' + e.message + '). Abre el editor desde la web del simulador.'; $('carga').style.background = '#fbe9e7'; }
+  /* 13-dic (Carlos: «no veo los circuitos de ciclocross»): los circuitos del simulador (terreno/circuitos-motor.json) en morado, solo para ver; no se tocan ni se guardan en el parche */
+  try { const C = await (await fetch('terreno/circuitos-motor.json')).json(); let n = 0;
+    for (const c of C) { if (!c.p || c.p.length < 2 || c.acceso) continue; const ll = []; for (let k = 0; k < c.p.length; k += 3) ll.push(aLL(c.p[k][0], c.p[k][1])); ll.push(aLL(c.p[c.p.length - 1][0], c.p[c.p.length - 1][1]));
+      L.polyline(ll, { color: '#8e44ad', weight: 4, opacity: .75, dashArray: '2 6', interactive: true }).bindTooltip(c.nombre || c.id, { sticky: true }).on('click', ev => { L.DomEvent.stop(ev); clicMapa(ev); }).on('dblclick', ev => { L.DomEvent.stop(ev); if (herramienta === 'dibujar') terminarTrazo(); }).addTo(capaCircuitos); n++; }   /* un clic encima de un circuito sigue dibujando */
+    $('carga').textContent += ` · ${n} circuitos en morado.`; } catch (e) {}
   analizarZona(); todo(); if (S.zona) $('bIr').click(); })();
 }
 </script>
