@@ -60,6 +60,20 @@ window.C5 = (function () {
       st.peorDespues = Math.max(st.peorDespues, peor(zr)[0]);
       if (aplicar) for (let k = 0; k < n; k++) P[k][2] = zr[k]; }
     st.km = +(st.m / 1000).toFixed(1); st.peorAntes = +(st.peorAntes * 100).toFixed(1); st.peorDespues = +(st.peorDespues * 100).toFixed(1); st.dzMax = +st.dzMax.toFixed(1); delete st.m; return st; };
+  /* 13-dic (Carlos en Vicálvaro: «mira el perfil de los próximos 3 km, lo mal que queda, los saltos… hay que optimizar toda la zona»): su GPX del enlace trae la altura en metros
+     enteros y con puntos repetidos: cada metro era un escalón (25 % en el perfil, 50 % en 2 m bajo la rueda), y las pistas del Cerro Almodóvar tenían picos (45 % en 20 m).
+     En las zonas de la lista, la altura de cada tramo se alisa con una media móvil por distancia (±40 m; ±90 m en los GPX) que se estrecha al llegar a los extremos:
+     los cruces no se mueven y nada cambia de sitio en planta */
+  const ZONAS_ALISAR = [{ n: 'Vicálvaro y Cerro Almodóvar', x0: 49500, x1: 57500, y0: 38000, y1: 46500 }];
+  function alisarAlturasZonas(A) { const st = { tramos: 0, antes: 0, despues: 0 };
+    const peor20 = (P, c) => { let mx = 0, j = 0; for (let k = 0; k < P.length; k++) { while (j < P.length - 1 && c[j] - c[k] < 20) j++; if (c[j] - c[k] >= 15) mx = Math.max(mx, Math.abs(P[j][2] - P[k][2]) / (c[j] - c[k])); } return mx; };
+    for (const e of A) { const P = e.p, n = P.length; if (n < 3 || !ZONAS_ALISAR.some(z => P.some((q, k) => k % 4 === 0 && q[0] > z.x0 && q[0] < z.x1 && q[1] > z.y0 && q[1] < z.y1))) continue;
+      const c = [0]; for (let k = 1; k < n; k++) c.push(c[k - 1] + Math.hypot(P[k][0] - P[k - 1][0], P[k][1] - P[k - 1][1])); const L = c[n - 1]; if (L < 30) continue;
+      const W = /GPX/i.test(e.n || '') ? 90 : 40, z0 = P.map(q => q[2]), zr = new Array(n); let lo = 0, hi = 0;
+      for (let k = 0; k < n; k++) { const h = Math.min(W, c[k], L - c[k]); if (h < 1) { zr[k] = z0[k]; continue; } let s = 0, w = 0;
+        while (lo < n - 1 && c[lo] < c[k] - h) lo++; while (hi < n - 1 && c[hi + 1] <= c[k] + h) hi++; for (let q = lo; q <= hi; q++) { const d = Math.abs(c[q] - c[k]), wq = 1 - d / (h + 1e-6) * 0.5; s += z0[q] * wq; w += wq; } zr[k] = s / w; }
+      st.tramos++; st.antes = Math.max(st.antes, peor20(P, c)); for (let k = 0; k < n; k++) P[k][2] = zr[k]; st.despues = Math.max(st.despues, peor20(P, c)); }
+    st.antes = +(st.antes * 100).toFixed(1); st.despues = +(st.despues * 100).toFixed(1); return st; }
   function suavizarRed(R) { let antes = 0, despues = 0; for (const e of R.aristas) { antes += e.p.length; e.p = suavizarPuntos(e.p, false); despues += e.p.length; } C.suavizado = [antes, despues]; }
   /* R47 · arreglos a mano de la red (Carlos, 3-dic: «dejar ese tramo en una simple rotonda de tierra»). Se aplican igual a esta red (dibujo) y a la del recorrido libre (mundo-red.js).
      Cada arreglo: nombre del tramo, punto cercano [lat, lon] y radio en m; «quitar» lo borra, «firme» le pone ese firme (4 = tierra) */
@@ -101,7 +115,7 @@ window.C5 = (function () {
     for (let i = lista.length - 1; i >= 0; i--) if (fuera.has(lista[i])) lista.splice(i, 1);
     C.simplificado = (C.simplificado || '') + ' · ' + (fuera.size - tri) + ' duplicados quitados, ' + tri + ' triángulos simplificados, ' + uni + ' firmes unificados'; return [fuera.size, uni]; };
   C.cargar = async function () { if (C.prom) return C.prom; C.prom = (async () => {
-    M = await (await fetch(RAIZ + 'meta.json')).json(); RED = await (await fetch(RAIZ + 'red-definitiva.json?v=' + VERP)).json(); try { C.rodeos = rodearMonumentos(RED.aristas, [[40.4110484, -3.6825463, 14, 'Fuente del Ángel Caído']]); } catch (e) { C.errorRodeos = String(e).slice(0, 200); } if (!C.RED_TAL_CUAL) { C.arreglar(RED.aristas, a => a.p.map(p => C.ll(p[0], p[1])), (a, f) => a.p.forEach(p => { p[3] = f; })); C.simplificar(RED.aristas, a => a.p.map(p => C.ll(p[0], p[1])), a => { const o = []; for (let k = 1; k < a.p.length; k++) o.push([Math.hypot(a.p[k][0] - a.p[k - 1][0], a.p[k][1] - a.p[k - 1][1]), a.p[k - 1][3]]); return o; }, (a, f) => a.p.forEach(p => { p[3] = f; })); } suavizarRed(RED);
+    M = await (await fetch(RAIZ + 'meta.json')).json(); RED = await (await fetch(RAIZ + 'red-definitiva.json?v=' + VERP)).json(); try { C.rodeos = rodearMonumentos(RED.aristas, [[40.4110484, -3.6825463, 14, 'Fuente del Ángel Caído']]); } catch (e) { C.errorRodeos = String(e).slice(0, 200); } if (!C.RED_TAL_CUAL) { C.arreglar(RED.aristas, a => a.p.map(p => C.ll(p[0], p[1])), (a, f) => a.p.forEach(p => { p[3] = f; })); C.simplificar(RED.aristas, a => a.p.map(p => C.ll(p[0], p[1])), a => { const o = []; for (let k = 1; k < a.p.length; k++) o.push([Math.hypot(a.p[k][0] - a.p[k - 1][0], a.p[k][1] - a.p[k - 1][1]), a.p[k - 1][3]]); return o; }, (a, f) => a.p.forEach(p => { p[3] = f; })); } suavizarRed(RED); try { C.alisadoZonas = alisarAlturasZonas(RED.aristas); } catch (e) { C.errorAlisado = String(e).slice(0, 200); }
     /* 10-dic (Carlos: «es un simulador, no una réplica real; quiero que sea ciclable y replicable… suaviza todo lo que sea excesivo»): en ningún tramo de 50 m, asfalto o tierra,
        más del 15 %. Donde se pasa (la N-VI del Alto del León tenía una bajada al −24 % en mitad del puerto), la altura se rehace en línea entre los puntos buenos y se redondean las esquinas.
        Medido en toda la red: 52 de 545 tramos, 19,6 de 2.072 km; peor pendiente en 50 m de 47,2 % a 15,9 %. Los extremos de cada tramo no se mueven (los cruces siguen encajando) */

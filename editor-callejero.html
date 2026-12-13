@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Editor de callejero · Simulador · KHB En Forma</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+:root{--tinta:#16211c;--papel:#fbfaf7;--linea:#d8d3c8;--verde:#2f6b4f;--verde-claro:#e6efe9;--ambar:#a8681c;--rojo:#9e3b32;--azul:#2a5d8f}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;font:15px/1.45 "Helvetica Neue",Arial,Helvetica,sans-serif;color:var(--tinta);background:var(--papel)}
+#app{display:grid;grid-template-columns:330px 1fr;height:100%}
+#panel{overflow:auto;border-right:1px solid var(--linea);padding:14px 14px 30px}
+#mapa{height:100%}
+h1{font-size:19px;margin:0 0 2px}
+.sub{color:#5b625e;font-size:13px;margin:0 0 12px}
+h2{font-size:14px;margin:18px 0 6px;color:var(--verde)}
+button,select,input{font:inherit;font-size:15px}
+button{background:#fff;border:1px solid var(--linea);border-radius:8px;padding:8px 10px;cursor:pointer;min-height:40px}
+button:hover{border-color:var(--verde)}
+button.on{background:var(--verde);color:#fff;border-color:var(--verde)}
+button.peligro{color:var(--rojo)}
+button:disabled{opacity:.45;cursor:default}
+.fila{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.fila>*{flex:1 1 auto}
+label{display:block;font-size:13px;color:#5b625e;margin-top:6px}
+input[type=text],select{width:100%;padding:7px 8px;border:1px solid var(--linea);border-radius:8px;background:#fff}
+.caja{background:#fff;border:1px solid var(--linea);border-radius:10px;padding:10px;margin:8px 0}
+.ayuda{font-size:13px;color:#4a514d;background:var(--verde-claro);border-radius:8px;padding:8px 10px;margin:8px 0}
+.aviso{font-size:13px;padding:6px 8px;border-left:3px solid var(--ambar);background:#fff7ea;margin:4px 0;cursor:pointer}
+.aviso.ok{border-color:var(--verde);background:var(--verde-claro);cursor:default}
+.cifras{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.cifras div{background:#fff;border:1px solid var(--linea);border-radius:8px;padding:6px 8px}
+.cifras b{display:block;font-size:18px}
+.leyenda span{display:inline-flex;align-items:center;gap:5px;margin-right:10px;font-size:13px}
+.leyenda i{display:inline-block;width:18px;height:4px;border-radius:2px}
+#estado{position:absolute;z-index:1000;left:50%;transform:translateX(-50%);top:10px;background:var(--tinta);color:#fff;padding:7px 14px;border-radius:20px;font-size:14px;display:none;pointer-events:none}
+.leaflet-container{cursor:default}
+.dibujando .leaflet-container{cursor:crosshair}
+@media(max-width:800px){#app{grid-template-columns:1fr;grid-template-rows:55% 45%}#panel{order:2;border-right:0;border-top:1px solid var(--linea)}}
+</style>
+</head>
+<body>
+<div id="app">
+<div id="panel">
+  <h1>Editor de callejero</h1>
+  <p class="sub">Rehaz por zonas la red del simulador: calles limpias, sin saltos y con sus cruces.</p>
+  <div id="carga" class="ayuda">Cargando la red del simulador…</div>
+
+  <h2>1 · Zona</h2>
+  <div class="fila"><input type="text" id="zNombre" placeholder="Nombre de la zona (p. ej. Vicálvaro)"></div>
+  <div class="fila"><button id="bZona">Marcar zona en el mapa</button><button id="bIr">Ir a…</button></div>
+  <div id="zInfo" class="sub"></div>
+
+  <h2>2 · Calles</h2>
+  <div class="fila">
+    <button id="bDibujar">Calle nueva</button>
+    <button id="bMover">Mover puntos</button>
+  </div>
+  <label for="selFirme">Firme de las calles nuevas</label>
+  <select id="selFirme">
+    <option value="1">Asfalto (calle o carretera)</option>
+    <option value="4">Pista de tierra</option>
+    <option value="2">Camino</option>
+    <option value="0">Paseo o carril bici</option>
+  </select>
+  <div class="ayuda" id="ayudaHerr">Marca primero la zona. Dentro, la red actual sale en rojo discontinuo: es lo que se quitará. Pulsa un tramo rojo para conservarlo (pasa a editable).</div>
+
+  <div class="caja" id="selCaja" style="display:none">
+    <b>Calle seleccionada</b>
+    <label for="sNombre">Nombre</label><input type="text" id="sNombre">
+    <label for="sFirme">Firme</label>
+    <select id="sFirme"><option value="1">Asfalto</option><option value="4">Pista de tierra</option><option value="2">Camino</option><option value="0">Paseo o carril bici</option></select>
+    <div class="fila"><button id="bSuavizar">Suavizar trazado</button><button id="bBorrar" class="peligro">Borrar</button></div>
+    <div id="sInfo" class="sub"></div>
+  </div>
+
+  <h2>3 · Revisión</h2>
+  <div class="cifras">
+    <div><b id="nCalles">0</b>calles nuevas</div>
+    <div><b id="nKm">0</b>km nuevos</div>
+    <div><b id="nCruces">0</b>cruces</div>
+    <div><b id="nAnclas">0</b>uniones al borde</div>
+  </div>
+  <div id="avisos"></div>
+
+  <h2>4 · Guardar</h2>
+  <div class="fila"><button id="bDeshacer" title="Ctrl+Z">Deshacer</button><button id="bRehacer" title="Ctrl+Y">Rehacer</button></div>
+  <div class="fila"><button id="bExportar" class="on">Guardar parche</button><button id="bImportar">Abrir parche</button></div>
+  <input type="file" id="fImp" accept=".json,application/json" hidden>
+  <p class="sub">El parche se descarga en tu carpeta Descargas. Las alturas sin saltos se calculan al aplicarlo al simulador, con su propio terreno.</p>
+
+  <h2>Mapa</h2>
+  <div class="leyenda"><span><i style="background:#2a5d8f"></i>Red actual</span><span><i style="background:#9e3b32"></i>Se quita</span><span><i style="background:#e0741c"></i>Calle nueva</span></div>
+  <p class="sub">Teclas: <b>N</b> calle nueva · <b>Intro</b> o doble clic terminar · <b>Esc</b> cancelar · <b>Supr</b> borrar · <b>Ctrl+Z</b> deshacer.</p>
+</div>
+<div id="mapa"></div>
+</div>
+<div id="estado"></div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+{
+/* ===== Coordenadas del simulador (las mismas de terreno/meta.json) ===== */
+let O = [40.016034, -4.236414], KX = 84437.60506571448, KY = 110574;
+const aXY = ll => [(ll.lng - O[1]) * KX, (ll.lat - O[0]) * KY];
+const aLL = (x, y) => L.latLng(y / KY + O[0], x / KX + O[1]);
+const FIRME = { 1: { t: 'Asfalto', c: '#e0741c', w: 5 }, 4: { t: 'Pista de tierra', c: '#b8761e', w: 4 }, 2: { t: 'Camino', c: '#c7932f', w: 3 }, 0: { t: 'Paseo', c: '#d79b5a', w: 3 } };
+const $ = id => document.getElementById(id);
+const estado = (t, ms) => { const e = $('estado'); e.textContent = t; e.style.display = t ? 'block' : 'none'; clearTimeout(estado.t); if (ms) estado.t = setTimeout(() => e.style.display = 'none', ms); };
+
+/* ===== Mapa: fondos del IGN, como Mapas IGN ===== */
+const IGN = (url, fmt) => L.TileLayer.extend({ getTileUrl(c) { return url + '&Service=WMTS&Request=GetTile&Version=1.0.0&Format=' + fmt + '&TileMatrix=' + c.z + '&TileCol=' + c.x + '&TileRow=' + c.y; } });
+const fondos = {
+  'Mapa IGN': new (IGN('https://www.ign.es/wmts/mapa-raster?layer=MTN&style=default&tilematrixset=GoogleMapsCompatible', 'image/jpeg'))('', { maxZoom: 20, maxNativeZoom: 17, attribution: '© IGN' }),
+  'Ortofoto PNOA': new (IGN('https://www.ign.es/wmts/pnoa-ma?layer=OI.OrthoimageCoverage&style=default&tilematrixset=GoogleMapsCompatible', 'image/jpeg'))('', { maxZoom: 20, maxNativeZoom: 19, attribution: '© IGN PNOA' }),
+  'IGN Base': new (IGN('https://www.ign.es/wmts/ign-base?layer=IGNBaseTodo&style=default&tilematrixset=GoogleMapsCompatible', 'image/png'))('', { maxZoom: 20, maxNativeZoom: 17, attribution: '© IGN' })
+};
+const map = L.map('mapa', { doubleClickZoom: false, preferCanvas: true, zoomSnap: 0.5 }).setView([40.4045, -3.6045], 16);
+fondos['Ortofoto PNOA'].addTo(map); L.control.layers(fondos, null, { position: 'topright' }).addTo(map); L.control.scale({ imperial: false }).addTo(map);
+const lienzo = L.canvas({ padding: 0.3, tolerance: 6 });
+const capaRed = L.layerGroup().addTo(map), capaZona = L.layerGroup().addTo(map), capaNueva = L.layerGroup().addTo(map), capaPuntos = L.layerGroup().addTo(map), capaTemp = L.layerGroup().addTo(map);
+
+/* ===== Estado del editor ===== */
+let RED = null;            // red del simulador {aristas:[{a,b,n,p}]}
+let S = nuevoEstado();     // lo que se guarda en el parche
+let herramienta = null;    // 'zona' | 'dibujar' | 'mover' | null
+let sel = null;            // id de la calle seleccionada
+let trazo = [];            // puntos de la calle en curso [{x,y,nodo?,cola?}]
+const pasado = [], futuro = [];
+function nuevoEstado() { return { v: 1, zona: null, nombre: '', nodos: {}, calles: {}, sigN: 1, sigC: 1, conservadas: [] }; }
+const copia = o => JSON.parse(JSON.stringify(o));
+function cambio() { pasado.push(copia(S)); if (pasado.length > 80) pasado.shift(); futuro.length = 0; }
+function deshacer() { if (!pasado.length) return; futuro.push(copia(S)); S = pasado.pop(); sel = null; todo(); }
+function rehacer() { if (!futuro.length) return; pasado.push(copia(S)); S = futuro.pop(); sel = null; todo(); }
+const guardarLocal = () => { try { localStorage.setItem('editorCallejero.v1', JSON.stringify(S)); } catch (e) {} };
+
+/* ===== Geometría en metros ===== */
+const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+const largo = P => { let s = 0; for (let i = 1; i < P.length; i++) s += dist(P[i - 1], P[i]); return s; };
+function proyectar(p, a, b) { const dx = b[0] - a[0], dy = b[1] - a[1], l2 = dx * dx + dy * dy; let t = l2 ? ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / l2 : 0; t = Math.max(0, Math.min(1, t)); return { t, q: [a[0] + t * dx, a[1] + t * dy] }; }
+function cruce(a, b, c, d) { const r = [b[0] - a[0], b[1] - a[1]], s = [d[0] - c[0], d[1] - c[1]], den = r[0] * s[1] - r[1] * s[0]; if (Math.abs(den) < 1e-9) return null;
+  const t = ((c[0] - a[0]) * s[1] - (c[1] - a[1]) * s[0]) / den, u = ((c[0] - a[0]) * r[1] - (c[1] - a[1]) * r[0]) / den; if (t <= 1e-6 || t >= 1 - 1e-6 || u <= 1e-6 || u >= 1 - 1e-6) return null; return { t, u, p: [a[0] + t * r[0], a[1] + t * r[1]] }; }
+const dentro = (p, z) => z && p[0] >= z[0] && p[0] <= z[2] && p[1] >= z[1] && p[1] <= z[3];
+function corteRect(a, b, z) { /* Liang-Barsky: tramo de a-b dentro del rectángulo */ let t0 = 0, t1 = 1; const dx = b[0] - a[0], dy = b[1] - a[1];
+  for (const [p, q] of [[-dx, a[0] - z[0]], [dx, z[2] - a[0]], [-dy, a[1] - z[1]], [dy, z[3] - a[1]]]) { if (p === 0) { if (q < 0) return null; } else { const r = q / p; if (p < 0) { if (r > t1) return null; if (r > t0) t0 = r; } else { if (r < t0) return null; if (r < t1) t1 = r; } } }
+  return [t0, t1]; }
+const pxDist = (p, q) => map.latLngToContainerPoint(aLL(p[0], p[1])).distanceTo(map.latLngToContainerPoint(aLL(q[0], q[1])));
+const mPorPx = () => { const c = map.getCenter(), p = map.latLngToContainerPoint(c); return c.distanceTo(map.containerPointToLatLng(p.add([10, 0]))) / 10; };
+
+/* ===== Red actual y zona ===== */
+let piezasDentro = [], anclas = [];
+function analizarZona() { piezasDentro = []; anclas = []; const z = S.zona; if (!RED || !z) return;
+  RED.aristas.forEach((e, ei) => { const P = e.p; let cur = null;
+    for (let k = 1; k < P.length; k++) { const a = P[k - 1], b = P[k], c = corteRect(a, b, z); if (!c) { if (cur) { piezasDentro.push(cur); cur = null; } continue; }
+      const pa = [a[0] + (b[0] - a[0]) * c[0], a[1] + (b[1] - a[1]) * c[0]], pb = [a[0] + (b[0] - a[0]) * c[1], a[1] + (b[1] - a[1]) * c[1]];
+      if (c[0] > 1e-9) anclas.push({ ei, k, x: pa[0], y: pa[1], f: a[3], n: e.n || '' });
+      if (!cur) cur = { ei, n: e.n || '', f: P[k][3], p: [pa] }; cur.p.push(pb);
+      if (c[1] < 1 - 1e-9) { anclas.push({ ei, k, x: pb[0], y: pb[1], f: a[3], n: e.n || '' }); piezasDentro.push(cur); cur = null; } }
+    if (cur) piezasDentro.push(cur); });
+  piezasDentro = piezasDentro.filter(p => largo(p.p) > 0.5); }
+function pintarRed() { capaRed.clearLayers(); if (!RED) return; const z = S.zona;
+  for (const e of RED.aristas) capaRed.addLayer(L.polyline(e.p.map(p => aLL(p[0], p[1])), { renderer: lienzo, color: '#2a5d8f', weight: e.p[0][3] === 1 ? 3 : 2, opacity: z ? 0.35 : 0.75, interactive: false }));
+  piezasDentro.forEach((pz, i) => { const cons = S.conservadas.includes(clavePieza(pz));
+    const l = L.polyline(pz.p.map(p => aLL(p[0], p[1])), { renderer: lienzo, color: '#9e3b32', weight: 4, dashArray: '6 6', opacity: cons ? 0.15 : 0.95 }).addTo(capaRed);
+    l.bindTooltip((pz.n || 'Sin nombre') + ' · pulsa para conservarlo', { sticky: true }); l.on('click', ev => { L.DomEvent.stop(ev); if (herramienta === 'dibujar') return clicMapa(ev); conservar(pz); }); }); }
+const clavePieza = pz => pz.ei + ':' + Math.round(pz.p[0][0]) + ',' + Math.round(pz.p[0][1]);
+function pintarZona() { capaZona.clearLayers(); const z = S.zona; if (!z) { $('zInfo').textContent = 'Sin zona marcada.'; return; }
+  L.rectangle([aLL(z[0], z[1]), aLL(z[2], z[3])], { color: '#16211c', weight: 2, dashArray: '4 4', fill: false, interactive: false }).addTo(capaZona);
+  for (const a of anclas) L.circleMarker(aLL(a.x, a.y), { radius: 6, color: '#fff', weight: 2, fillColor: '#a8681c', fillOpacity: 1, renderer: lienzo, interactive: false }).addTo(capaZona);
+  $('zInfo').textContent = `${Math.round(z[2] - z[0])} × ${Math.round(z[3] - z[1])} m · ${piezasDentro.length} tramos actuales dentro · ${anclas.length} puntos del borde para unir`; }
+
+/* Conservar un tramo actual: pasa a calle nueva editable, con sus extremos en el borde */
+function conservar(pz) { cambio(); S.conservadas.push(clavePieza(pz));
+  const pts = pz.p.map(p => [p[0], p[1]]), a = nodoEn(pts[0]), b = nodoEn(pts[pts.length - 1]);
+  const id = 'c' + S.sigC++; S.calles[id] = { id, a, b, n: pz.n, f: pz.f, p: pts }; partirConCruces(id); sel = id; todo(); estado('Tramo conservado: ahora es editable', 1800); }
+
+/* ===== Nodos y calles nuevas ===== */
+function nodoEn(p, ancla) { for (const id in S.nodos) { const n = S.nodos[id]; if (dist([n.x, n.y], p) < 0.3) return id; }
+  const id = 'n' + S.sigN++; S.nodos[id] = { id, x: p[0], y: p[1] }; if (ancla) S.nodos[id].ancla = ancla; return id; }
+const gradoDe = () => { const g = {}; for (const c of Object.values(S.calles)) { g[c.a] = (g[c.a] || 0) + 1; g[c.b] = (g[c.b] || 0) + 1; } return g; };
+function partirCalle(cid, seg, p) { /* parte la calle cid en el punto p del segmento seg; devuelve el nodo */ const c = S.calles[cid], nid = nodoEn(p);
+  const limpio = Q => Q.filter((q, i) => !i || dist(q, Q[i - 1]) > 0.05);
+  const p1 = limpio(c.p.slice(0, seg + 1).concat([p])), p2 = limpio([p].concat(c.p.slice(seg + 1))); if (largo(p1) < 0.3) return c.a; if (largo(p2) < 0.3) return c.b;
+  const id2 = 'c' + S.sigC++; S.calles[id2] = { id: id2, a: nid, b: c.b, n: c.n, f: c.f, p: p2 }; c.b = nid; c.p = p1; return nid; }
+function partirConCruces(cid) { /* donde la calle cid corta a otra, cruce en las dos */ let hubo = true, vueltas = 0;
+  while (hubo && vueltas++ < 50) { hubo = false; const c = S.calles[cid]; if (!c) return;
+    fuera: for (let i = 1; i < c.p.length; i++) for (const o of Object.values(S.calles)) { if (o.id === cid) continue;
+      for (let j = 1; j < o.p.length; j++) { const x = cruce(c.p[i - 1], c.p[i], o.p[j - 1], o.p[j]); if (!x) continue;
+        const n1 = partirCalle(o.id, j - 1, x.p); const nuevo = partirCalle(cid, i - 1, x.p);
+        if (n1 !== nuevo) unirNodos(nuevo, n1); hubo = true; break fuera; } } } }
+function unirNodos(quedar, quitar) { for (const c of Object.values(S.calles)) { if (c.a === quitar) c.a = quedar; if (c.b === quitar) c.b = quedar; } delete S.nodos[quitar]; }
+
+/* Imán: nodo, punto del borde, o una calle (la parte) */
+function iman(p) { const tolM = 14 * mPorPx();
+  let mejor = null, md = tolM;
+  for (const n of Object.values(S.nodos)) { const d = dist([n.x, n.y], p); if (d < md) { md = d; mejor = { tipo: 'nodo', id: n.id, p: [n.x, n.y] }; } }
+  if (mejor) return mejor;
+  for (const a of anclas) { const d = dist([a.x, a.y], p); if (d < md) { md = d; mejor = { tipo: 'ancla', a, p: [a.x, a.y] }; } }
+  if (mejor) return mejor; md = tolM * 0.8;
+  for (const c of Object.values(S.calles)) for (let i = 1; i < c.p.length; i++) { const r = proyectar(p, c.p[i - 1], c.p[i]), d = dist(r.q, p); if (d < md) { md = d; mejor = { tipo: 'calle', id: c.id, seg: i - 1, p: r.q }; } }
+  return mejor; }
+
+/* ===== Dibujar ===== */
+function clicMapa(ev) { const p = aXY(ev.latlng);
+  if (herramienta === 'zona') return clicZona(p);
+  if (herramienta !== 'dibujar') { sel = null; todo(); return; }
+  if (!S.zona) { estado('Marca primero la zona', 1800); return; }
+  const m = iman(p); const q = m ? m.p : p;
+  if (!dentro(q, ampliar(S.zona, 1))) { estado('Dibuja dentro de la zona', 1500); return; }
+  if (trazo.length && dist(trazo[trazo.length - 1].p, q) < 0.5) return;
+  trazo.push({ p: q, m }); pintarTrazo(); if (trazo.length > 1 && m) { /* tocar una calle, nodo o borde termina el tramo si no es el primero */ }
+}
+const ampliar = (z, d) => [z[0] - d, z[1] - d, z[2] + d, z[3] + d];
+function pintarTrazo(hover) { capaTemp.clearLayers(); if (!trazo.length) return; const pts = trazo.map(t => aLL(t.p[0], t.p[1])); if (hover) pts.push(hover);
+  L.polyline(pts, { color: FIRME[+$('selFirme').value].c, weight: 5, dashArray: '8 6', interactive: false }).addTo(capaTemp);
+  trazo.forEach(t => L.circleMarker(aLL(t.p[0], t.p[1]), { radius: t.m ? 6 : 4, color: '#fff', weight: 2, fillColor: t.m ? '#2f6b4f' : '#e0741c', fillOpacity: 1, interactive: false }).addTo(capaTemp)); }
+function terminarTrazo() { if (trazo.length < 2) { trazo = []; pintarTrazo(); return; } cambio();
+  const ext = t => { if (!t.m) return nodoEn(t.p); if (t.m.tipo === 'nodo') return t.m.id; if (t.m.tipo === 'ancla') return nodoEn(t.p, { ei: t.m.a.ei, k: t.m.a.k }); if (t.m.tipo === 'calle' && S.calles[t.m.id]) return partirCalle(t.m.id, t.m.seg, t.p); return nodoEn(t.p); };
+  const a = ext(trazo[0]), b = ext(trazo[trazo.length - 1]);
+  const pts = trazo.map(t => t.p.slice()); const id = 'c' + S.sigC++;
+  S.calles[id] = { id, a, b, n: '', f: +$('selFirme').value, p: pts };
+  /* puntos intermedios pegados a un cruce o a otra calle: también cruce (de atrás adelante, para no mover los índices) */
+  for (let i = trazo.length - 2; i >= 1; i--) { const t = trazo[i]; if (!t.m) continue; let otro = null;
+    if (t.m.tipo === 'calle' && S.calles[t.m.id] && t.m.id !== id) otro = partirCalle(t.m.id, t.m.seg, t.p); else if (t.m.tipo === 'nodo') otro = t.m.id; else if (t.m.tipo === 'ancla') otro = nodoEn(t.p, { ei: t.m.a.ei, k: t.m.a.k });
+    if (!otro) continue; const nNueva = partirCalle(id, i - 1, t.p); if (nNueva !== otro) unirNodos(otro, nNueva); }
+  partirConCruces(id); trazo = []; capaTemp.clearLayers(); sel = id; todo(); }
+
+/* ===== Zona ===== */
+let zonaA = null;
+function clicZona(p) { if (!zonaA) { zonaA = p; estado('Ahora pulsa la esquina contraria'); return; }
+  cambio(); S.zona = [Math.min(zonaA[0], p[0]), Math.min(zonaA[1], p[1]), Math.max(zonaA[0], p[0]), Math.max(zonaA[1], p[1])]; zonaA = null; S.nombre = $('zNombre').value.trim() || S.nombre;
+  usar(null); analizarZona(); todo(); estado('Zona marcada', 1500); }
+
+/* ===== Pintar calles nuevas y nodos ===== */
+let marcas = [];
+function pintarNuevas() { capaNueva.clearLayers(); capaPuntos.clearLayers(); marcas = []; const g = gradoDe();
+  for (const c of Object.values(S.calles)) { const F = FIRME[c.f] || FIRME[1];
+    if (c.id === sel) L.polyline(c.p.map(p => aLL(p[0], p[1])), { color: '#16211c', weight: F.w + 6, opacity: 0.55, interactive: false }).addTo(capaNueva);
+    const l = L.polyline(c.p.map(p => aLL(p[0], p[1])), { color: F.c, weight: F.w + 1, opacity: 1 }).addTo(capaNueva);
+    l.on('click', ev => { L.DomEvent.stop(ev); if (herramienta === 'dibujar') return clicMapa(ev); sel = c.id; todo(); }); }
+  for (const n of Object.values(S.nodos)) { const k = g[n.id] || 0; if (!k) continue;
+    const color = n.ancla ? '#a8681c' : k >= 3 ? '#2f6b4f' : k === 1 ? '#9e3b32' : '#ffffff';
+    const mk = L.circleMarker(aLL(n.x, n.y), { radius: k >= 3 || n.ancla ? 7 : 5, color: '#16211c', weight: 1.5, fillColor: color, fillOpacity: 1 }).addTo(capaPuntos);
+    mk.bindTooltip(n.ancla ? 'Unión con la red' : k >= 3 ? 'Cruce de ' + k : k === 1 ? 'Fin de calle (sin salida)' : 'Punto', { direction: 'top' });
+    mk.on('click', ev => { L.DomEvent.stop(ev); if (herramienta === 'dibujar') clicMapa(ev); });
+    if (herramienta === 'mover') arrastrable(mk, n); }
+  if (herramienta === 'mover' && sel && S.calles[sel]) { const c = S.calles[sel];
+    c.p.forEach((p, i) => { if (i === 0 || i === c.p.length - 1) return; const mk = L.circleMarker(aLL(p[0], p[1]), { radius: 5, color: '#16211c', weight: 1.5, fillColor: '#e0741c', fillOpacity: 1 }).addTo(capaPuntos); arrastrable(mk, null, c, i); }); } }
+function arrastrable(mk, nodo, calle, idx) { mk.on('mousedown touchstart', ev => { if (nodo && nodo.ancla) { estado('Las uniones con la red no se mueven', 1500); return; }
+  L.DomEvent.stop(ev); map.dragging.disable(); cambio(); let movido = false;
+  const mover = e => { movido = true; const p = aXY(e.latlng); if (nodo) { const ox = nodo.x, oy = nodo.y; nodo.x = p[0]; nodo.y = p[1];
+      for (const c of Object.values(S.calles)) { if (c.a === nodo.id) c.p[0] = [nodo.x, nodo.y]; if (c.b === nodo.id) c.p[c.p.length - 1] = [nodo.x, nodo.y]; } }
+    else calle.p[idx] = p; mk.setLatLng(e.latlng); pintarSoloLineas(); };
+  const soltar = () => { map.off('mousemove', mover); map.off('mouseup', soltar); map.dragging.enable(); if (!movido) pasado.pop(); todo(); };
+  map.on('mousemove', mover); map.on('mouseup', soltar); }); }
+function pintarSoloLineas() { capaNueva.clearLayers();
+  for (const c of Object.values(S.calles)) { const F = FIRME[c.f] || FIRME[1]; L.polyline(c.p.map(p => aLL(p[0], p[1])), { color: F.c, weight: F.w + 1, interactive: false }).addTo(capaNueva); } }
+
+/* ===== Selección ===== */
+function pintarSel() { const c = sel && S.calles[sel]; $('selCaja').style.display = c ? 'block' : 'none'; if (!c) return;
+  $('sNombre').value = c.n || ''; $('sFirme').value = String(c.f); $('sInfo').textContent = `${Math.round(largo(c.p))} m · ${c.p.length} puntos`; }
+$('sNombre').addEventListener('change', () => { const c = S.calles[sel]; if (!c) return; cambio(); c.n = $('sNombre').value.trim(); todo(); });
+$('sFirme').addEventListener('change', () => { const c = S.calles[sel]; if (!c) return; cambio(); c.f = +$('sFirme').value; todo(); });
+$('bBorrar').addEventListener('click', borrarSel);
+function borrarSel() { if (!sel || !S.calles[sel]) return; cambio(); delete S.calles[sel]; sel = null; limpiarNodos(); todo(); }
+function limpiarNodos() { const g = gradoDe(); for (const id in S.nodos) if (!g[id]) delete S.nodos[id];
+  /* nodo con solo dos calles y sin ser unión: se juntan en una */ }
+$('bSuavizar').addEventListener('click', () => { const c = S.calles[sel]; if (!c) return; cambio(); c.p = suavizar(c.p); todo(); estado('Trazado suavizado', 1200); });
+function suavizar(P) { /* quita picos de GPS (giros bruscos en menos de 6 m) y redondea con Chaikin; los extremos no se mueven */
+  let Q = P.slice(); for (let it = 0; it < 3; it++) { const R = [Q[0]]; for (let i = 1; i < Q.length - 1; i++) { const a = R[R.length - 1], b = Q[i], c = Q[i + 1], l1 = dist(a, b), l2 = dist(b, c);
+      const g = Math.abs(((Math.atan2(c[1] - b[1], c[0] - b[0]) - Math.atan2(b[1] - a[1], b[0] - a[0])) * 180 / Math.PI + 540) % 360 - 180); if ((l1 < 6 || l2 < 6) && g > 45) continue; R.push(b); } R.push(Q[Q.length - 1]); Q = R; }
+  for (let it = 0; it < 2; it++) { const R = [Q[0]]; for (let i = 0; i < Q.length - 1; i++) { const a = Q[i], b = Q[i + 1]; if (i > 0) R.push([a[0] * 0.75 + b[0] * 0.25, a[1] * 0.75 + b[1] * 0.25]); if (i < Q.length - 2) R.push([a[0] * 0.25 + b[0] * 0.75, a[1] * 0.25 + b[1] * 0.75]); } R.push(Q[Q.length - 1]); Q = R; }
+  return Q; }
+
+/* ===== Revisión ===== */
+function revisar() { const g = gradoDe(), cs = Object.values(S.calles), av = [];
+  $('nCalles').textContent = cs.length; $('nKm').textContent = (cs.reduce((s, c) => s + largo(c.p), 0) / 1000).toFixed(2).replace('.', ',');
+  $('nCruces').textContent = Object.keys(g).filter(k => g[k] >= 3).length; const usadas = new Set(Object.values(S.nodos).filter(n => n.ancla && g[n.id]).map(n => n.ancla.ei + ':' + n.ancla.k));
+  $('nAnclas').textContent = usadas.size + ' / ' + anclas.length;
+  if (S.zona) { const sin = anclas.filter(a => !usadas.has(a.ei + ':' + a.k) && !S.conservadas.some(k => k.startsWith(a.ei + ':')));
+    if (sin.length) av.push({ t: `${sin.length} calle(s) de fuera llegan al borde y no se unen a nada`, p: [sin[0].x, sin[0].y] }); }
+  for (const n of Object.values(S.nodos)) if (g[n.id] === 1 && !n.ancla) av.push({ t: 'Calle sin salida', p: [n.x, n.y] });
+  for (const c of cs) { if (largo(c.p) < 4) av.push({ t: 'Tramo muy corto (menos de 4 m)', p: c.p[0], c: c.id });
+    for (let i = 1; i < c.p.length - 1; i++) { const a = c.p[i - 1], b = c.p[i], d = c.p[i + 1]; const gr = Math.abs(((Math.atan2(d[1] - b[1], d[0] - b[0]) - Math.atan2(b[1] - a[1], b[0] - a[0])) * 180 / Math.PI + 540) % 360 - 180);
+      if (gr > 100 && Math.min(dist(a, b), dist(b, d)) < 15) { av.push({ t: `Giro muy brusco (${Math.round(gr)}°) en «${c.n || 'sin nombre'}»`, p: b, c: c.id }); break; } } }
+  const nodos = Object.values(S.nodos); for (let i = 0; i < nodos.length; i++) for (let j = i + 1; j < nodos.length; j++) { const d = dist([nodos[i].x, nodos[i].y], [nodos[j].x, nodos[j].y]); if (d < 6 && g[nodos[i].id] && g[nodos[j].id]) av.push({ t: 'Dos cruces casi pegados (' + d.toFixed(1).replace('.', ',') + ' m)', p: [nodos[i].x, nodos[i].y] }); }
+  $('avisos').innerHTML = av.length ? '' : '<div class="aviso ok">Sin avisos.</div>';
+  av.slice(0, 30).forEach(a => { const d = document.createElement('div'); d.className = 'aviso'; d.textContent = a.t; d.onclick = () => { map.setView(aLL(a.p[0], a.p[1]), Math.max(map.getZoom(), 18)); if (a.c) { sel = a.c; todo(); } }; $('avisos').appendChild(d); }); }
+
+/* ===== Herramientas ===== */
+function usar(h) { if (herramienta === 'dibujar' && h !== 'dibujar' && trazo.length) terminarTrazo(); herramienta = herramienta === h ? null : h; zonaA = null;
+  $('bZona').classList.toggle('on', herramienta === 'zona'); $('bDibujar').classList.toggle('on', herramienta === 'dibujar'); $('bMover').classList.toggle('on', herramienta === 'mover');
+  document.body.classList.toggle('dibujando', herramienta === 'dibujar' || herramienta === 'zona');
+  $('ayudaHerr').textContent = herramienta === 'zona' ? 'Pulsa una esquina de la zona y luego la contraria.' :
+    herramienta === 'dibujar' ? 'Pulsa punto a punto. Los puntos verdes se pegan a un cruce, a otra calle o a una unión con la red (naranja). Intro o doble clic termina; Esc cancela.' :
+    herramienta === 'mover' ? 'Arrastra los cruces y los puntos de la calle seleccionada. Las uniones con la red (naranja) no se mueven.' :
+    'Dentro de la zona, la red actual sale en rojo discontinuo: es lo que se quitará. Pulsa un tramo rojo para conservarlo (pasa a editable).';
+  estado(herramienta === 'zona' ? 'Pulsa la primera esquina' : '', 1500); pintarNuevas(); }
+$('bZona').onclick = () => usar('zona'); $('bDibujar').onclick = () => usar('dibujar'); $('bMover').onclick = () => usar('mover');
+$('bDeshacer').onclick = deshacer; $('bRehacer').onclick = rehacer;
+$('zNombre').addEventListener('change', () => { cambio(); S.nombre = $('zNombre').value.trim(); guardarLocal(); });
+$('bIr').onclick = () => { if (S.zona) map.fitBounds([aLL(S.zona[0], S.zona[1]), aLL(S.zona[2], S.zona[3])]); else estado('Aún no hay zona', 1200); };
+map.on('click', clicMapa);
+map.on('dblclick', ev => { if (herramienta === 'dibujar') { L.DomEvent.stop(ev); terminarTrazo(); } });
+map.on('mousemove', ev => { if (herramienta === 'dibujar' && trazo.length) { const m = iman(aXY(ev.latlng)); pintarTrazo(m ? aLL(m.p[0], m.p[1]) : ev.latlng); } });
+document.addEventListener('keydown', e => { if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+  if (e.key === 'Enter' && herramienta === 'dibujar') terminarTrazo();
+  else if (e.key === 'Escape') { trazo = []; capaTemp.clearLayers(); zonaA = null; if (herramienta) usar(herramienta); }
+  else if ((e.key === 'Delete' || e.key === 'Backspace') && sel) borrarSel();
+  else if (e.key.toLowerCase() === 'n' && !e.ctrlKey) usar('dibujar');
+  else if (e.ctrlKey && e.key.toLowerCase() === 'z') { e.preventDefault(); deshacer(); }
+  else if (e.ctrlKey && e.key.toLowerCase() === 'y') { e.preventDefault(); rehacer(); } });
+
+/* ===== Guardar y abrir parche ===== */
+$('bExportar').onclick = () => { if (!S.zona) { estado('Marca primero la zona', 1500); return; } const g = gradoDe();
+  const out = { tipo: 'parche-callejero', v: 1, fecha: new Date().toLocaleString('es-ES'), nombre: S.nombre || $('zNombre').value.trim() || 'zona', origen: O, kx: KX, ky: KY,
+    zona: S.zona.map(v => +v.toFixed(2)), conservadas: S.conservadas,
+    anclas: anclas.map(a => ({ ei: a.ei, k: a.k, x: +a.x.toFixed(2), y: +a.y.toFixed(2), n: a.n })),
+    nodos: Object.values(S.nodos).filter(n => g[n.id]).map(n => ({ id: n.id, x: +n.x.toFixed(2), y: +n.y.toFixed(2), ancla: n.ancla || null })),
+    calles: Object.values(S.calles).map(c => ({ id: c.id, a: c.a, b: c.b, n: c.n || '', f: c.f, p: c.p.map(p => [+p[0].toFixed(2), +p[1].toFixed(2)]) })), estado: S };
+  const blob = new Blob([JSON.stringify(out)], { type: 'application/json' }), a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = 'parche-callejero-' + out.nombre.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\w]+/g, '-').replace(/^-|-$/g, '') + '.json'; document.body.appendChild(a); a.click(); a.remove();
+  estado('Parche guardado en Descargas', 2200); };
+$('bImportar').onclick = () => $('fImp').click();
+$('fImp').onchange = async () => { const f = $('fImp').files[0]; if (!f) return; try { const d = JSON.parse(await f.text()); if (!d.estado) throw 0; cambio(); S = d.estado; $('zNombre').value = S.nombre || ''; analizarZona(); todo(); $('bIr').click(); estado('Parche abierto', 1500); } catch (e) { estado('Ese fichero no es un parche del editor', 2500); } $('fImp').value = ''; };
+
+window.EDITOR = { map, aLL, aXY, get S() { return S; } };   /* para comprobaciones */
+function todo() { pintarRed(); pintarZona(); pintarNuevas(); pintarSel(); revisar(); guardarLocal(); }
+
+/* ===== Arranque ===== */
+(async () => { try { const s = localStorage.getItem('editorCallejero.v1'); if (s) { S = JSON.parse(s); $('zNombre').value = S.nombre || ''; } } catch (e) {}
+  try { try { const m = await (await fetch('terreno/meta.json')).json(); if (m.origen) { O = m.origen; KX = m.kx; KY = m.ky; } } catch (e) {}
+    const r = await fetch('terreno/red-definitiva.json'); if (!r.ok) throw new Error('HTTP ' + r.status); RED = await r.json();
+    $('carga').textContent = `Red del simulador cargada: ${RED.aristas.length} tramos.`; }
+  catch (e) { $('carga').textContent = 'No se ha podido cargar la red del simulador (' + e.message + '). Abre el editor desde la web del simulador.'; $('carga').style.background = '#fbe9e7'; }
+  analizarZona(); todo(); if (S.zona) $('bIr').click(); })();
+}
+</script>
+</body>
+</html>
