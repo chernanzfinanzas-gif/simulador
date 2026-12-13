@@ -33,7 +33,11 @@ window.NARRADOR = (function () {
       const vH = vocesEs.find(v => HOMBRE.test(v.name) && !MUJER.test(v.name)), vM = vocesEs.find(v => MUJER.test(v.name)) || vocesEs.find(v => v !== vH);
       const v = c ? (vM || vocesEs[0]) : (vH || vocesEs.find(x => x !== vM) || vocesEs[0]); if (v) { u.voice = v; u.lang = v.lang; }
       u.rate = c ? 1.0 : 1.1; u.pitch = c ? 1.08 : (vH ? 0.95 : 0.6);
-      if (speechSynthesis.speaking) speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) {} }
+      /* 13-dic (Carlos: «he hecho una repetición y ahora no escucho a los narradores»): la voz de Chrome se puede quedar colgada tras cortar una frase (speaking siempre a true);
+         se reanuda si está en pausa, se corta lo que lleve más de 25 s, y tras cortar se espera un momento antes de la siguiente (si no, Chrome a veces se la traga) */
+      u.onend = u.onerror = () => { NARR.tHab = 0; }; try { if (speechSynthesis.paused) speechSynthesis.resume(); } catch (e) {}
+      if (speechSynthesis.speaking || speechSynthesis.pending) { speechSynthesis.cancel(); setTimeout(() => { try { NARR.tHab = Date.now(); speechSynthesis.speak(u); } catch (e) {} }, 120); } else { NARR.tHab = Date.now(); speechSynthesis.speak(u); } } catch (e) {} }
+  setInterval(() => { try { if (window.speechSynthesis && (speechSynthesis.speaking || speechSynthesis.pending) && NARR.tHab && Date.now() - NARR.tHab > 25000) { speechSynthesis.cancel(); NARR.tHab = 0; } else if (window.speechSynthesis && !speechSynthesis.speaking && NARR.tHab && Date.now() - NARR.tHab > 25000) NARR.tHab = 0; } catch (e) {} }, 2000);
   if (window.speechSynthesis) try { speechSynthesis.onvoiceschanged = () => { vocesEs = null; }; } catch (e) {}
 
   /* ---- el bocadillo (el #rotulo del viejo: arriba, centrado, fondo oscuro, borde amarillo Andrés / azul Marga) ---- */
@@ -46,7 +50,7 @@ window.NARRADOR = (function () {
   function mostrar(t, quien) { const B = rotulo(); B.innerHTML = (quien ? '<span class="qn">' + LOC[quien] + '</span>' : '') + t.replace(/[<>&]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;' })[c]);
     B.classList.toggle('com', quien === 'C'); B.classList.remove('ver'); void B.offsetWidth; B.classList.add('ver'); clearTimeout(B._t); B._t = setTimeout(() => B.classList.remove('ver'), Math.max(4600, t.length * 75)); }
   setInterval(() => { if (!activo()) { NARR.cola.length = 0; try { if (window.speechSynthesis && speechSynthesis.speaking) speechSynthesis.cancel(); } catch (e) {} return; } if (!NARR.cola.length) return;   /* 10-dic (Carlos: «salgo y los narradores no se callan»): sin rodar, también se corta la frase que estaba sonando (la de la grupeta incluida) */ const ahora = Date.now(), sig = NARR.cola[0];
-    const hab = NARR.voz && window.speechSynthesis && speechSynthesis.speaking;
+    const hab = NARR.voz && window.speechSynthesis && speechSynthesis.speaking && !!NARR.tHab && Date.now() - NARR.tHab < 25000;   /* 13-dic: «hablando» de verdad, no colgado */
     if (hab && !(sig.prio >= 3 && NARR.prioHab < 3)) return;   /* no se pisan, salvo lo urgente */
     if (ahora - NARR.t < (sig.quien === 'C' ? 1500 : sig.prio >= 3 ? 2500 : 6000)) return;
     NARR.cola.shift(); NARR.t = ahora; NARR.prioHab = sig.prio; NARR.log.push([+kmAhora().toFixed(2), sig.quien, sig.texto]); if (NARR.log.length > 300) NARR.log.shift();

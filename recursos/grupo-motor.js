@@ -1467,13 +1467,14 @@ function moverRivales3D(dt, dYo){
   { const B = rivales.lista.filter(r => r.tipo === 'bot' && r.dVis != null && !r.llego).sort((a, b) => b.dVis - a.dVis), hechos = [];
     // v225 (Carlos: «hoy he visto desaparecer los que estaban en primera vista… luego aparecía otro bot»): los retrasos se sumaban por toda la fila (medido: el pelotón dibujado 25–45 m por detrás y saltos de hasta 27 m de un fotograma a otro).
     // Ahora: primero medio metro de lado; si aun así no cabe, como mucho 1,6 m detrás del de delante DE VERDAD (sin cadena); y todo suavizado
-    const an0 = anchoEn(dYo), choca = (la, d) => hechos.some((o, i) => i >= hechos.length - 10 && Math.abs(o.latObj - la) < 0.55 && o.dVis - d < 1.6);
+    const an0 = anchoEn(dYo), yoL = carrera.yoLat || 0, contraYo = (la, d) => Math.abs(yoL - la) < 0.65 && Math.abs(dYo - d) < 1.9,   /* 13-dic (vídeo de Carlos en la vista de los ojos: un bot ocupaba su sitio y la cámara quedaba dentro de su cabeza): tú también cuentas como obstáculo */
+      choca = (la, d) => contraYo(la, d) || hechos.some((o, i) => i >= hechos.length - 10 && Math.abs(o.latObj - la) < 0.55 && o.dVis - d < 1.6);
     for (const r of B) { const la = r.lat || 0; let lo = la, d = r.dVis;
       /* v301 (Carlos: «con 6 en un grupo trasero no había tirones, con el grupo empezaron otra vez»): en un grupo grande el corredor volvía a su sitio en cuanto quedaba libre un fotograma y al siguiente chocaba otra vez: ida y vuelta varias veces por segundo.
          Ahora se queda en el hueco que encontró y solo vuelve a su sitio tras 2 s libre */
       r._tLa = choca(la, d) ? 0 : (r._tLa || 0) + dt; const pref = r.latObj != null && Math.abs(r.latObj - la) < 1.15 && r._tLa < 2 ? r.latObj : la;
       if (!choca(pref, d)) lo = pref;
-      else { const cand = [la, r.latObj, la + 0.55, la - 0.55, la + 1.1, la - 1.1].filter(x => x != null && Math.abs(x - la) < 1.15 && Math.abs(x) < an0 - 0.5); const libre = cand.find(x => !choca(x, d));   /* primero, el hueco que ya tenía */ if (libre != null) lo = libre; else { const del = hechos.slice(-10).filter(o => Math.abs(o.latObj - la) < 0.55); if (del.length) d = Math.min(d, Math.min(...del.map(o => o.dVis)) - 1.6); } }
+      else { const cand = [la, r.latObj, la + 0.55, la - 0.55, la + 1.1, la - 1.1].filter(x => x != null && Math.abs(x - la) < 1.15 && Math.abs(x) < an0 - 0.5); const libre = cand.find(x => !choca(x, d));   /* primero, el hueco que ya tenía */ if (libre != null) lo = libre; else { const del = hechos.slice(-10).filter(o => Math.abs(o.latObj - la) < 0.55); if (del.length) d = Math.min(d, Math.min(...del.map(o => o.dVis)) - 1.6); if (contraYo(lo, d)) d = d < dYo ? dYo - 1.9 : dYo + 1.9; } }
       r.latObj = lo; const k2 = Math.min(1, dt * 1.4); r.latDib = r.latDib == null ? lo : r.latDib + (lo - r.latDib) * k2; const off = d - r.dVis; r.offDib = r.offDib == null ? off : r.offDib + (off - r.offDib) * k2; r.dDib = r.dVis + r.offDib; hechos.push(r); } }
   rivales.lista.forEach((r, k) => {
     if (!r.g || r.esc !== v3.escena) { const col = new THREE.Color(r.color).getHex();
