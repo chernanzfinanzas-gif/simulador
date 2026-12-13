@@ -1,27 +1,55 @@
 {
-  "semana": "S12",
-  "n": 12,
-  "nombre": "Descarga · carrera corta que calibra",
-  "desde": "2026-12-07",
-  "hasta": "2026-12-13",
-  "objetivo": 213,
-  "bloque": "Bloque 1 · semana 2 de 12 · vuelta de 5 etapas del 2 al 6 de marzo",
+  "semana": "S13",
+  "n": 13,
+  "nombre": "Crucero 1 de 3 · carrera que calibra",
+  "desde": "2026-12-14",
+  "hasta": "2026-12-20",
+  "objetivo": 340,
+  "bloque": "Bloque 1 · semana 3 de 12 · vuelta de 5 etapas del 2 al 6 de marzo",
   "origen": "revisión del domingo",
   "sesiones": [
+    "KHB-1.zwo",
     "KHB-2.zwo",
-    "KHB-3.zwo"
+    "KHB-4.zwo",
+    "KHB-5.zwo"
   ],
   "plan": [
     {
       "hueco": 1,
-      "dia": "2026-12-09",
+      "dia": "2026-12-14",
+      "t": "Rodaje de base",
+      "min": 90,
+      "pts": 74,
+      "tipo": "zwo",
+      "largo": false,
+      "pulso": "el pulso manda hasta 132",
+      "nota": "Arranque del crucero, el dia despues de los 90' del domingo. Liso, en tu Z2. Si amaneces con el reposo en 52 o mas, baja con el boton - y me lo dices.",
+      "fichero": "KHB-1.zwo",
+      "w": 144
+    },
+    {
+      "hueco": 2,
+      "dia": "2026-12-15",
+      "t": "Suave",
+      "min": 45,
+      "pts": 28,
+      "tipo": "zwo",
+      "largo": false,
+      "pulso": "por debajo de 120 ppm",
+      "nota": "El dia flojo de la semana: por la tarde tienes dermatologo y mañana es la carrera. Muy suave, sin apretar nada. Si no te apetece, se puede saltar.",
+      "fichero": "KHB-2.zwo",
+      "w": 125
+    },
+    {
+      "hueco": 3,
+      "dia": "2026-12-16",
       "t": "Carrera Amateur · Quebrantaherraduras",
       "min": 50,
-      "pts": 55,
+      "pts": 70,
       "tipo": "carrera",
       "largo": false,
       "pulso": "a tope en la subida: el pulso de tus 5 minutos mas duros tiene que llegar a 155",
-      "nota": "LA CARRERA QUE HACE DE TEST. Simulador: catalogo, Collado de Quebrantaherraduras desde Manzanares el Real (unos 25' de subida), Carrera con bots, Categoria 5 · Amateur. Calienta 10'. Sal a 195-200 W y aguanta parejo; los ultimos 5' lo que quede. El 2-dic saliste a 220 y te apagaste. Regla nueva: si fuiste a tope (pulso 155 en los 5' mas duros) el FTP sale del 95 % de tus mejores 20'; si va relajado, no baja nada. Si esa mañana amaneces con el reposo en 52 o mas: a ritmo, sin ir a tope.",
+      "nota": "LA CARRERA QUE CALIBRA, pendiente desde la semana 12. Collado de Quebrantaherraduras desde Manzanares el Real (unos 25' de subida), Carrera con bots, Categoria 5 · Amateur. Calienta 10'. Sal a 195-200 W y aguanta parejo; los ultimos 5' lo que quede. El 11-dic en Montejo te quedaste a 0,4 pulsaciones de calibrar (154,6). Si fuiste a tope (pulso 155 en los 5' mas duros) el FTP sale del 95 % de tus mejores 20'; si no, no baja nada. Si esa mañana amaneces con el reposo en 52 o mas: a ritmo, sin ir a tope.",
       "carrera": {
         "ruta": "guadarrama-y-navacerrada-collado-de-quebrantaherraduras-desd",
         "cat": 5,
@@ -29,30 +57,30 @@
       }
     },
     {
-      "hueco": 2,
-      "dia": "2026-12-10",
-      "t": "Rodillo 1 de 2",
-      "min": 80,
-      "pts": 57,
-      "tipo": "zwo",
-      "largo": false,
-      "pulso": "el pulso manda hasta 130",
-      "nota": "El dia despues de la carrera, alargado porque el lunes no hubo bici. Liso y comodo, en la parte baja de tu Z2. Si las piernas vienen cargadas de la carrera o el pulso pasa de 130, baja con el boton -: mejor quedarse corto que llegar roto al viernes.",
-      "fichero": "KHB-2.zwo",
-      "w": 135
-    },
-    {
-      "hueco": 3,
-      "dia": "2026-12-11",
-      "t": "Rodillo 2 de 2",
+      "hueco": 4,
+      "dia": "2026-12-18",
+      "t": "Largo variado",
       "min": 125,
-      "pts": 99,
+      "pts": 105,
       "tipo": "zwo",
       "largo": true,
       "pulso": "por debajo de 135 ppm",
-      "nota": "El largo, tercer dia seguido. Primera vez a estos vatios con FTP 195 (140 W, el 72 %): su deriva dira si la base aguanta la subida desde 130 W. Si pasa de 135 ppm, baja; si llegas muy cansado, cortalo en 100' y me lo dices.",
-      "fichero": "KHB-3.zwo",
-      "w": 140
+      "nota": "El primer largo con la forma nueva, tras el descanso del jueves: bloques distintos, minutos a 100 y a 70 rpm, cuatro minutos fuertes en el centro y dos bloques de control iguales de 15'. La deriva se mide entre esos dos. En los minutos fuertes manda el vatio, no el pulso. Bebe cada 15'. Si llegas muy cansado, cortalo tras el segundo control.",
+      "fichero": "KHB-4.zwo",
+      "w": 142
+    },
+    {
+      "hueco": 5,
+      "dia": "2026-12-20",
+      "t": "Rodaje del domingo",
+      "min": 75,
+      "pts": 59,
+      "tipo": "zwo",
+      "largo": false,
+      "pulso": "el pulso manda hasta 130",
+      "nota": "Por la tarde. Liso y comodo, para cerrar la semana cerca de los 340 sin cargar ningun dia. Si el viernes salio caro, hazlo de 60'.",
+      "fichero": "KHB-5.zwo",
+      "w": 142
     }
   ]
 }
