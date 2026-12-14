@@ -363,6 +363,9 @@ async function conCanyon(g, Kc){
       if (p) { const dy = p.y - c.y, dz = p.z - c.z; u.biela = Math.max(0.15, Math.min(0.19, Math.hypot(dy, dz))); u.fase0 = Math.atan2(-dz, -dy); } }
     const eje = b => { const q = b.getWorldQuaternion(new THREE.Quaternion()).invert(); return { b, rest: b.quaternion.clone(), eje: new THREE.Vector3(1, 0, 0).applyQuaternion(q).normalize() }; };
     u.canyon = { ruedas: [eje(bR), eje(bF)], plato: bC ? eje(bC) : null, giroRueda: 0 };
+    /* 14-dic (Carlos: «el pedal y los pies ya giran pero se ve separado, no se suelda el pedal a la zapatilla»): los pedales del modelo giraban soldados a la biela (de pie atravesaban la suela, inclinados no la tocaban).
+       Se guarda su giro de reposo respecto a la bici y en cada fotograma se deshace el giro del plato: el pedal queda plano bajo la zapatilla, como uno de verdad */
+    { env.updateMatrixWorld(true); const qe = env.getWorldQuaternion(new THREE.Quaternion()).invert(); u.canyon.pedales = [hueso('RightPeddle'), hueso('LeftPeddle')].filter(Boolean).map(b => ({ b, q: qe.clone().multiply(b.getWorldQuaternion(new THREE.Quaternion())) })); }
     /* v351 (Carlos: «que parezca que giran las ruedas»): un disco gris translúcido dentro de cada llanta que aparece con la velocidad, como el borrón de los radios */
     try { u.canyon.discos = u.canyon.ruedas.map(r => { const s = r.b.getWorldScale(new THREE.Vector3()).x || 1, m = new THREE.Mesh(new THREE.CircleGeometry(0.285 / s, 32), new THREE.MeshBasicMaterial({ color: 0x2f3236, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide }));
       m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), r.eje); m.renderOrder = 2; r.b.add(m); return m; }); } catch(e) {}
@@ -379,6 +382,7 @@ function girarCanyon(u, avance){
   if (C.discos) { const ahora = performance.now(), dt = C.tAnt ? Math.max(0.005, (ahora - C.tAnt) / 1000) : 0.016; C.tAnt = ahora; C.vel = (C.vel || 0) + (avance / dt - (C.vel || 0)) * 0.2; const op = Math.max(0, Math.min(0.3, (C.vel - 2) / 8 * 0.3)); for (const d of C.discos) { d.material.opacity = op; d.visible = op > 0.01; } }
   for (const r of C.ruedas) r.b.quaternion.copy(r.rest).multiply(q.setFromAxisAngle(r.eje, C.giroRueda));
   if (C.plato) C.plato.b.quaternion.copy(C.plato.rest).multiply(q.setFromAxisAngle(C.plato.eje, u.giro - (u.fase0 || 0)));
+  if (C.pedales && u.biciEnv) { const qe = u.biciEnv.getWorldQuaternion(new THREE.Quaternion()).invert(); for (const p of C.pedales) { const pa = p.b.parent; pa.updateWorldMatrix(true, false); const qp = qe.clone().multiply(pa.getWorldQuaternion(new THREE.Quaternion())).invert(); p.b.quaternion.copy(qp.multiply(p.q)); } }
 }
 function posarPiernas(g){
   const u = g.userData, L = 0.5, BIELA = u.biela || 0.17, V = (x, y, z) => new THREE.Vector3(x, y, z);
