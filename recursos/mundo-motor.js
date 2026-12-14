@@ -3,7 +3,7 @@
    Lo mismo que la página 3D C5 (terreno IGN plegado a la carretera, carretera suave con color por firme, cruces fundidos),
    dibujado en la escena de la v399. Coordenadas C5: X este, Y norte (metros desde M.origen); en la v399: x este, z = -norte, desde el inicio de la ruta. */
 window.C5 = (function () {
-  const VERP = '7dic-80';  const VRED = '14dic-vic7';   /* 14-dic (Vicálvaro nuevo): la red y los ficheros que la citan por número de tramo (puentes, presas, pasos a nivel, desvíos) se piden con esta marca, para que el navegador no mezcle la red nueva con una copia vieja de los puentes */  window.VRED_SIM = VRED;   // 5-dic: versión de los datos de pueblos (cambiarla al regenerarlos: si no, el navegador usa la copia vieja)
+  const VERP = '7dic-80';  const VRED = '14dic-vic8';   /* 14-dic (Vicálvaro nuevo): la red y los ficheros que la citan por número de tramo (puentes, presas, pasos a nivel, desvíos) se piden con esta marca, para que el navegador no mezcle la red nueva con una copia vieja de los puentes */  window.VRED_SIM = VRED;   // 5-dic: versión de los datos de pueblos (cambiarla al regenerarlos: si no, el navegador usa la copia vieja)
   /* N2: quitar las grietas largas de la foto del asfalto (al repetirse salen como rayas). Copiada tal cual del simulador (R10); va dentro del mundo para no depender de la página vieja */
   function limpiarGrietas(im){ const W = im.naturalWidth || im.width, H = im.naturalHeight || im.height, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'); g.drawImage(im, 0, 0);
   const D = g.getImageData(0, 0, W, H), a = D.data, m = document.createElement('canvas'), k = 32; m.width = k; m.height = k; const gm = m.getContext('2d'); gm.drawImage(im, 0, 0, k, k);
