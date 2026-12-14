@@ -73,12 +73,12 @@
       "hueco": 5,
       "dia": "2026-12-20",
       "t": "Rodaje del domingo",
-      "min": 75,
-      "pts": 59,
+      "min": 90,
+      "pts": 72,
       "tipo": "zwo",
       "largo": false,
       "pulso": "el pulso manda hasta 130",
-      "nota": "Por la tarde. Liso y comodo, para cerrar la semana cerca de los 340 sin cargar ningun dia. Si el viernes salio caro, hazlo de 60'.",
+      "nota": "Por la tarde. Liso y comodo. Son 15' mas de lo previsto para recuperar la carga que falto el lunes (el simulador pidio menos vatios de la cuenta). Si el viernes salio caro, hazlo de 60'.",
       "fichero": "KHB-5.zwo",
       "w": 142
     }

@@ -1,7 +1,7 @@
 <workout_file>
   <author>KH&amp;Claude</author>
-  <name>KHB S13 · Rodaje del domingo · 75'</name>
-  <description>Semana 13 (Crucero 1 de 3 · carrera que calibra). Potencia principal 73 % de la FTP. Pulso el pulso manda hasta 130: si se pasa, baja con el boton -. Carga prevista 59 (objetivo de la app 60). Por la tarde. Liso y comodo, para cerrar la semana cerca de los 340 sin cargar ningun dia. Si el viernes salio caro, hazlo de 60'. QUE PERSIGUE: base aerobica, que el corazon haga menos esfuerzo por cada vatio. COMO: vatios fijos en zona 2 con ERG, largos y constantes; los minutos a 100 rpm son tecnica, con los mismos vatios. Lo que se mira despues: la deriva (pulso de la 2a mitad contra la 1a) por debajo del 5 %.</description>
+  <name>KHB S13 · Rodaje del domingo · 90'</name>
+  <description>Semana 13 (Crucero 1 de 3 · carrera que calibra). Potencia principal 73 % de la FTP. Pulso el pulso manda hasta 130: si se pasa, baja con el boton -. Carga prevista 72 (objetivo de la app 72). Por la tarde. Liso y comodo. Son 15' mas de lo previsto para recuperar la carga que falto el lunes (el simulador pidio menos vatios de la cuenta). Si el viernes salio caro, hazlo de 60'. QUE PERSIGUE: base aerobica, que el corazon haga menos esfuerzo por cada vatio. COMO: vatios fijos en zona 2 con ERG, largos y constantes; los minutos a 100 rpm son tecnica, con los mismos vatios. Lo que se mira despues: la deriva (pulso de la 2a mitad contra la 1a) por debajo del 5 %.</description>
   <sportType>bike</sportType>
   <tags><tag name="KHB"/></tags>
   <workout>
@@ -46,7 +46,14 @@
     <SteadyState Duration="60" Power="0.44" Cadence="86">
       <textevent timeoffset="0" message="Un minuto suave para que el pulso baje despues de la cadencia. Respira."/>
     </SteadyState>
-    <SteadyState Duration="300" Power="0.73" Cadence="86"/>
+    <SteadyState Duration="540" Power="0.73" Cadence="86"/>
+    <SteadyState Duration="60" Power="0.73" Cadence="100">
+      <textevent timeoffset="0" message="Un minuto a 95-100 rpm con la misma potencia. Piernas sueltas, sin apretar."/>
+    </SteadyState>
+    <SteadyState Duration="60" Power="0.44" Cadence="86">
+      <textevent timeoffset="0" message="Un minuto suave para que el pulso baje despues de la cadencia. Respira."/>
+    </SteadyState>
+    <SteadyState Duration="540" Power="0.73" Cadence="86"/>
     <Cooldown Duration="300" PowerLow="0.55" PowerHigh="0.40"/>
   </workout>
 </workout_file>
