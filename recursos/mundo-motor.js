@@ -3,7 +3,7 @@
    Lo mismo que la página 3D C5 (terreno IGN plegado a la carretera, carretera suave con color por firme, cruces fundidos),
    dibujado en la escena de la v399. Coordenadas C5: X este, Y norte (metros desde M.origen); en la v399: x este, z = -norte, desde el inicio de la ruta. */
 window.C5 = (function () {
-  const VERP = '7dic-80';  const VRED = '14dic-vic3';   /* 14-dic (Vicálvaro nuevo): la red y los ficheros que la citan por número de tramo (puentes, presas, pasos a nivel, desvíos) se piden con esta marca, para que el navegador no mezcle la red nueva con una copia vieja de los puentes */  window.VRED_SIM = VRED;   // 5-dic: versión de los datos de pueblos (cambiarla al regenerarlos: si no, el navegador usa la copia vieja)
+  const VERP = '7dic-80';  const VRED = '14dic-vic4';   /* 14-dic (Vicálvaro nuevo): la red y los ficheros que la citan por número de tramo (puentes, presas, pasos a nivel, desvíos) se piden con esta marca, para que el navegador no mezcle la red nueva con una copia vieja de los puentes */  window.VRED_SIM = VRED;   // 5-dic: versión de los datos de pueblos (cambiarla al regenerarlos: si no, el navegador usa la copia vieja)
   /* N2: quitar las grietas largas de la foto del asfalto (al repetirse salen como rayas). Copiada tal cual del simulador (R10); va dentro del mundo para no depender de la página vieja */
   function limpiarGrietas(im){ const W = im.naturalWidth || im.width, H = im.naturalHeight || im.height, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'); g.drawImage(im, 0, 0);
   const D = g.getImageData(0, 0, W, H), a = D.data, m = document.createElement('canvas'), k = 32; m.width = k; m.height = k; const gm = m.getContext('2d'); gm.drawImage(im, 0, 0, k, k);
@@ -299,6 +299,20 @@ window.C5 = (function () {
     if (!hay) return; let z = h;
     for (let pase = 0; pase < 3; pase++) { const o = z.slice(); for (let j = B; j < N - B; j++) for (let i = B; i < N - B; i++) { const q = j * N + i; if (!den[q]) continue; let s2 = 0, n2 = 0; for (let dj = -B; dj <= B; dj++) for (let di = -B; di <= B; di++) { s2 += z[q + dj * N + di]; n2++; } o[q] = s2 / n2; } z = o; }
     h.set(z); }
+  /* 14-dic (Carlos, rodando Vicálvaro: «pavimento sobre asfalto», «el pavimento va tapando la calle al mismo tiempo que avanzo», «una placa que cubre el edificio por la mitad»):
+     el suelo de cada pueblo (rejilla de 1 m con su altura y su pavimento) se hizo con la red vieja y no sabe de las calles nuevas. Al cargar cada trozo:
+     bajo cualquier calzada se quita el pavimento y el suelo baja a 10 cm por debajo; en 2,5 m a cada lado el suelo no puede quedar más alto que un bordillo
+     (12 cm) más una cuesta suave. Solo baja, nunca sube: donde ya estaba bien no cambia nada. Puentes y túneles no cuentan */
+  function despejarCalzadas(P) { try { if (!SEGS.size || !P || !P.h || !P.tp) return; const x0 = P.x0, y0 = P.y0, nx = P.nx, ny = P.ny, zb = P.zbase, vistos = new Set(); let nC = 0, nB = 0;
+      for (let gx = Math.floor((x0 - MARG) / PZ); gx <= Math.floor((x0 + nx + MARG) / PZ); gx++) for (let gy = Math.floor((y0 - MARG) / PZ); gy <= Math.floor((y0 + ny + MARG) / PZ); gy++) for (const s of (SEGS.get(gx + '_' + gy) || [])) {
+        if (vistos.has(s)) continue; vistos.add(s); if (s[7] === 5 || s[7] === 3) continue; const w = s[6], R = w + 2.8;
+        const i0 = Math.max(0, Math.floor(Math.min(s[0], s[3]) - R - x0)), i1 = Math.min(nx - 1, Math.ceil(Math.max(s[0], s[3]) + R - x0)), j0 = Math.max(0, Math.floor(Math.min(s[1], s[4]) - R - y0)), j1 = Math.min(ny - 1, Math.ceil(Math.max(s[1], s[4]) + R - y0)); if (i0 > i1 || j0 > j1) continue;
+        const dx = s[3] - s[0], dy = s[4] - s[1], l2 = dx * dx + dy * dy || 1;
+        for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const k = j * nx + i; if (P.h[k] < 0) continue; const x = x0 + i, y = y0 + j; let t = ((x - s[0]) * dx + (y - s[1]) * dy) / l2; t = t < 0 ? 0 : t > 1 ? 1 : t;
+          const d = Math.hypot(x - s[0] - dx * t, y - s[1] - dy * t); if (d > R) continue; const z = s[2] + (s[5] - s[2]) * t, dentro = d <= w + 0.3, tope = dentro ? z - 0.10 : z + 0.12 + (d - w - 0.3) * 0.6;
+          if (d <= w - 0.1) { P.h[k] = -1; P.tp[k] = 0; nC++; continue; }   /* bajo la calzada, sin suelo de pueblo: el suelo del pueblo se dibuja adelantado hacia la cámara y, aunque esté más bajo, a cierta distancia tapaba la calzada */
+          if (zb + P.h[k] / 20 > tope) { P.h[k] = Math.max(0, Math.round((tope - zb) * 20)); nB++; } if (dentro && P.tp[k]) { P.tp[k] = 0; nC++; } } }
+      P.calzadasDespejadas = [nC, nB]; } catch (e) { C.errorDespejar = String(e).slice(0, 200); } }
   function hashPieza(k) { if (HLOC.has(k)) return HLOC.get(k); const H = new Map(); for (const s of (SEGS.get(k) || [])) {
       const x0 = Math.floor((Math.min(s[0], s[3]) - MARG) / HC), x1 = Math.floor((Math.max(s[0], s[3]) + MARG) / HC), y0 = Math.floor((Math.min(s[1], s[4]) - MARG) / HC), y1 = Math.floor((Math.max(s[1], s[4]) + MARG) / HC);
       for (let gx = x0; gx <= x1; gx++) for (let gy = y0; gy <= y1; gy++) { const kk = gx * 100003 + gy; let L = H.get(kk); if (!L) H.set(kk, L = []); L.push(s); } }
@@ -395,7 +409,7 @@ function carreteraCerca(x, y, sinPuente) { const k = Math.floor(x / PZ) + '_' + 
         const jl = new DataView(ab).getUint32(0, true), P = JSON.parse(new TextDecoder().decode(new Uint8Array(ab, 4, jl))), N = P.nx * P.ny; let o = 4 + jl;
         P.h = new Int16Array(ab.slice(o, o + N * 2)); o += N * 2;
         { const R = 3, A = new Int16Array(N), B = new Int16Array(N); for (let j = 0; j < P.ny; j++) for (let i = 0; i < P.nx; i++) { let m = 32767; for (let d = -R; d <= R; d++) { const ii = i + d; if (ii < 0 || ii >= P.nx) continue; const v = P.h[j * P.nx + ii]; if (v >= 0 && v < m) m = v; } A[j * P.nx + i] = m; }
-          for (let j = 0; j < P.ny; j++) for (let i = 0; i < P.nx; i++) { let m = 32767; for (let d = -R; d <= R; d++) { const jj = j + d; if (jj < 0 || jj >= P.ny) continue; const v = A[jj * P.nx + i]; if (v < m) m = v; } B[j * P.nx + i] = m; } P.hmin = B; } P.t = new Int16Array(ab.slice(o, o + N * 2)); o += N * 2; P.tp = new Uint8Array(ab.slice(o, o + N));
+          for (let j = 0; j < P.ny; j++) for (let i = 0; i < P.nx; i++) { let m = 32767; for (let d = -R; d <= R; d++) { const jj = j + d; if (jj < 0 || jj >= P.ny) continue; const v = A[jj * P.nx + i]; if (v < m) m = v; } B[j * P.nx + i] = m; } P.hmin = B; } P.t = new Int16Array(ab.slice(o, o + N * 2)); o += N * 2; P.tp = new Uint8Array(ab.slice(o, o + N)); despejarCalzadas(P);
         PUE.set(k, P); C.pueblosHechos = [...PUE.keys()]; hacerPueblo(P).catch(e => { C.errorPueblos = 'dibujar ' + k + ': ' + String(e && e.message || e).slice(0, 200); }); return P; }
       catch (e) { C.errorPueblos = 'cargar ' + k + ': ' + String(e && e.message || e).slice(0, 200); PUEM.delete(k); return null; } })();
     PUEM.set(k, pr); return pr; }
@@ -715,7 +729,7 @@ function carreteraCerca(x, y, sinPuente) { const k = Math.floor(x / PZ) + '_' + 
             const dx = xb - xa, dy = yb - ya, l2 = dx * dx + dy * dy || 1, t = Math.max(0, Math.min(1, ((x - xa) * dx + (y - ya) * dy) / l2)); dm = Math.min(dm, Math.hypot(x - xa - dx * t, y - ya - dy * t)); }
           if (dentro || dm < 1.5) CASA[j * P.nx + i] = 1; } } } catch (e) {}
     try { const H0 = P.h.slice(); let nH = 0; for (let k = 0; k < P.h.length; k++) { if (H0[k] >= 0 || CASA[k]) continue; const i = k % P.nx, j = (k - i) / P.nx; let vec = 0; for (let b = -6; b <= 6; b += 2) for (let a = -6; a <= 6; a += 2) { const ii = i + a, jj = j + b; if (ii >= 0 && jj >= 0 && ii < P.nx && jj < P.ny && H0[jj * P.nx + ii] >= 0) vec++; } if (vec < 8) continue;
-        const c = carreteraCerca(P.x0 + i, P.y0 + j); if (!c || c.sup === 5 || c.sup === 2 || c.sup === 4 || c.d >= c.w + 3) continue; const z = c.d < c.w + 0.5 ? c.z - 0.05 : c.z + 0.12; P.h[k] = Math.max(0, Math.round((z - P.zbase) * 20)); HB[k] = z; nH++; } P.huecos = nH; } catch (e) { C.errorHuecos = String(e).slice(0, 200); }
+        const c = carreteraCerca(P.x0 + i, P.y0 + j); if (!c || c.sup === 5 || c.sup === 2 || c.sup === 4 || c.d >= c.w + 3 || c.d <= c.w - 0.1) continue; const z = c.d < c.w + 0.5 ? c.z - 0.05 : c.z + 0.12;   /* 14-dic: bajo la calzada no se rellena (ver despejarCalzadas) */ P.h[k] = Math.max(0, Math.round((z - P.zbase) * 20)); HB[k] = z; nH++; } P.huecos = nH; } catch (e) { C.errorHuecos = String(e).slice(0, 200); }
     /* 9-dic, 11:50 (Carlos, fotos alrededor de la catedral: terrazas de pavimento a otra altura con el borde cortado): las piezas del Catastro que no se dibujan porque ahí va un monumento
        dejaban su explanada y su talud (más altos o más bajos que la calle). En su planta y 8 m alrededor (sin tocar calzadas ni casas dibujadas) se borra esa altura y se rellena
        suavemente desde el suelo de alrededor (relajación: cada celda, la media de sus cuatro vecinas, 400 pasadas) */
