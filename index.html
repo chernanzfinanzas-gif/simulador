@@ -68,7 +68,7 @@ window.TRAB = { n: {}, max: {}, ult: null };
 <script src="recursos/veh-gen.js?v=VG17"></script>
 <script src="recursos/vehiculos-motor.js?v=T15"></script>
 <script src="recursos/pieles.js?v=P1"></script>
-<script src="recursos/mundo-motor.js?v=M149"></script>
+<script src="recursos/mundo-motor.js?v=M151"></script>
 <script src="recursos/monumentos.js?v=N4"></script>
 <script src="recursos/peso-app.js?v=P1"></script>
 <script src="recursos/peso-menu-motor.js?v=PM1"></script>
@@ -615,7 +615,23 @@ window.TRAB = { n: {}, max: {}, ult: null };
         if (!hecho) for (let i = k; i < j; i++) out.push(P[i]); k = j; }
       if (cambios.length) window.POR_CARRETERA = cambios; return cambios.length ? out : P; } catch (e) { window.POR_CARRETERA = ['error: ' + e.message]; return P; } }
   window.porCarreteraSim = porCarretera;   /* para las pruebas */
-  function iniciarCircuito(ci, sen, k0, acceso, ent) { const c = CIRC.lista[ci]; if (c.lineal && !c._red) { c.p = porCarretera(c.p); c._red = true; } let P = c.p.map(q => q.slice()); if (k0) P = P.slice(k0).concat(P.slice(0, k0)); if (sen) P.reverse(); try { if (c.lineal) P = quitarIdaYVuelta(P, /^ruta-/.test(c.id || '') ? 5000 : 150); } catch (e) {} try { if (window.C5 && C5.suavizarPuntos) P = C5.suavizarPuntos(P, !c.lineal); } catch (e) {} try { P = ajustarAlturas(P.map(q => q.slice())); } catch (e) {} const t = trazo(P);   /* 9-dic tarde: el trazado, por la misma curva suave que el asfalto */
+  /* 14-dic (Carlos: «y si no se puede pues que se haga el mismo mecanismo de la vuelta automática, un "V" forzado»): donde la ruta da media vuelta en el sitio (giro de más de 150° en ±8 m),
+     el trazado hace lo mismo que la V: en los 15 m de antes se abre al borde derecho, da la vuelta en un semicírculo (radio según el ancho del camino, 1,2-3 m) y vuelve por el otro lado */
+  function curvaEnVueltas(P) { if (!P || P.length < 6) return P; const S = [0]; for (let k = 1; k < P.length; k++) S.push(S[k - 1] + Math.hypot(P[k][0] - P[k - 1][0], P[k][1] - P[k - 1][1]));
+    const puntas = []; for (let k = 1; k < P.length - 1; k++) { let j0 = k - 1, j1 = k + 1; while (j0 > 0 && S[k] - S[j0] < 8) j0--; while (j1 < P.length - 1 && S[j1] - S[k] < 8) j1++; if (S[k] - S[j0] < 6 || S[j1] - S[k] < 6) continue;
+      const ax = P[k][0] - P[j0][0], ay = P[k][1] - P[j0][1], bx = P[j1][0] - P[k][0], by = P[j1][1] - P[k][1], c = (ax * bx + ay * by) / ((Math.hypot(ax, ay) * Math.hypot(bx, by)) || 1);
+      if (c < -0.866) { const pr = puntas[puntas.length - 1]; if (!pr || S[k] - S[pr] > 40) puntas.push(k); else if (c < pr.c) puntas[puntas.length - 1] = k; } }
+    if (!puntas.length) return P; let Q = P; window.VUELTAS_FORZADAS = (window.VUELTAS_FORZADAS || 0) + puntas.length;
+    for (let pi = puntas.length - 1; pi >= 0; pi--) { const k = puntas[pi], T = Q[k], sk = S[k], L = 15; let i0 = k, i1 = k; while (i0 > 0 && sk - S[i0 - 1] <= L) i0--; while (i1 < Q.length - 1 && S[i1 + 1] - sk <= L) i1++;
+      const ux0 = T[0] - Q[i0][0], uy0 = T[1] - Q[i0][1], Lu = Math.hypot(ux0, uy0) || 1, ux = ux0 / Lu, uy = uy0 / Lu, nx = -uy, ny = ux;
+      let w = 3; try { const cc = C5.carreteraCerca(T[0], T[1]); if (cc && cc.d < cc.w + 2) w = cc.w; } catch (e) {} const r = Math.max(1.2, Math.min(3, w - 0.6)), sm = t => t * t * (3 - 2 * t), nuevo = [];
+      for (let q = i0; q < k; q++) { const t = sm(Math.max(0, Math.min(1, (S[q] - (sk - L)) / L))); nuevo.push([Q[q][0] - nx * r * t, Q[q][1] - ny * r * t].concat(Q[q].slice(2))); }
+      for (let f = 0; f <= 12; f++) { const fi = f / 12 * Math.PI; nuevo.push([T[0] + (-nx * Math.cos(fi) + ux * Math.sin(fi)) * r, T[1] + (-ny * Math.cos(fi) + uy * Math.sin(fi)) * r].concat(T.slice(2))); }
+      for (let q = k + 1; q <= i1; q++) { const t = sm(Math.max(0, Math.min(1, ((sk + L) - S[q]) / L))); nuevo.push([Q[q][0] + nx * r * t, Q[q][1] + ny * r * t].concat(Q[q].slice(2))); }
+      Q = Q.slice(0, i0).concat(nuevo, Q.slice(i1 + 1)); }
+    return Q; }
+  window.curvaEnVueltasSim = curvaEnVueltas;
+  function iniciarCircuito(ci, sen, k0, acceso, ent) { const c = CIRC.lista[ci]; if (c.lineal && !c._red) { c.p = porCarretera(c.p); c._red = true; } let P = c.p.map(q => q.slice()); if (k0) P = P.slice(k0).concat(P.slice(0, k0)); if (sen) P.reverse(); try { if (c.lineal) P = quitarIdaYVuelta(P, /^ruta-/.test(c.id || '') ? 5000 : 150); } catch (e) {} try { if (c.lineal) P = curvaEnVueltas(P); } catch (e) {} try { if (window.C5 && C5.suavizarPuntos) P = C5.suavizarPuntos(P, !c.lineal); } catch (e) {} try { P = ajustarAlturas(P.map(q => q.slice())); } catch (e) {} const t = trazo(P);   /* 9-dic tarde: el trazado, por la misma curva suave que el asfalto */
     CIRC.activo = true; CIRC.c = c; CIRC.ci = ci; CIRC.P = t.P; CIRC.S = t.S; CIRC.L = t.L; try { window.SECTORES && SECTORES.preparar(t.P); } catch (e) {}   /* 9-dic: sectores para récords */ CIRC.s = 0; CIRC.vuelta = 1; CIRC.n = c.vueltas || 3; CIRC.fin = false;
     CIRC.A = acceso && acceso.length > 1 ? trazo(acceso) : null; CIRC.ent = ent || null; CIRC.fase = CIRC.A ? 0 : 1;   /* fase 0: acceso de ida · 1: vueltas · 2: acceso de vuelta */
     if (!ent) { Rodar.km = 0; Rodar.v = 0; }
@@ -1214,7 +1230,7 @@ header .sz-logo{white-space:nowrap}.sz-volver{white-space:nowrap}.sz-logo{font:8
     if (d.i != null) { aplicarCuando(); CIRC.activo = false; const q = aXZ(SITIOS[+d.i][1], SITIOS[+d.i][2]); if (!Rodar.salirDesde(q.x, -q.z)) return; empezar(); } };
   /* 10-dic noche (Carlos: «quítalas, son malas… ya haremos rutas buenas poco a poco; quita las que procedan de rutas antiguas»): las 20 rutas viejas (terreno/rutas-motor: Clásicas, Anillo) ya no se cargan; los ficheros se quedan */
   // fetch('terreno/rutas-motor/indice.json?v=R1').then(r_ => r_.json()).then(L => { RUTAS = L; pintarPortada(); }).catch(() => {});
-  fetch('terreno/catalogo-motor.json?v=K9').then(r_ => r_.json()).then(C => { CATN = C; mezclarMisRutas(); }).catch(() => {});
+  fetch('terreno/catalogo-motor.json?v=K10').then(r_ => r_.json()).then(C => { CATN = C; mezclarMisRutas(); }).catch(() => {});
   /* 13-dic (Carlos: «quiero diseñar rutas sobre el mapa y que se guarden en el catálogo»): las rutas diseñadas (diseno-motor.js) son rutas del catálogo de la zona «Mis rutas» */
   function mezclarMisRutas() { if (!CATN) return; let M = []; try { M = JSON.parse(localStorage.getItem('simulador-mis-rutas') || '[]') || []; } catch (e) {}
     CATN.rutas = CATN.rutas.filter(r => !r.mia).concat(M.map(r => Object.assign({}, r, { mia: true, zona: 'Mis rutas' }))); CATN.zonas = CATN.zonas.filter(z => z !== 'Mis rutas'); if (M.length) CATN.zonas.unshift('Mis rutas');
@@ -1876,7 +1892,7 @@ header .sz-logo{white-space:nowrap}.sz-volver{white-space:nowrap}.sz-logo{font:8
 <script src="recursos/ficha-ajustes-motor.js?v=FA14"></script>
 <script src="recursos/ecg-motor.js?v=EC1"></script>
 <script src="recursos/menus-motor.js?v=ME12u"></script>
-<script src="recursos/tramos-hoja-motor.js?v=TH3"></script>
+<script src="recursos/tramos-hoja-motor.js?v=TH4"></script>
 <script src="recursos/diseno-motor.js?v=DR1"></script>
 <script src="recursos/garaje-motor.js?v=GA2"></script>
 <script src="recursos/semana-motor.js?v=S3"></script>

@@ -41,6 +41,12 @@ window.C5 = (function () {
     out.push(P[n - 1]); return out; }
   C.suavizarPuntos = suavizarPuntos;
   /* rehace la altura donde un tramo de VENT m pasa de LIM; devuelve estadísticas. Modifica e.p[k][2] solo si aplicar */
+  /* 14-dic (revisión de la red: 28 casas cuya planta se mete en la calzada, hasta 3,3 m; captura en Vicálvaro: la cámara contra una pared en mitad de la calle):
+     al cargar la pieza, la casa que pisa una calzada más de medio metro no se pone (mejor un hueco que una casa en la calle). Puentes y túneles no cuentan */
+  function quitarCasasEnCalzada(P) { if (!P.casas || !P.casas.length) return; const antes = P.casas.length;
+    P.casas = P.casas.filter(c => { const p = c.p; if (!p || p.length < 3) return true; const pts = p.concat(p.map((q, i) => [(q[0] + p[(i + 1) % p.length][0]) / 2, (q[1] + p[(i + 1) % p.length][1]) / 2]));
+      for (const q of pts) { const cc = carreteraCerca(q[0], q[1]); if (cc && cc.sup !== 5 && cc.sup !== 3 && cc.d < cc.w - 0.5) return false; } return true; });
+    C.casasQuitadasCalzada = (C.casasQuitadasCalzada || 0) + (antes - P.casas.length); }
   function limitarPendientesRed (aristas, LIM, VENT, aplicar) { LIM = LIM || 0.15; VENT = VENT || 50; const st = { aristas: 0, tocadas: 0, m: 0, dzMax: 0, peorAntes: 0, peorDespues: 0, tierra: 0, asfalto: 0 };
     for (const e of aristas) { const P = e.p, n = P.length; if (n < 3) continue; st.aristas++;
       const s = [0]; for (let k = 1; k < n; k++) s.push(s[k - 1] + Math.hypot(P[k][0] - P[k - 1][0], P[k][1] - P[k - 1][1])); const L = s[n - 1]; if (L < VENT * 0.8) continue;
@@ -56,8 +62,10 @@ window.C5 = (function () {
          Ahora el redondeo se va apagando en los 20 m de alrededor de lo tocado, sin corte */
       const dCh = new Array(n).fill(1e9); for (let k = 0; k < n; k++) if (Math.abs(z[k] - z0[k]) > 0.01) dCh[k] = 0;
       for (let k = 1; k < n; k++) dCh[k] = Math.min(dCh[k], dCh[k - 1] + (s[k] - s[k - 1])); for (let k = n - 2; k >= 0; k--) dCh[k] = Math.min(dCh[k], dCh[k + 1] + (s[k + 1] - s[k]));
+      /* 14-dic: la media se hace por METROS (altura interpolada cada metro), no por puntos: con puntos a 1,5 m y a 6 m la media por puntos dejaba dientes de 20-50 cm */
+      const zEn = sv => { if (sv <= 0) return z[0]; if (sv >= s[n - 1]) return z[n - 1]; let lo = 0, hi = n - 1; while (hi - lo > 1) { const md = (lo + hi) >> 1; if (s[md] <= sv) lo = md; else hi = md; } const u = (sv - s[lo]) / ((s[hi] - s[lo]) || 1); return z[lo] + (z[hi] - z[lo]) * u; };
       const zr = z.slice(); for (let k = 1; k < n - 1; k++) { const w = Math.max(0, 1 - dCh[k] / 20); if (w <= 0) continue;
-        let sm = 0, c = 0; for (let q = k; q >= 0 && s[k] - s[q] <= 15; q--) { sm += z[q]; c++; } for (let q = k + 1; q < n && s[q] - s[k] <= 15; q++) { sm += z[q]; c++; } zr[k] = z[k] + (sm / c - z[k]) * w; }
+        let sm = 0, c = 0; for (let t = -15; t <= 15; t++) { sm += zEn(s[k] + t); c++; } zr[k] = z[k] + (sm / c - z[k]) * w; }
       let cambia = 0, dz = 0; for (let k = 0; k < n; k++) { const d = Math.abs(zr[k] - z0[k]); if (d > 0.05 && k) cambia += s[k] - s[k - 1]; dz = Math.max(dz, d); }
       if (cambia > 0) { st.tocadas++; st.m += cambia; st.dzMax = Math.max(st.dzMax, dz); const f = P[Math.floor(n / 2)][3]; if (f === 4) st.tierra++; else st.asfalto++;
         st.lista = st.lista || []; if (dz > 8) st.lista.push([aristas.indexOf(e), Math.round(dz), Math.round(cambia), +(g * 100).toFixed(1)]); }
@@ -413,7 +421,7 @@ function carreteraCerca(x, y, sinPuente) { const k = Math.floor(x / PZ) + '_' + 
         const jl = new DataView(ab).getUint32(0, true), P = JSON.parse(new TextDecoder().decode(new Uint8Array(ab, 4, jl))), N = P.nx * P.ny; let o = 4 + jl;
         P.h = new Int16Array(ab.slice(o, o + N * 2)); o += N * 2;
         { const R = 3, A = new Int16Array(N), B = new Int16Array(N); for (let j = 0; j < P.ny; j++) for (let i = 0; i < P.nx; i++) { let m = 32767; for (let d = -R; d <= R; d++) { const ii = i + d; if (ii < 0 || ii >= P.nx) continue; const v = P.h[j * P.nx + ii]; if (v >= 0 && v < m) m = v; } A[j * P.nx + i] = m; }
-          for (let j = 0; j < P.ny; j++) for (let i = 0; i < P.nx; i++) { let m = 32767; for (let d = -R; d <= R; d++) { const jj = j + d; if (jj < 0 || jj >= P.ny) continue; const v = A[jj * P.nx + i]; if (v < m) m = v; } B[j * P.nx + i] = m; } P.hmin = B; } P.t = new Int16Array(ab.slice(o, o + N * 2)); o += N * 2; P.tp = new Uint8Array(ab.slice(o, o + N)); despejarCalzadas(P);
+          for (let j = 0; j < P.ny; j++) for (let i = 0; i < P.nx; i++) { let m = 32767; for (let d = -R; d <= R; d++) { const jj = j + d; if (jj < 0 || jj >= P.ny) continue; const v = A[jj * P.nx + i]; if (v < m) m = v; } B[j * P.nx + i] = m; } P.hmin = B; } P.t = new Int16Array(ab.slice(o, o + N * 2)); o += N * 2; P.tp = new Uint8Array(ab.slice(o, o + N)); despejarCalzadas(P); try { quitarCasasEnCalzada(P); } catch (e) { C.errorCasasCalzada = String(e).slice(0, 200); }
         PUE.set(k, P); C.pueblosHechos = [...PUE.keys()]; hacerPueblo(P).catch(e => { C.errorPueblos = 'dibujar ' + k + ': ' + String(e && e.message || e).slice(0, 200); }); return P; }
       catch (e) { C.errorPueblos = 'cargar ' + k + ': ' + String(e && e.message || e).slice(0, 200); PUEM.delete(k); return null; } })();
     PUEM.set(k, pr); return pr; }
