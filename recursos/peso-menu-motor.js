@@ -12,3 +12,19 @@
     if (!c.fecha || u.f >= c.fecha) A.carlos = { kg: Math.round(+u.kg * 10) / 10, fecha: u.f, altura: c.altura || (e.perfil && +e.perfil.altura) || null, de: 'Menú Semanal' };
   } catch (err) {}
 })();
+
+/* 14-dic (Carlos: «los bloques eran de 133, difícil hacer media de 144»). El simulador nuevo no leía el FTP del plan:
+   usaba el que hubiera guardado en este aparato y, si no había, 180. Las sesiones KHB van en % del FTP, así que con 180
+   pedía un 8 % menos de lo previsto (133 W en vez de 144) y contaba la carga con otro FTP.
+   Aquí se lee el FTP del plan (recursos/eftp-app.js, el mismo fichero que usaba el simulador viejo y que se publica solo)
+   y se guarda como FTP del simulador de Carlos (el de Susana no se toca). Si el fichero no llega, se queda lo que hubiera. */
+(function () {
+  try {
+    fetch('recursos/eftp-app.js?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : null).then(t => {
+      if (!t) return; const m = t.match(/\{[\s\S]*\}/); if (!m) return; const E = JSON.parse(m[0]);
+      const pon = (clave, f) => { f = Math.round(+f); if (!(f >= 60 && f <= 450)) return; try { if (localStorage.getItem(clave) !== String(f)) localStorage.setItem(clave, String(f)); } catch (e) {} };
+      pon('simulador-ftp', (E.carlos && E.carlos.ftp) || E.ftp);
+      window.FTP_PLAN = { carlos: +((E.carlos && E.carlos.ftp) || E.ftp) || null, susana: +(E.susana && E.susana.ftp) || null, fecha: E.fecha || null };
+    }).catch(() => {});
+  } catch (err) {}
+})();

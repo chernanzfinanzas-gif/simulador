@@ -3,7 +3,7 @@
    Lo mismo que la página 3D C5 (terreno IGN plegado a la carretera, carretera suave con color por firme, cruces fundidos),
    dibujado en la escena de la v399. Coordenadas C5: X este, Y norte (metros desde M.origen); en la v399: x este, z = -norte, desde el inicio de la ruta. */
 window.C5 = (function () {
-  const VERP = '7dic-80';  const VRED = '14dic-vic2';   /* 14-dic (Vicálvaro nuevo): la red y los ficheros que la citan por número de tramo (puentes, presas, pasos a nivel, desvíos) se piden con esta marca, para que el navegador no mezcle la red nueva con una copia vieja de los puentes */  window.VRED_SIM = VRED;   // 5-dic: versión de los datos de pueblos (cambiarla al regenerarlos: si no, el navegador usa la copia vieja)
+  const VERP = '7dic-80';  const VRED = '14dic-vic3';   /* 14-dic (Vicálvaro nuevo): la red y los ficheros que la citan por número de tramo (puentes, presas, pasos a nivel, desvíos) se piden con esta marca, para que el navegador no mezcle la red nueva con una copia vieja de los puentes */  window.VRED_SIM = VRED;   // 5-dic: versión de los datos de pueblos (cambiarla al regenerarlos: si no, el navegador usa la copia vieja)
   /* N2: quitar las grietas largas de la foto del asfalto (al repetirse salen como rayas). Copiada tal cual del simulador (R10); va dentro del mundo para no depender de la página vieja */
   function limpiarGrietas(im){ const W = im.naturalWidth || im.width, H = im.naturalHeight || im.height, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'); g.drawImage(im, 0, 0);
   const D = g.getImageData(0, 0, W, H), a = D.data, m = document.createElement('canvas'), k = 32; m.width = k; m.height = k; const gm = m.getContext('2d'); gm.drawImage(im, 0, 0, k, k);
@@ -67,7 +67,8 @@ window.C5 = (function () {
   const ZONAS_ALISAR = [{ n: 'Vicálvaro y Cerro Almodóvar', x0: 49500, x1: 57500, y0: 38000, y1: 46500 }];
   function alisarAlturasZonas(A) { const st = { tramos: 0, antes: 0, despues: 0 };
     const peor20 = (P, c) => { let mx = 0, j = 0; for (let k = 0; k < P.length; k++) { while (j < P.length - 1 && c[j] - c[k] < 20) j++; if (c[j] - c[k] >= 15) mx = Math.max(mx, Math.abs(P[j][2] - P[k][2]) / (c[j] - c[k])); } return mx; };
-    for (const e of A) { const P = e.p, n = P.length; if (n < 3 || !ZONAS_ALISAR.some(z => P.some((q, k) => k % 4 === 0 && q[0] > z.x0 && q[0] < z.x1 && q[1] > z.y0 && q[1] < z.y1))) continue;
+    for (const e of A) { const P = e.p, n = P.length; if (e.a >= 990000000000 || e.b >= 990000000000) continue;   /* 14-dic: los tramos del callejero nuevo ya vienen con la altura del terreno */
+      if (n < 3 || !ZONAS_ALISAR.some(z => P.some((q, k) => k % 4 === 0 && q[0] > z.x0 && q[0] < z.x1 && q[1] > z.y0 && q[1] < z.y1))) continue;
       const c = [0]; for (let k = 1; k < n; k++) c.push(c[k - 1] + Math.hypot(P[k][0] - P[k - 1][0], P[k][1] - P[k - 1][1])); const L = c[n - 1]; if (L < 30) continue;
       const W = /GPX/i.test(e.n || '') ? 90 : 40, z0 = P.map(q => q[2]), zr = new Array(n); let lo = 0, hi = 0;
       for (let k = 0; k < n; k++) { const h = Math.min(W, c[k], L - c[k]); if (h < 1) { zr[k] = z0[k]; continue; } let s = 0, w = 0;

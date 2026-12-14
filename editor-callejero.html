@@ -179,7 +179,12 @@ function conservar(pz) { cambio(); S.conservadas.push(clavePieza(pz));
 function nodoEn(p, ancla) { for (const id in S.nodos) { const n = S.nodos[id]; if (dist([n.x, n.y], p) < 0.3) return id; }
   const id = 'n' + S.sigN++; S.nodos[id] = { id, x: p[0], y: p[1] }; if (ancla) S.nodos[id].ancla = ancla; return id; }
 const gradoDe = () => { const g = {}; for (const c of Object.values(S.calles)) { g[c.a] = (g[c.a] || 0) + 1; g[c.b] = (g[c.b] || 0) + 1; } return g; };
-function partirCalle(cid, seg, p) { /* parte la calle cid en el punto p del segmento seg; devuelve el nodo */ const c = S.calles[cid], nid = nodoEn(p);
+function partirCalle(cid, seg, p) { /* parte la calle cid en el punto p del segmento seg; devuelve el nodo */
+  /* 14-dic (fallo encontrado al aplicar el parche de Moratalaz y Retiro: 7 calles atadas a un cruce que no era el suyo): el número de segmento puede ser viejo si la calle ya se partió en este mismo trazo; se busca el segmento real más cercano al punto, en esta calle o en sus trozos */
+  { let mejor = null, md = 1e9; const mira = cc => { for (let i = 1; i < cc.p.length; i++) { const a = cc.p[i - 1], b = cc.p[i], dx = b[0] - a[0], dy = b[1] - a[1], l2 = dx * dx + dy * dy || 1e-9, t = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / l2)), d = Math.hypot(p[0] - a[0] - dx * t, p[1] - a[1] - dy * t); if (d < md) { md = d; mejor = { id: cc.id, seg: i - 1 }; } } };
+    if (S.calles[cid]) mira(S.calles[cid]); if (md > 0.5) for (const cc of Object.values(S.calles)) if (cc.id !== cid) mira(cc);
+    if (mejor && md < 3) { cid = mejor.id; seg = mejor.seg; } }
+  const c = S.calles[cid], nid = nodoEn(p);
   const limpio = Q => Q.filter((q, i) => !i || dist(q, Q[i - 1]) > 0.05);
   const p1 = limpio(c.p.slice(0, seg + 1).concat([p])), p2 = limpio([p].concat(c.p.slice(seg + 1))); if (largo(p1) < 0.3) return c.a; if (largo(p2) < 0.3) return c.b;
   const id2 = 'c' + S.sigC++; S.calles[id2] = { id: id2, a: nid, b: c.b, n: c.n, f: c.f, p: p2 }; c.b = nid; c.p = p1; return nid; }
@@ -316,7 +321,10 @@ document.addEventListener('keydown', e => { if (e.target.tagName === 'INPUT' || 
   else if (e.ctrlKey && e.key.toLowerCase() === 'y') { e.preventDefault(); rehacer(); } });
 
 /* ===== Guardar y abrir parche ===== */
-$('bExportar').onclick = () => { if (!S.zona) { estado('Marca primero la zona', 1500); return; } const g = gradoDe();
+$('bExportar').onclick = () => { if (!S.zona) { estado('Marca primero la zona', 1500); return; }
+  /* 14-dic: ningún extremo atado a un cruce que no es el suyo (si pasara, el extremo recibe su propio cruce donde está dibujado) */
+  for (const c of Object.values(S.calles)) { for (const [lado, q] of [['a', c.p[0]], ['b', c.p[c.p.length - 1]]]) { const n = S.nodos[c[lado]]; if (!n || dist([n.x, n.y], q) > 1) { const id = 'n' + S.sigN++; S.nodos[id] = { id, x: q[0], y: q[1] }; c[lado] = id; } } }
+  const g = gradoDe();
   const out = { tipo: 'parche-callejero', v: 1, fecha: new Date().toLocaleString('es-ES'), nombre: S.nombre || $('zNombre').value.trim() || 'zona', origen: O, kx: KX, ky: KY,
     zona: S.zona.map(v => +v.toFixed(2)), conservadas: S.conservadas,
     anclas: anclas.map(a => ({ ei: a.ei, k: a.k, x: +a.x.toFixed(2), y: +a.y.toFixed(2), n: a.n })),
