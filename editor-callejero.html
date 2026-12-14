@@ -91,7 +91,7 @@ input[type=text],select{width:100%;padding:7px 8px;border:1px solid var(--linea)
   <p class="sub">El parche se descarga en tu carpeta Descargas. Las alturas sin saltos se calculan al aplicarlo al simulador, con su propio terreno.</p>
 
   <h2>Mapa</h2>
-  <div class="leyenda"><span><i style="background:#2a5d8f"></i>Red actual</span><span><i style="background:#9e3b32"></i>Se quita</span><span><i style="background:#e0741c"></i>Calle nueva</span><span><i style="background:#8e44ad"></i>Circuitos CX</span></div>
+  <div class="leyenda"><span><i style="background:#2a5d8f"></i>Red actual</span><span><i style="background:#9e3b32"></i>Se quita</span><span><i style="background:#e0741c"></i>Asfalto</span><span><i style="background:#5a3210"></i>Tierra</span><span><i style="background:#1f8a4c"></i>Camino</span><span><i style="background:#d62f8a"></i>Carril bici</span><span><i style="background:#8e44ad"></i>Circuitos CX</span></div>
   <p class="sub">Teclas: <b>N</b> calle nueva · <b>Intro</b> o doble clic terminar · <b>Esc</b> cancelar · <b>Supr</b> borrar · <b>Ctrl+Z</b> deshacer.</p>
 </div>
 <div id="mapa"></div>
@@ -105,7 +105,7 @@ input[type=text],select{width:100%;padding:7px 8px;border:1px solid var(--linea)
 let O = [40.016034, -4.236414], KX = 84437.60506571448, KY = 110574;
 const aXY = ll => [(ll.lng - O[1]) * KX, (ll.lat - O[0]) * KY];
 const aLL = (x, y) => L.latLng(y / KY + O[0], x / KX + O[1]);
-const FIRME = { 1: { t: 'Asfalto', c: '#e0741c', w: 5 }, 4: { t: 'Pista de tierra', c: '#b8761e', w: 4 }, 2: { t: 'Camino', c: '#c7932f', w: 3 }, 0: { t: 'Paseo', c: '#d79b5a', w: 3 } };
+const FIRME = { 1: { t: 'Asfalto', c: '#e0741c', w: 5 }, 4: { t: 'Pista de tierra', c: '#5a3210', w: 5 }, 2: { t: 'Camino', c: '#1f8a4c', w: 4 }, 0: { t: 'Paseo', c: '#d62f8a', w: 4 } };   /* 13-dic (Carlos: «había puesto tierra pero me ha dibujado todo como asfalto»): eran dos naranjas casi iguales; ahora cada firme con su color */
 const $ = id => document.getElementById(id);
 const estado = (t, ms) => { const e = $('estado'); e.textContent = t; e.style.display = t ? 'block' : 'none'; clearTimeout(estado.t); if (ms) estado.t = setTimeout(() => e.style.display = 'none', ms); };
 
@@ -289,7 +289,7 @@ function revisar() { const g = gradoDe(), cs = Object.values(S.calles), av = [];
   av.slice(0, 30).forEach(a => { const d = document.createElement('div'); d.className = 'aviso'; d.textContent = a.t; d.onclick = () => { map.setView(aLL(a.p[0], a.p[1]), Math.max(map.getZoom(), 18)); if (a.c) { sel = a.c; todo(); } }; $('avisos').appendChild(d); }); }
 
 /* ===== Herramientas ===== */
-function usar(h) { if (herramienta === 'dibujar' && h !== 'dibujar' && trazo.length) terminarTrazo(); herramienta = herramienta === h ? null : h; zonaA = null;
+function usar(h) { if (h === 'dibujar' && herramienta !== 'dibujar') setTimeout(() => estado('Dibujando: ' + FIRME[+$('selFirme').value].t, 2200), 0); if (herramienta === 'dibujar' && h !== 'dibujar' && trazo.length) terminarTrazo(); herramienta = herramienta === h ? null : h; zonaA = null;
   $('bZona').classList.toggle('on', herramienta === 'zona'); $('bDibujar').classList.toggle('on', herramienta === 'dibujar'); $('bMover').classList.toggle('on', herramienta === 'mover');
   document.body.classList.toggle('dibujando', herramienta === 'dibujar' || herramienta === 'zona');
   $('ayudaHerr').textContent = herramienta === 'zona' ? 'Pulsa una esquina de la zona y luego la contraria.' :
@@ -297,7 +297,10 @@ function usar(h) { if (herramienta === 'dibujar' && h !== 'dibujar' && trazo.len
     herramienta === 'mover' ? 'Arrastra los cruces y los puntos de la calle seleccionada. Las uniones con la red (naranja) no se mueven.' :
     'Dentro de la zona, la red actual sale en rojo discontinuo: es lo que se quitará. Pulsa un tramo rojo para conservarlo (pasa a editable).';
   estado(herramienta === 'zona' ? 'Pulsa la primera esquina' : '', 1500); pintarNuevas(); }
-$('bZona').onclick = () => usar('zona'); $('bDibujar').onclick = () => usar('dibujar'); $('bMover').onclick = () => usar('mover');
+$('bZona').onclick = () => usar('zona'); $('bDibujar').onclick = () => usar('dibujar');
+/* 13-dic (Carlos: «el selector no había conservado lo de pista de tierra y dibujé todo como asfalto»): al recargar volvía a Asfalto; ahora se recuerda */
+try { const v_ = localStorage.getItem('editorCallejero.firme'); if (v_ != null && FIRME[+v_]) $('selFirme').value = v_; } catch (e) {}
+$('selFirme').addEventListener('change', () => { try { localStorage.setItem('editorCallejero.firme', $('selFirme').value); } catch (e) {} estado('Firme de las calles nuevas: ' + FIRME[+$('selFirme').value].t, 1800); }); $('bMover').onclick = () => usar('mover');
 $('bDeshacer').onclick = deshacer; $('bRehacer').onclick = rehacer;
 $('zNombre').addEventListener('change', () => { cambio(); S.nombre = $('zNombre').value.trim(); guardarLocal(); });
 $('bIr').onclick = () => { if (S.zona) map.fitBounds([aLL(S.zona[0], S.zona[1]), aLL(S.zona[2], S.zona[3])]); else estado('Aún no hay zona', 1200); };
