@@ -68,7 +68,7 @@ window.TRAB = { n: {}, max: {}, ult: null };
 <script src="recursos/veh-gen.js?v=VG17"></script>
 <script src="recursos/vehiculos-motor.js?v=T15"></script>
 <script src="recursos/pieles.js?v=P1"></script>
-<script src="recursos/mundo-motor.js?v=M147"></script>
+<script src="recursos/mundo-motor.js?v=M149"></script>
 <script src="recursos/monumentos.js?v=N4"></script>
 <script src="recursos/peso-app.js?v=P1"></script>
 <script src="recursos/peso-menu-motor.js?v=PM1"></script>
@@ -127,7 +127,7 @@ window.TRAB = { n: {}, max: {}, ult: null };
         sk.update = function () { mi.copy(o.matrixWorld).invert(); for (let i = 0; i < this.bones.length; i++) { t.multiplyMatrices(mi, this.bones[i] ? this.bones[i].matrixWorld : o.matrixWorld).multiply(this.boneInverses[i]); t.toArray(this.boneMatrices, i * 16); } if (this.boneTexture) this.boneTexture.needsUpdate = true; }; }); } catch (e) { window.errorCiclista = String(e && e.stack || e).slice(0, 300); } })();
   /* CARTELES DE DESVÍO (Carlos, 4-dic): en cada cruce de 3 o más salidas, un cartel azul a la derecha 40 m antes, con la flecha, el pueblo al que lleva cada salida y los km (siguiendo la carretera, lo más recto posible). Datos: terreno/desvios.json */
   const DESV = { datos: null, hechos: new Map(), mat: new THREE.MeshLambertMaterial({ color: 0x8a8f96 }) };
-  fetch('terreno/desvios.json?v=14dic-vic4').then(r => r.json()).then(d => { DESV.datos = d; DESV.salida = new Map(); for (const c of d) for (const s of c.s) if (s.dest) DESV.salida.set(s.t + '_' + s.e, s); }).catch(() => {});
+  fetch('terreno/desvios.json?v=14dic-vic6').then(r => r.json()).then(d => { DESV.datos = d; DESV.salida = new Map(); for (const c of d) for (const s of c.s) if (s.dest) DESV.salida.set(s.t + '_' + s.e, s); }).catch(() => {});
   DESV.enCarretera = true;   /* Carlos (4-dic): ventana flotante con las opciones a 150 m y, además, «el cartel no muy grande en el cruce para verlo visualmente» */
   function flecha(g) { const a = g * 180 / Math.PI; return Math.abs(a) < 25 ? '↑' : a > 0 ? (a > 110 ? '↰' : '←') : (a < -110 ? '↱' : '→'); }
   function panelDesvio(lineas) { const F = 'bold 84px system-ui, sans-serif', med = document.createElement('canvas').getContext('2d'); med.font = F; let ancho = 0; for (const l of lineas) ancho = Math.max(ancho, med.measureText(l[1]).width + med.measureText(l[2]).width); const W = Math.min(2048, Math.max(1024, Math.ceil(ancho + 260))), LH = 124, H = LH * lineas.length + 40, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d');
@@ -299,7 +299,7 @@ window.TRAB = { n: {}, max: {}, ult: null };
   window.PU = PU;
   /* ===== VÍAS Y TREN (Carlos, 4-dic: «vías rectas que no se adaptan al terreno… el tren aparezca por detrás y le adelante despacio con gente mirando por la ventana… paso a nivel con barreras… mejorar el tren») ===== */
   const TR = { lineas: null, celdas: new Map(), hechas: new Map(), pn: [], pnHechos: new Map(), tren: null, espera: 20, ultPN: new Set() };
-  Promise.all([fetch('terreno/vias-motor.json?v=7dic80').then(r => r.json()), fetch('terreno/pasos-nivel.json?v=14dic-vic4').then(r => r.json())]).then(([V, PN]) => {
+  Promise.all([fetch('terreno/vias-motor.json?v=7dic80').then(r => r.json()), fetch('terreno/pasos-nivel.json?v=14dic-vic6').then(r => r.json())]).then(([V, PN]) => {
     TR.lineas = V.map(L => { const S = [0]; for (let k = 1; k < L.length; k++) S.push(S[k - 1] + Math.hypot(L[k][0] - L[k - 1][0], L[k][1] - L[k - 1][1])); return { P: L, S, L: S[S.length - 1] }; });
     TR.lineas.forEach((ln, li) => { let cel = null, ini = 0; const P = ln.P; const poner = (c, a, b) => { if (!TR.celdas.has(c)) TR.celdas.set(c, []); TR.celdas.get(c).push([li, a, b]); };
       for (let k = 0; k < P.length; k++) { const c = Math.floor(P[k][0] / 1000) + '_' + Math.floor(P[k][1] / 1000); if (c !== cel) { if (cel !== null) poner(cel, ini, k); cel = c; ini = Math.max(0, k - 1); } } if (cel !== null) poner(cel, ini, P.length - 1); });
@@ -572,7 +572,7 @@ window.TRAB = { n: {}, max: {}, ult: null };
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
       grupo.add(new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: COLPISTA[f] || 0xa07a4e, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -6 }))); k = b + 1; }
     esc.add(grupo); return grupo; }
-  fetch('terreno/circuitos-motor.json?v=6dic44').then(r => r.json()).then(L => { CIRC.lista = L;
+  fetch('terreno/circuitos-motor.json?v=14dic-cx').then(r => r.json()).then(L => { CIRC.lista = L;
     }).catch(() => {});
   function trazo(P) { const S = [0]; for (let k = 1; k < P.length; k++) S.push(S[k - 1] + Math.hypot(P[k][0] - P[k - 1][0], P[k][1] - P[k - 1][1])); return { P, S, L: S[S.length - 1] || 0 }; }
   /* 10-dic (Carlos: «la pista del ciclocross de Prádena está debajo del pavimento mucho rato»): la altura guardada del circuito no es la de las calles que se dibujan.
@@ -666,7 +666,7 @@ window.TRAB = { n: {}, max: {}, ult: null };
   window.CIRC = CIRC;
   /* ===== ENTRADAS A LOS CIRCUITOS desde la red (Carlos, 4-dic: «los caminos por lo menos con su cruce de acceso al circuito») ===== */
   const ENT = { lista: null, hechos: new Map(), panel: null, sel: 0, ult: -1, dPrev: new Map() };
-  fetch('terreno/entradas-circuitos.json').then(r => r.json()).then(L => { L.forEach((e, i) => e.i = i); ENT.lista = L; }).catch(() => {});
+  fetch('terreno/entradas-circuitos.json?v=14dic-cx').then(r => r.json()).then(L => { L.forEach((e, i) => e.i = i); ENT.lista = L; }).catch(() => {});
   function hacerCartelEntrada(E) { const R = C5.red().aristas; let b = null, bd = 1e9; for (const a of R) for (let k = 1; k < a.p.length; k++) { const d = Math.hypot(a.p[k][0] - E.x, a.p[k][1] - E.y); if (d < bd) { bd = d; b = [a.p[k - 1], a.p[k]]; } }
     const grupo = new THREE.Group(); grupo.name = 'entrada ' + E.nombre; grupo.userData.c5v = 'queda'; if (!b) { esc.add(grupo); return grupo; }
     let dx = b[1][0] - b[0][0], dy = b[1][1] - b[0][1]; const l = Math.hypot(dx, dy) || 1; dx /= l; dy /= l; const Z = b[1][2];
@@ -1214,7 +1214,7 @@ header .sz-logo{white-space:nowrap}.sz-volver{white-space:nowrap}.sz-logo{font:8
     if (d.i != null) { aplicarCuando(); CIRC.activo = false; const q = aXZ(SITIOS[+d.i][1], SITIOS[+d.i][2]); if (!Rodar.salirDesde(q.x, -q.z)) return; empezar(); } };
   /* 10-dic noche (Carlos: «quítalas, son malas… ya haremos rutas buenas poco a poco; quita las que procedan de rutas antiguas»): las 20 rutas viejas (terreno/rutas-motor: Clásicas, Anillo) ya no se cargan; los ficheros se quedan */
   // fetch('terreno/rutas-motor/indice.json?v=R1').then(r_ => r_.json()).then(L => { RUTAS = L; pintarPortada(); }).catch(() => {});
-  fetch('terreno/catalogo-motor.json?v=K8').then(r_ => r_.json()).then(C => { CATN = C; mezclarMisRutas(); }).catch(() => {});
+  fetch('terreno/catalogo-motor.json?v=K9').then(r_ => r_.json()).then(C => { CATN = C; mezclarMisRutas(); }).catch(() => {});
   /* 13-dic (Carlos: «quiero diseñar rutas sobre el mapa y que se guarden en el catálogo»): las rutas diseñadas (diseno-motor.js) son rutas del catálogo de la zona «Mis rutas» */
   function mezclarMisRutas() { if (!CATN) return; let M = []; try { M = JSON.parse(localStorage.getItem('simulador-mis-rutas') || '[]') || []; } catch (e) {}
     CATN.rutas = CATN.rutas.filter(r => !r.mia).concat(M.map(r => Object.assign({}, r, { mia: true, zona: 'Mis rutas' }))); CATN.zonas = CATN.zonas.filter(z => z !== 'Mis rutas'); if (M.length) CATN.zonas.unshift('Mis rutas');
@@ -1312,10 +1312,19 @@ header .sz-logo{white-space:nowrap}.sz-volver{white-space:nowrap}.sz-logo{font:8
   let LIMPIA = false; function pantallaLimpia() { LIMPIA = !LIMPIA; if (LIMPIA) esconderTodo(); else devolverTodo(); for (const id of ['marcador', 'calle', 'ayuda', 'rivales3d', 'clasifPanel', 'ordenes3d']) { const e = $(id); if (e) e.style.visibility = LIMPIA ? 'hidden' : ''; }   /* 10-dic: como el viejo (body.limpia), también la clasificación y las órdenes */ if (MAPA.cv && !MAPA.embebido) MAPA.cv.style.visibility = LIMPIA ? 'hidden' : '';   /* 10-dic (Carlos: «doy Z y tengo que dar cuatro veces K»): como el viejo, Z limpia también el mapa y el panel de carrera */ if ($('marcador')) $('marcador').dataset.limpia = LIMPIA ? '1' : ''; aviso(LIMPIA ? 'Pantalla limpia · Z para volver' : 'Datos a la vista'); }
   /* menú rodando (Y): cámara, hora, tiempo y época; se maneja con las flechas y A (o el ratón) */
   const MENU = { abierto: false, f: 0 };
+  /* 14-dic: calidad. Las dos palancas medidas en el PC de Carlos: resolución y sombras (7-dic: con sombras 30 imágenes/s, sin ellas 60). Se cambia solo al elegirla (cambiar la resolución para la imagen ~0,2 s) y se recuerda */
+  const CALIDAD = { v: 'alta', base: null };
+  function ponerCalidad(v) { const R = window.v3 && v3.r; if (!R) return; if (CALIDAD.base == null) CALIDAD.base = R.getPixelRatio(); const f = { alta: 1, media: 0.8, baja: 0.6 }[v] || 1; CALIDAD.v = v in { alta: 1, media: 1, baja: 1 } ? v : 'alta';
+    R.setPixelRatio(CALIDAD.base * f); if (window.RIT && RIT.res) RIT.res.base = CALIDAD.base * f;
+    const som = CALIDAD.v !== 'baja'; if (R.shadowMap.enabled !== som) { R.shadowMap.enabled = som; v3.escena.traverse(o => { if (o.material) [].concat(o.material).forEach(m => m.needsUpdate = true); }); }
+    try { localStorage.setItem('calidadSim', CALIDAD.v); } catch (e) {} }
+  window.ponerCalidad = ponerCalidad;
+  (function calidadGuardada() { if (!(window.v3 && v3.r && v3.escena)) return setTimeout(calidadGuardada, 1000); let v = 'alta'; try { v = localStorage.getItem('calidadSim') || 'alta'; } catch (e) {} if (CALIDAD.base == null) CALIDAD.base = v3.r.getPixelRatio(); if (v !== 'alta') ponerCalidad(v); })();
   const FILAS_MENU = () => [['Cámara', NOMCAM.map((n, i) => [i, n.replace(/^Cámara \d: /, '')]), VISTA.modo, v => ponerCamara(+v)],
     ['Hora', [['ahora', 'Ahora'], [8, '8:00'], [11, '11:00'], [14, '14:00'], [17.5, '17:30'], [19, '19:00'], [21, '21:00'], [23, '23:00']], PTD.hora, v => { PTD.hora = v === 'ahora' ? v : +v; aplicarCuando(); }],
     ['Tiempo', [['no', 'Despejado'], ['nubes', 'Nubes'], ['niebla', 'Niebla'], ['si', 'Lluvia']], PTD.tiempo, v => { PTD.tiempo = v; aplicarCuando(); }],
     ['Época', [['hoy', 'Hoy'], ['primavera', 'Primavera'], ['verano', 'Verano'], ['otono', 'Otoño'], ['invierno', 'Invierno']], PTD.epoca, v => { PTD.epoca = v; aplicarCuando(); }],
+    ['Calidad', [['alta', 'Alta'], ['media', 'Media · 80 % de resolución'], ['baja', 'Baja · 60 % y sin sombras']], CALIDAD.v, v => ponerCalidad(v)],   /* 14-dic (Carlos: «GPU al 96 % todo el rato… empieza a ir a saltos»): selector de calidad */
     ['Webcam', [['no', 'Apagada'], ['si', '📷 Encendida']], window.GRABAR_SIM && GRABAR_SIM.camaraOn() ? 'si' : 'no', v => { if (window.GRABAR_SIM && (v === 'si') !== GRABAR_SIM.camaraOn()) GRABAR_SIM.alternarCamara(); }],   /* 12-dic: como el menú TV del diseño */
     ['Grabar', [['no', 'Parado'], ['si', '⏺ Grabando']], window.GRABAR_SIM && GRABAR_SIM.grabando() ? 'si' : 'no', v => { if (window.GRABAR_SIM && (v === 'si') !== GRABAR_SIM.grabando()) GRABAR_SIM.grabar(false); }],
     ['Pedaleo', [['bici', '🚴 Con la bici'], [100, 'Solo 100 W'], [150, 'Solo 150 W'], [200, 'Solo 200 W'], [250, 'Solo 250 W']], window.AUTO_PEDAL && AUTO_PEDAL.on ? AUTO_PEDAL.w : 'bici', v => { const A_ = window.AUTO_PEDAL; if (!A_) return; if (v === 'bici') { A_.on = false; if (!(APARATOS.potenciaViva && APARATOS.potenciaViva())) Rodar.pedalea = false; } else { A_.on = true; A_.w = +v; } }]].concat(window.GRUPO && rodando && GRUPO.conBots() ? [['Relevos', [['no', 'No'], ['si', 'Conmigo']], GRUPO.carrera && GRUPO.carrera.relevosYo ? 'si' : 'no', v => { const on = !!(GRUPO.carrera && GRUPO.carrera.relevosYo); if ((v === 'si') !== on) GRUPO.relevos(); }]] : []);   /* 10-dic: «Relevos conmigo» en el menú Y, como el viejo (con bots) */   /* 9-dic: pedalear solo */
@@ -1810,7 +1819,7 @@ header .sz-logo{white-space:nowrap}.sz-volver{white-space:nowrap}.sz-logo{font:8
   /* B del mando (Play): cualquier botón */ (function mira(){ if (hecho) return; try { for (const g of (navigator.getGamepads ? navigator.getGamepads() : [])) if (g && g.buttons.some(b => b.pressed)) { pasar(); return; } } catch(e) {} requestAnimationFrame(mira); })();
 })();
 </script>
-<script src="recursos/catalogo.js"></script>
+<script src="recursos/catalogo.js?v=C2"></script>
 <script src="recursos/sectores-motor.js?v=SM3"></script>
 <script src="recursos/hud-motor.js?v=H22"></script>
 <script src="recursos/grabar-motor.js?v=GB2"></script>
@@ -1867,7 +1876,7 @@ header .sz-logo{white-space:nowrap}.sz-volver{white-space:nowrap}.sz-logo{font:8
 <script src="recursos/ficha-ajustes-motor.js?v=FA14"></script>
 <script src="recursos/ecg-motor.js?v=EC1"></script>
 <script src="recursos/menus-motor.js?v=ME12u"></script>
-<script src="recursos/tramos-hoja-motor.js?v=TH2"></script>
+<script src="recursos/tramos-hoja-motor.js?v=TH3"></script>
 <script src="recursos/diseno-motor.js?v=DR1"></script>
 <script src="recursos/garaje-motor.js?v=GA2"></script>
 <script src="recursos/semana-motor.js?v=S3"></script>

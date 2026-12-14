@@ -16,7 +16,7 @@ window.TRAMOS_HOJA = (function () {
   const E = { abierta: false, col: 0, iz: 0, it: 0, det: false, quien: null, vuelta: null };
   let ZD = null, CAT = null;
   fetch('terreno/tramos-zonas.json?v=TZ1').then(r => r.json()).then(d => { ZD = d; if (E.abierta) pintar(); }).catch(() => { ZD = {}; });
-  fetch('terreno/catalogo-motor.json?v=K8').then(r => r.json()).then(c => { CAT = {}; for (const r of c.rutas) CAT[r.id] = r; if (E.abierta) pintar(); }).catch(() => { CAT = {}; });
+  fetch('terreno/catalogo-motor.json?v=K9').then(r => r.json()).then(c => { CAT = {}; for (const r of c.rutas) CAT[r.id] = r; if (E.abierta) pintar(); }).catch(() => { CAT = {}; });
   const yo = () => { try { return localStorage.getItem('simulador-usuario') || 'carlos'; } catch (e) { return 'carlos'; } };
   const marcas = q => { try { return JSON.parse(localStorage.getItem(q === 'carlos' ? 'simulador-segmentos' : 'simulador-segmentos-' + q) || '{}'); } catch (e) { return {}; } };
   function mejor(G, id) { const k = 'seg-' + id, b = G[k + '#mejor@100']; if (b && b.t) return b; const H = (G[k] || []).filter(x => !x.noCuenta && (x.dif ?? 100) === 100); if (!H.length) return null; return H.reduce((a, x) => x.t < a.t ? x : a); }
