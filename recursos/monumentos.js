@@ -1271,6 +1271,7 @@ window.PLANTAS_ESTADIOS = {"metropolitano": {"ext": [128.8, 130.1, 131.8, 134.6,
     { k: 'apolo', nombre: 'Fuente de Apolo', lat: 40.417212, lon: -3.693899, az: 0, r: 0, sonda: 8 },
     { k: 'angelCaido', nombre: 'Fuente del Ángel Caído', lat: 40.4110484, lon: -3.6825463, az: 90, r: 0, sonda: 8 },
     { k: 'alcachofa', nombre: 'Fuente de la Alcachofa', lat: 40.415408, lon: -3.684222, az: 90, r: 0, sonda: 7 },
+    { k: 'antiguaVicalvaro', nombre: 'Iglesia de Santa María la Antigua', lat: 40.40140, lon: -3.60487, az: 84, r: 27, sonda: 22 },   // 14-dic: hecha a mano (iglesiaAntigua); quita las cajas del Catastro de su solar
     // R30 (Carlos: «en la v399 está bien colocado»): el Palacio de Cristal hecho a mano sale con el estanque al revés y la bici dentro; vuelve el de la v399 (planta y estanque del mapa)
     { k: 'alfonsoXII', nombre: 'Monumento a Alfonso XII', lat: 40.417314, lon: -3.68307, az: 270, r: 0, sonda: 30, sinAgua: 1 },
     { k: 'atocha', nombre: 'Estación de Atocha', lat: 40.406994, lon: -3.691247, az: 150, r: 85, sonda: 75 },
@@ -1286,7 +1287,7 @@ window.PLANTAS_ESTADIOS = {"metropolitano": {"ext": [128.8, 130.1, 131.8, 134.6,
     'Fuente de Cibeles', 'Fuente de Neptuno', 'Fuente del Ángel Caído', 'Puente de Toledo', 'Puente de Segovia', 'Puente del Rey', 'Monumento a Alfonso XII']);
   const AGUAS = new Set([0x4f8fa8, 0x5f8fa8, 0x5e9fb8, 0x5fc3e4, 0x4f8fa8]);
   /* el modelo de la galería sin sus explanadas (las pone el terreno), salvo el agua de estanques y fuentes; en los puentes, también sin río (lo pone la C5) */
-  function fabricar(k, puente) { const M = window.EdificiosGen && EdificiosGen.monumentos && EdificiosGen.monumentos.MONU[k]; if (!M) return null; const G = M[1](), quitar = [];
+  function fabricar(k, puente) { if (k === 'antiguaVicalvaro') return iglesiaAntigua(); const M = window.EdificiosGen && EdificiosGen.monumentos && EdificiosGen.monumentos.MONU[k]; if (!M) return null; const G = M[1](), quitar = [];
     /* R20c (Carlos: «se ve enterrada la bici», en Torija): fuera TODAS las losas finas y anchas a ras de suelo (explanadas, céspedes, agua de río), midiendo su caja real
        —están hechas con cajas de 1 m escaladas, así que el tamaño de la geometría no sirve—. El terreno y las calles las pone el simulador. Se queda el agua de fuentes y estanques propios. */
     G.updateMatrixWorld(true); G.traverse(o => { if (!o.isMesh || !o.geometry || o.geometry.type === 'PlaneGeometry') return; const bb = new THREE.Box3().setFromObject(o), s = bb.getSize(new THREE.Vector3()), c = o.material && o.material.color ? o.material.color.getHex() : 0;
@@ -1353,5 +1354,51 @@ window.PLANTAS_ESTADIOS = {"metropolitano": {"ext": [128.8, 130.1, 131.8, 134.6,
     G.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
     G.userData = { nombre: 'Finca de Carlos (Ventosilla)' }; return G; }
 
+
+  /* 14-dic (Carlos: «la iglesia de Santa María la Antigua en Vicálvaro no tiene figura… se puede modelizar», con 4 fotos y la vista aérea): hecha a mano.
+     Nave de tres naves (38 × 22 m, alero a 12 m) de ladrillo con cajones de mampostería abajo, frontón con óculo y portada de piedra en los pies (oeste),
+     cabecera poligonal al este, torre de cinco cuerpos en la esquina noroeste (reloj, balcones de reja de las campanas, linterna y chapitel), sacristía baja al norte.
+     Ejes locales: +x = este (cabecera), +z = sur; el suelo en y = 0 */
+  function iglesiaAntigua() { const T3 = THREE, G = new T3.Group();
+    const tex = (w, h, dib) => { const c = document.createElement('canvas'); c.width = w; c.height = h; dib(c.getContext('2d'), w, h); const t = new T3.CanvasTexture(c); t.wrapS = t.wrapT = T3.RepeatWrapping; t.colorSpace = T3.SRGBColorSpace; t.anisotropy = 8; return t; };
+    const ladrillo = (g, w, h, base) => { g.fillStyle = '#d8c4ae'; g.fillRect(0, 0, w, h); const fh = h / 28; for (let f = 0; f < 28; f++) for (let x = -(f % 2) * 8; x < w; x += 16) { const k = (Math.sin(f * 7.1 + x * 0.37) + 1) / 2; g.fillStyle = base[Math.floor(k * base.length) % base.length]; g.fillRect(x + 1, f * fh + 1, 14, fh - 1.5); } };
+    const ROJOS = ['#b4654a', '#a85c43', '#bf6f52', '#9e563f', '#c27858'];
+    const tLad = tex(128, 128, (g, w, h) => ladrillo(g, w, h, ROJOS));
+    const tMix = tex(256, 256, (g, w, h) => { ladrillo(g, w, h, ROJOS); for (const [x0, y0] of [[20, 30], [148, 30], [20, 158], [148, 158]]) { g.fillStyle = '#6f6358'; g.fillRect(x0, y0, 88, 70); for (let k = 0; k < 40; k++) { const v = 90 + Math.floor(Math.random() * 60); g.fillStyle = 'rgb(' + v + ',' + (v - 8) + ',' + (v - 18) + ')'; g.beginPath(); g.ellipse(x0 + 6 + Math.random() * 76, y0 + 6 + Math.random() * 58, 4 + Math.random() * 7, 3 + Math.random() * 5, Math.random() * 3, 0, 7); g.fill(); } } });   /* aparejo toledano: cajones de mampostería entre ladrillo */
+    const tTeja = tex(64, 64, (g, w, h) => { g.fillStyle = '#9a5a3e'; g.fillRect(0, 0, w, h); for (let x = 0; x < w; x += 8) { g.fillStyle = '#b06a48'; g.fillRect(x + 1, 0, 5, h); } for (let y = 0; y < h; y += 16) { g.fillStyle = 'rgba(60,30,20,0.35)'; g.fillRect(0, y, w, 2); } });
+    const mL = new T3.MeshLambertMaterial({ map: tLad }), mM = new T3.MeshLambertMaterial({ map: tMix }), mT = new T3.MeshLambertMaterial({ map: tTeja, side: T3.DoubleSide }), mP = new T3.MeshLambertMaterial({ color: 0x9d968a }), mN = new T3.MeshLambertMaterial({ color: 0x24221f }), mH = new T3.MeshLambertMaterial({ color: 0x3a3836 }), mB = new T3.MeshLambertMaterial({ color: 0xf1eee6 }), mPu = new T3.MeshLambertMaterial({ color: 0x6f747a });
+    const caja = (w, h, d, m, x, y, z, rep) => { const g = new T3.BoxGeometry(w, h, d), uv = g.attributes.uv, R = rep || 2; const dims = [[d, h], [d, h], [w, d], [w, d], [w, h], [w, h]]; for (let f = 0; f < 6; f++) for (let v = 0; v < 4; v++) { const i = f * 4 + v; uv.setXY(i, uv.getX(i) * dims[f][0] / R, uv.getY(i) * dims[f][1] / R); } const o = new T3.Mesh(g, m); o.position.set(x, y, z); G.add(o); return o; };
+    const L = 38, W = 22, H = 12, X0 = -L / 2;
+    // nave: abajo mampostería y ladrillo (7 m), arriba ladrillo
+    caja(L, 7, W, mM, 0, 3.5, 0, 4); caja(L, H - 7, W, mL, 0, 7 + (H - 7) / 2, 0);
+    caja(L + 0.4, 0.35, W + 0.4, mL, 0, H, 0);   /* cornisa */
+    caja(L - 2, 0.9, W + 1.2, mP, 0, 0.45, 0);   /* zócalo de piedra */
+    // tejado a dos aguas (cumbrera este-oeste) y piñón con óculo en los pies
+    { const sh = new T3.Shape(); sh.moveTo(-W / 2 - 0.6, 0); sh.lineTo(W / 2 + 0.6, 0); sh.lineTo(0, 5.2); sh.lineTo(-W / 2 - 0.6, 0); const g = new T3.ExtrudeGeometry(sh, { depth: L + 0.8, bevelEnabled: false }); g.rotateY(Math.PI / 2); g.translate(X0 - 0.4, H + 0.15, 0); const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) / 3, uv.getY(i) / 3); G.add(new T3.Mesh(g, mT));
+      const sg = new T3.Shape(); sg.moveTo(-W / 2 + 0.5, 0); sg.lineTo(W / 2 - 0.5, 0); sg.lineTo(0, 4.9); const pg = new T3.ShapeGeometry(sg); const uv2 = pg.attributes.uv; for (let i = 0; i < uv2.count; i++) uv2.setXY(i, uv2.getX(i) / 2, uv2.getY(i) / 2); const pn = new T3.Mesh(pg, mL); pn.rotation.y = -Math.PI / 2; pn.position.set(X0 - 0.05, H + 0.2, 0); G.add(pn);
+      const oc = new T3.Mesh(new T3.CircleGeometry(0.75, 20), mN); oc.rotation.y = -Math.PI / 2; oc.position.set(X0 - 0.08, H + 2.1, 0); G.add(oc); }
+    // portada de piedra (pies, oeste) y puerta en arco; segunda puerta al sur
+    caja(0.6, 5.2, 4.4, mP, X0 - 0.3, 2.6, 0); caja(0.2, 3.6, 2.4, mPu, X0 - 0.62, 1.8, 0); { const ar = new T3.Mesh(new T3.CircleGeometry(1.2, 16, 0, Math.PI), mPu); ar.rotation.y = -Math.PI / 2; ar.position.set(X0 - 0.73, 3.6, 0); G.add(ar); }
+    for (const zz of [-1.6, 1.6]) { const b = new T3.Mesh(new T3.SphereGeometry(0.3, 10, 8), mP); b.position.set(X0 - 0.35, 5.6, zz); G.add(b); }
+    caja(3.6, 4.4, 0.5, mP, 4, 2.2, W / 2 + 0.25); caja(2.2, 3.2, 0.2, mPu, 4, 1.6, W / 2 + 0.55);
+    // ventanas con reja (oscuras) en el lado sur y en los pies
+    for (const xx of [-12, -4, 12]) caja(1.3, 1.8, 0.15, mN, xx, 4.2, W / 2 + 0.1); for (const xx of [-12, 12]) caja(1.4, 2.2, 0.15, mN, xx, 9, W / 2 + 0.1);
+    for (const zz of [-6.5, 6.5]) caja(0.15, 1.8, 1.3, mN, X0 - 0.1, 4.2, zz); caja(0.15, 2.4, 1.8, mN, X0 - 0.1, 9.6, 0);
+    // cabecera poligonal (media octogonal) al este, con su tejado
+    { const r = 7.2, cab = new T3.Mesh(new T3.CylinderGeometry(r, r, H + 1, 8, 1, false, 0, Math.PI), mL); cab.rotation.y = Math.PI; cab.position.set(L / 2, (H + 1) / 2, 0); G.add(cab);
+      const tc = new T3.Mesh(new T3.ConeGeometry(r + 0.5, 4.6, 8, 1, false, 0, Math.PI), mT); tc.rotation.y = Math.PI; tc.position.set(L / 2, H + 1 + 2.3, 0); G.add(tc); }
+    // sacristía baja al norte, junto a la cabecera
+    caja(12, 6, 7, mM, 9, 3, -W / 2 - 3.5, 4); { const sh = new T3.Shape(); sh.moveTo(-3.8, 0); sh.lineTo(3.8, 0); sh.lineTo(0, 2); const g = new T3.ExtrudeGeometry(sh, { depth: 12.4, bevelEnabled: false }); g.rotateY(Math.PI / 2); g.translate(9 - 6.2, 6, -W / 2 - 3.5); G.add(new T3.Mesh(g, mT)); }
+    // torre: 5 cuerpos en la esquina noroeste (sobresale de los pies), con impostas
+    { const tx = X0 + 2.2, tz = -W / 2 + 2.2, A = 6.6; let y = 0; const cuerpos = [[9, A, mM], [7.5, A, mL], [6.5, A, mL], [6, A, mL], [4.2, 5.2, mL]];
+      for (let i = 0; i < cuerpos.length; i++) { const [h, a, m] = cuerpos[i]; caja(a, h, a, m, tx, y + h / 2, tz, i === 0 ? 4 : 2); y += h; caja(a + 0.5, 0.35, a + 0.5, mL, tx, y, tz);
+        if (i === 2) for (const [dx, dz, ry] of [[-a / 2 - 0.05, 0, -Math.PI / 2], [0, a / 2 + 0.05, 0]]) { const rl = new T3.Mesh(new T3.CircleGeometry(0.55, 20), mB); rl.rotation.y = ry; rl.position.set(tx + dx, y - 1.6, tz + dz); G.add(rl); const ag = new T3.Mesh(new T3.PlaneGeometry(0.06, 0.45), mN); ag.rotation.y = ry; ag.position.set(tx + dx * 1.004, y - 1.5, tz + dz * 1.004); G.add(ag); }   /* reloj */
+        if (i === 1 || i === 3 || i === 4) for (const [dx, dz, sx, sz] of [[-a / 2, 0, 0.2, 1.4], [a / 2, 0, 0.2, 1.4], [0, -a / 2, 1.4, 0.2], [0, a / 2, 1.4, 0.2]]) { const hh = i === 4 ? 1.9 : 2.8; caja(sx, hh, sz, mN, tx + dx, y - h / 2 + 0.2, tz + dz);
+          if (i === 1) { const bx = caja(sx ? 0.9 : 1.6, 0.08, sz ? 0.9 : 1.6, mH, tx + dx * 1.13, y - h / 2 - 1.3, tz + dz * 1.13); for (let q = -2; q <= 2; q++) caja(sx ? 0.05 : 0.05, 1.5, 0.05, mH, tx + dx * 1.13 + (sz ? q * 0.38 : (dx > 0 ? 0.42 : -0.42)), y - h / 2 - 0.55, tz + dz * 1.13 + (sx ? q * 0.38 : (dz > 0 ? 0.42 : -0.42))); } } }   /* vanos de las campanas; balcones de reja en el segundo cuerpo */
+      // linterna con chapitel de pizarra, bola y veleta
+      caja(2.6, 2.6, 2.6, mH, tx, y + 1.3, tz); for (const [dx, dz, sx, sz] of [[-1.3, 0, 0.1, 1], [1.3, 0, 0.1, 1], [0, -1.3, 1, 0.1], [0, 1.3, 1, 0.1]]) caja(sx, 1.5, sz, mN, tx + dx, y + 1.3, tz + dz); y += 2.6;
+      const ch = new T3.Mesh(new T3.ConeGeometry(2.1, 2.4, 4), mH); ch.rotation.y = Math.PI / 4; ch.position.set(tx, y + 1.2, tz); G.add(ch); y += 2.4;
+      const bo = new T3.Mesh(new T3.SphereGeometry(0.35, 10, 8), mH); bo.position.set(tx, y + 0.25, tz); G.add(bo); caja(0.08, 2.2, 0.08, mN, tx, y + 1.4, tz); caja(0.08, 0.08, 0.9, mN, tx, y + 2.0, tz); }
+    G.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } }); G.userData = { nombre: 'Iglesia de Santa María la Antigua (Vicálvaro)' }; return G; }
   window.MONUMENTOS_FIJOS = MF; window.MONUMENTOS_TAPAN = TAPAN; window.fabricarMonumento = fabricar; window.FINCA_REAL = FINCA; window.fabricarFincaReal = fabricarFinca; window.PARCELA_FINCA = PARCELA;
 })();

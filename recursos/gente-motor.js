@@ -87,7 +87,7 @@ function suavizarGente(g) { try { const P = g.attributes.position.array, N = g.a
   /* 9-dic (Carlos: «pon mucha gente en puertos de montaña y ciudades grandes, menos gente a mitad de montaña y pueblos más pequeños y gente cada cierto tiempo en cualquier carretera»):
      pueblos según su tamaño; carretera muestreada cada 10 m: en un puerto (a menos de 250 m) gente a los dos lados casi seguido, hasta 400 m menguando; en subida (> 4 %) uno cada ~170 m;
      en cualquier otra carretera uno cada ~500 m. Si al lado del asfalto hay desnivel, se arrima al arcén en vez de descartarse (antes en ladera no salía nadie) */
-  function rehacer(X, Y) { const C5 = window.C5; if (!C5 || !C5._PDAT) return; const per = [], car = [], R2 = 250;
+  function rehacer(X, Y) { const C5 = window.C5; if (!C5 || !C5._PDAT) return; const per = [], car = [], R2 = 450;   /* 14-dic (Carlos: «aparecen los muñecos de golpe en la calle»): en calles largas y rectas se veía a quien entraba a 130-250 m; ahora la gente se pone hasta 450 m y la lista se rehace cada 60 m */
     /* 9-dic tarde (Carlos: «la gente debería estar mirando la carretera, no dispersa en el pueblo»): en los pueblos, en la acera junto a la calle por donde pasa la red,
        a los dos lados y de cara a la calzada; más gente cuanto mayor es el pueblo (por la superficie de su parcela) */
     const parcela = (x, y) => { for (const P of C5._PDAT.values()) if (x >= P.x0 && x < P.x0 + P.nx && y >= P.y0 && y < P.y0 + P.ny) return P; return null; };
@@ -125,6 +125,9 @@ function suavizarGente(g) { try { const P = g.attributes.position.array, N = g.a
     if (MUN.g) { MUN.g.parent && MUN.g.parent.remove(MUN.g); } MUN.g = G; v3.escena.add(G); MUN.x = X; MUN.y = Y; GENTE.mundo = { pueblo: per.length, carretera: car.length, puerto: animo.length, dbg: MUN.dbg }; }
   setInterval(() => { try { if (!window.v3 || !window.Rodar || !Rodar.pos || !window.SIM_ESTADO || !SIM_ESTADO().rodando) return; if (window.GENTE_MUNDO === false) return;
       if (!GENTE.listas) { if (!MUN.pidiendo) { MUN.pidiendo = true; cargar(); } return; }
-      const X = Rodar.pos.x, Y = Rodar.pos.y; if (MUN.x == null || Math.hypot(X - MUN.x, Y - MUN.y) > 120) rehacer(X, Y); } catch (e) { GENTE.errorMundo = String(e).slice(0, 200); } }, 1500);
+      const X = Rodar.pos.x, Y = Rodar.pos.y; if (MUN.x == null || Math.hypot(X - MUN.x, Y - MUN.y) > 60) rehacer(X, Y); } catch (e) { GENTE.errorMundo = String(e).slice(0, 200); } }, 1500);
   window.GENTE = { cargar, poner, listas: null };
+  /* 14-dic (Carlos: «en el segundo 21 de la ruta aparecen muchos muñecos en las aceras… de la nada»): los modelos de la gente solo se empezaban a cargar al arrancar a rodar
+     y tardaban ~20 s; ahora se cargan en cuanto el simulador tiene su cargador, mientras se elige ruta */
+  const pre = setInterval(() => { try { if (GENTE.listas || MUN.pidiendo) { clearInterval(pre); return; } if (window.GENTE_MUNDO === false || typeof GLTFLoaderSim === 'undefined' || !window.THREE) return; MUN.pidiendo = true; cargar(); clearInterval(pre); } catch (e) {} }, 1000);
 })();

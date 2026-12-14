@@ -841,8 +841,16 @@ function carreteraCerca(x, y, sinPuente) { const k = Math.floor(x / PZ) + '_' + 
               const m3 = new THREE.Mesh(g3, matMuroP || (matMuroP = new THREE.MeshLambertMaterial({ map: (() => { const t = new THREE.TextureLoader().load('recursos/texturas/mamposteria-granito.jpg'); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; return t; })(), color: 0xc8a88a, side: THREE.DoubleSide }))); m3.receiveShadow = true; m3.name = 'pueblo-muros-talud'; P.grupo.add(m3); } }
           for (const [ix_, mt, nom, esC] of [[iA, matP, 'pueblo-pavimento', false], [iC, matCalle, 'pueblo-calles', true]]) { if (!ix_.length) continue; const g2 = gp.clone(); g2.setIndex(ix_); const mp = new THREE.Mesh(g2, mt); mp.receiveShadow = true; mp.name = nom; P.grupo.add(mp);
             /* 7-dic (Carlos: tirones; el pavimento era 2,4 millones de triángulos, en celdas de 1 m): de lejos, una copia en celdas de 3 m (9 veces menos) */
-            const iL = [], ok = k => P.h[k] >= 0 && (esC ? P.tp[k] === 1 : (P.tp[k] && P.tp[k] !== 1)); for (let j = j0; j + 3 <= j1; j += 3) for (let i = i0; i + 3 <= i1; i += 3) { const a = j * P.nx + i, b = a + 3, c = a + 3 * P.nx, d = c + 3; if (P.h[a] < 0 || P.h[b] < 0 || P.h[c] < 0 || P.h[d] < 0 || (ok(a) + ok(b) + ok(c) + ok(d)) < 2) continue;   /* 14-dic (Carlos: «el pavimento crece según avanzo»): de lejos con el mismo borde (2 de 4 esquinas), no solo el interior */
-              const A = (j - j0) * w + (i - i0), B = A + 3, Cc = A + 3 * w, D = Cc + 3; iL.push(A, B, Cc, B, D, Cc); }
+            const iL = [], ok = k => P.h[k] >= 0 && (esC ? P.tp[k] === 1 : (P.tp[k] && P.tp[k] !== 1)), lleno = new Set();
+            /* 14-dic (Carlos: «esos triángulos en el pavimento junto a la carretera se van cerrando»): de lejos, cuadros de 3 m SOLO donde los 16 puntos del cuadro son pavimento;
+               en los bordes se copian los mismos triángulos de 1 m que de cerca: los dos dibujos tienen el mismo borde y al cambiar no se cierra nada */
+            for (let j = j0; j + 3 <= j1; j += 3) for (let i = i0; i + 3 <= i1; i += 3) { let todo = true; for (let dj = 0; dj <= 3 && todo; dj++) for (let di = 0; di <= 3; di++) if (!ok((j + dj) * P.nx + i + di)) { todo = false; break; }
+              let pegado = false; if (!todo && P.junto) for (let dj = 0; dj <= 3 && !pegado; dj++) for (let di = 0; di <= 3; di++) if (P.junto[(j + dj) * P.nx + i + di]) { pegado = true; break; }
+              if (!todo && pegado) continue;   /* junto a la calzada: triángulos de 1 m (abajo), el mismo borde que de cerca */
+              if (!todo) { const a = j * P.nx + i, b = a + 3, c = a + 3 * P.nx, d = c + 3; if (P.h[a] < 0 || P.h[b] < 0 || P.h[c] < 0 || P.h[d] < 0 || (ok(a) + ok(b) + ok(c) + ok(d)) < 2) { lleno.add(((j - j0) / 3) * 100000 + (i - i0) / 3); continue; } }   /* lejos de la calzada: como antes (2 de 4 esquinas) */
+              lleno.add(((j - j0) / 3) * 100000 + (i - i0) / 3); const A = (j - j0) * w + (i - i0), B = A + 3, Cc = A + 3 * w, D = Cc + 3; iL.push(A, B, Cc, B, D, Cc); }
+            for (let t = 0; t < ix_.length; t += 3) { let mi = 1e9, mj = 1e9; for (let q = 0; q < 3; q++) { const v = ix_[t + q], ii = v % w, jj = (v - ii) / w; if (ii < mi) mi = ii; if (jj < mj) mj = jj; }
+              if (!lleno.has(Math.floor(mj / 3) * 100000 + Math.floor(mi / 3))) iL.push(ix_[t], ix_[t + 1], ix_[t + 2]); }
             if (iL.length) { const gL = new THREE.BufferGeometry(); for (const nm of ['position', 'uv', 'color', 'normal']) if (g2.getAttribute(nm)) gL.setAttribute(nm, g2.getAttribute(nm)); gL.setIndex(iL); const mL = new THREE.Mesh(gL, mt); mL.name = nom + '-lejos'; mL.visible = false; P.grupo.add(mL); PAVLOD.push({ cerca: mp, lejos: mL, x: P.x0 + (i0 + i1) / 2, y: P.y0 + (j0 + j1) / 2, x0: P.x0 + i0, x1: P.x0 + i1, y0: P.y0 + j0, y1: P.y0 + j1 }); } } }
         if (!idx.length) continue; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setIndex(idx); g.computeVertexNormals();
         const m = new THREE.Mesh(g, matT); m.receiveShadow = true; m.name = 'pueblo-terreno'; P.grupo.add(m); await fotograma(); }
@@ -1461,7 +1469,12 @@ function carreteraCerca(x, y, sinPuente) { const k = Math.floor(x / PZ) + '_' + 
   let CAPA = null, CART = null, turno = 0;
   C.alturaMem = (x, y) => alturaMem(x, y);
   function alturaMem(x, y) { const mk = Math.floor(x / PZ) + '_' + Math.floor(y / PZ), md = MED.get(mk);
-    if (md && md.userData && md.userData.g) { const [ix, iy] = mk.split('_').map(Number), fx = (x - ix * PZ) / 25, fy = (y - iy * PZ) / 25, g = md.userData.g; return g.z[Math.min(160, Math.round(fy)) * 161 + Math.min(160, Math.round(fx))]; }
+    if (md && md.userData && md.userData.g) { const [ix, iy] = mk.split('_').map(Number), fx = Math.max(0, Math.min(159.999, (x - ix * PZ) / 25)), fy = Math.max(0, Math.min(159.999, (y - iy * PZ) / 25)), g = md.userData.g;
+      /* 14-dic (Carlos, km 10,5 junto a la laguna de El Juncal: «los árboles siguen flotando»; medido, 83 de 267 árboles sobre el terreno medio a más de 0,5 m, hasta 8 m): se tomaba el punto de la rejilla de 25 m más cercano, sin la corrección del dibujo.
+         Ahora, la altura del mismo triángulo que se dibuja: los cuatro puntos con plegarGrueso y el corte en diagonal de malla() */
+      const i = Math.floor(fx), j = Math.floor(fy), u = fx - i, v = fy - j, cache = md.userData.hp || (md.userData.hp = new Map());
+      const H = (a, b) => { const kk = b * 161 + a; let h = cache.get(kk); if (h === undefined) { const xx = ix * PZ + a * 25, yy = iy * PZ + b * 25; h = plegarGrueso(xx, yy, g.z[kk]); cache.set(kk, h); } return h; };
+      const hb = H(i + 1, j), hc = H(i, j + 1); return u + v <= 1 ? H(i, j) + (hb - H(i, j)) * u + (hc - H(i, j)) * v : H(i + 1, j + 1) + (hc - H(i + 1, j + 1)) * (1 - u) + (hb - H(i + 1, j + 1)) * (1 - v); }
     const lk = Math.floor(x / 20000) + '_' + Math.floor(y / 20000), o = LEJ.get(lk);
     if (o && o.g) { const [ix, iy] = lk.split('_').map(Number), fx = (x - ix * 20000) / 200, fy = (y - iy * 20000) / 200; return o.g.z[Math.min(100, Math.round(fy)) * 101 + Math.min(100, Math.round(fx))]; }
     return null; }
