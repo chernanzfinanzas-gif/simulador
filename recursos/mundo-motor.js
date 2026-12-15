@@ -3,7 +3,7 @@
    Lo mismo que la página 3D C5 (terreno IGN plegado a la carretera, carretera suave con color por firme, cruces fundidos),
    dibujado en la escena de la v399. Coordenadas C5: X este, Y norte (metros desde M.origen); en la v399: x este, z = -norte, desde el inicio de la ruta. */
 window.C5 = (function () {
-  const VERP = '7dic-80';  const VRED = '14dic-vic8';   /* 14-dic (Vicálvaro nuevo): la red y los ficheros que la citan por número de tramo (puentes, presas, pasos a nivel, desvíos) se piden con esta marca, para que el navegador no mezcle la red nueva con una copia vieja de los puentes */  window.VRED_SIM = VRED;   // 5-dic: versión de los datos de pueblos (cambiarla al regenerarlos: si no, el navegador usa la copia vieja)
+  const VERP = '7dic-80';  const VRED = '14dic-vic9';   /* 14-dic (Vicálvaro nuevo): la red y los ficheros que la citan por número de tramo (puentes, presas, pasos a nivel, desvíos) se piden con esta marca, para que el navegador no mezcle la red nueva con una copia vieja de los puentes */  window.VRED_SIM = VRED;   // 5-dic: versión de los datos de pueblos (cambiarla al regenerarlos: si no, el navegador usa la copia vieja)
   /* N2: quitar las grietas largas de la foto del asfalto (al repetirse salen como rayas). Copiada tal cual del simulador (R10); va dentro del mundo para no depender de la página vieja */
   function limpiarGrietas(im){ const W = im.naturalWidth || im.width, H = im.naturalHeight || im.height, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'); g.drawImage(im, 0, 0);
   const D = g.getImageData(0, 0, W, H), a = D.data, m = document.createElement('canvas'), k = 32; m.width = k; m.height = k; const gm = m.getContext('2d'); gm.drawImage(im, 0, 0, k, k);
@@ -127,12 +127,47 @@ window.C5 = (function () {
     if (!copiar) { const porClave = new Map(); for (const x of info) { let L = porClave.get(x.clave); if (!L) porClave.set(x.clave, L = []); L.push({ clave: x.clave, n: x.t.n || '', L: x.L, fuera: fuera.has(x.t), fm: x.fm }); } C.decision = { porClave }; }
     for (let i = lista.length - 1; i >= 0; i--) if (fuera.has(lista[i])) lista.splice(i, 1);
     C.simplificado = (C.simplificado || '') + ' · ' + (fuera.size - tri) + ' duplicados quitados, ' + tri + ' triángulos simplificados, ' + uni + ' firmes unificados'; return [fuera.size, uni]; };
+  /* 14-dic noche (Carlos: «hay que arreglar los puntos de la red de carretera»; la revisión de las 228 rutas daba 23 golpes de pendiente al pasar un cruce; en la red, 216 de 570 cruces con un cambio de más de 30 cm en 5 m).
+/* suavizarCruces: en cada cruce, el paso de una calle a otra sin cambio brusco de pendiente.
+   El cruce se trata como un plano inclinado (el que mejor encaja con la pendiente de todas sus calles en 20 m);
+   cada calle sale del cruce con la inclinación de ese plano en su dirección y pasa a su propia pendiente con una curva suave (Hermite) en sus primeros R m.
+   En los cruces de dos calles (una calle que sigue), las dos salen con la misma pendiente, de signo contrario. Los cruces no se mueven de altura. */
+function suavizarCruces(aristas, R, KP) { R = R || 20; KP = KP == null ? 1 : KP; const st = { nodos: 0, tocados: 0, antes: 0, despues: 0, dzMax: 0, tramos: 0 };
+  const ends = new Map();
+  const perfil = (e, rev) => { const P = e.p, n = P.length, idx = []; for (let k = 0; k < n; k++) idx.push(rev ? n - 1 - k : k); const s = [0]; for (let k = 1; k < n; k++) { const a = P[idx[k - 1]], b = P[idx[k]]; s.push(s[k - 1] + Math.hypot(b[0] - a[0], b[1] - a[1])); } return { idx, s, L: s[n - 1] }; };
+  const zEn = (e, f, d) => { const P = e.p, { idx, s } = f; for (let k = 1; k < s.length; k++) if (s[k] >= d) { const u = (d - s[k - 1]) / ((s[k] - s[k - 1]) || 1); return P[idx[k - 1]][2] + (P[idx[k]][2] - P[idx[k - 1]][2]) * u; } return P[idx[idx.length - 1]][2]; };
+  const xyEn = (e, f, d) => { const P = e.p, { idx, s } = f; for (let k = 1; k < s.length; k++) if (s[k] >= d) { const u = (d - s[k - 1]) / ((s[k] - s[k - 1]) || 1); return [P[idx[k - 1]][0] + (P[idx[k]][0] - P[idx[k - 1]][0]) * u, P[idx[k - 1]][1] + (P[idx[k]][1] - P[idx[k - 1]][1]) * u]; } const q = P[idx[idx.length - 1]]; return [q[0], q[1]]; };
+  for (const e of aristas) { if (!e.p || e.p.length < 2) continue; for (const [nb, rev] of [[e.a, false], [e.b, true]]) { if (nb == null) continue; if (!ends.has(nb)) ends.set(nb, []); ends.get(nb).push({ e, rev }); } }
+  const kinkMax = L => { let m = 0; for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) { const a = L[i], b = L[j]; if (a.f.L < 5 || b.f.L < 5) continue; m = Math.max(m, Math.abs((zEn(a.e, a.f, 5) - a.z0) + (zEn(b.e, b.f, 5) - b.z0))); } return m; };
+  for (const [nb, L] of ends) { if (L.length < 2) continue; st.nodos++;
+    for (const o of L) { o.f = perfil(o.e, o.rev); const P = o.e.p; o.z0 = P[o.idx0 = o.f.idx[0]][2]; o.Re = Math.min(R, (o.f.L - 6) / 2);
+      // si el mismo tramo empieza y acaba en este nodo (lazo), o es corto, o pasa por un puente o túnel cerca del cruce: no se toca
+      let malo = o.Re < 8 || o.e.a === o.e.b; if (!malo) for (let k = 0; k < o.f.s.length && o.f.s[k] <= o.Re + 6; k++) { const fi = P[o.f.idx[k]][3]; if (fi === 3 || fi === 5) { malo = true; break; } }
+      o.ok = !malo; const d = Math.min(8, o.f.L), q = xyEn(o.e, o.f, d), p0 = P[o.f.idx[0]]; const dx = q[0] - p0[0], dy = q[1] - p0[1], dl = Math.hypot(dx, dy) || 1; o.dir = [dx / dl, dy / dl];
+      const Rg = o.ok ? o.Re : Math.min(5, o.f.L); o.g0 = (zEn(o.e, o.f, Rg) - o.z0) / (Rg || 1); }
+    const k0 = kinkMax(L); if (k0 <= 0.3) continue; st.antes++;
+    // pendiente de salida de cada calle
+    if (L.length === 2) { const g = (L[0].g0 - L[1].g0) / 2; L[0].t = g; L[1].t = -g; if (!L[0].ok) { L[0].t = L[0].g0; L[1].t = -L[0].g0; } if (!L[1].ok) { L[1].t = L[1].g0; L[0].t = -L[1].g0; } }
+    else { // plano que mejor encaja (las calles que no se pueden tocar pesan mucho)
+      let sxx = 0, sxy = 0, syy = 0, bx = 0, by = 0; for (const o of L) { const w = o.ok ? 1 : 25, [ux, uy] = o.dir; sxx += w * ux * ux; sxy += w * ux * uy; syy += w * uy * uy; bx += w * ux * o.g0; by += w * uy * o.g0; }
+      const det = sxx * syy - sxy * sxy; let Gx = 0, Gy = 0; if (Math.abs(det) > 1e-6) { Gx = (bx * syy - by * sxy) / det; Gy = (by * sxx - bx * sxy) / det; } const gm = Math.hypot(Gx, Gy); if (gm > 0.15) { Gx *= 0.15 / gm; Gy *= 0.15 / gm; }
+      for (const o of L) o.t = o.ok ? KP * (Gx * o.dir[0] + Gy * o.dir[1]) + (1 - KP) * (o.g0 - Math.max(-0.07, Math.min(0.07, o.g0))) : o.g0; }   /* en calles de más del 7 %, el cruce conserva lo que pasa del 7 %: el rellano nunca obliga a recuperar más de lo que se aplana */
+    // nueva altura en los primeros Re m de cada calle (curva de Hermite) — se prueba y solo se queda si mejora
+    const guardado = []; let dzN = 0;
+    for (const o of L) { if (!o.ok) continue; const P = o.e.p, Re = o.Re, zR = zEn(o.e, o.f, Re), g1 = (zEn(o.e, o.f, Re + 5) - zR) / 5, z0 = o.z0, t = o.t;
+      for (let k = 1; k < o.f.s.length && o.f.s[k] < Re; k++) { const u = o.f.s[k] / Re, h00 = 2 * u * u * u - 3 * u * u + 1, h10 = u * u * u - 2 * u * u + u, h01 = -2 * u * u * u + 3 * u * u, h11 = u * u * u - u * u;
+        const z = h00 * z0 + h10 * Re * t + h01 * zR + h11 * Re * g1, q = P[o.f.idx[k]]; guardado.push([q, q[2]]); dzN = Math.max(dzN, Math.abs(z - q[2])); q[2] = z; } }
+    const k1 = kinkMax(L); if (k1 >= k0 - 0.02 || dzN > 1.5) { for (const [q, z] of guardado) q[2] = z; continue; }
+    st.tocados++; if (dzN > st.dzMax) { const q0 = L[0].e.p[L[0].f.idx[0]]; st.donde = [Math.round(q0[0]), Math.round(q0[1])]; } st.dzMax = Math.max(st.dzMax, dzN); (st.hist || (st.hist = [0, 0, 0, 0]))[dzN < 0.25 ? 0 : dzN < 0.5 ? 1 : dzN < 1 ? 2 : 3]++; if (k1 > 0.3) st.despues++; }
+  return st; }
   C.cargar = async function () { if (C.prom) return C.prom; C.prom = (async () => {
     M = await (await fetch(RAIZ + 'meta.json')).json(); RED = await (await fetch(RAIZ + 'red-definitiva.json?v=' + VRED)).json(); try { C.rodeos = rodearMonumentos(RED.aristas, [[40.4110484, -3.6825463, 14, 'Fuente del Ángel Caído']]); } catch (e) { C.errorRodeos = String(e).slice(0, 200); } if (!C.RED_TAL_CUAL) { C.arreglar(RED.aristas, a => a.p.map(p => C.ll(p[0], p[1])), (a, f) => a.p.forEach(p => { p[3] = f; })); C.simplificar(RED.aristas, a => a.p.map(p => C.ll(p[0], p[1])), a => { const o = []; for (let k = 1; k < a.p.length; k++) o.push([Math.hypot(a.p[k][0] - a.p[k - 1][0], a.p[k][1] - a.p[k - 1][1]), a.p[k - 1][3]]); return o; }, (a, f) => a.p.forEach(p => { p[3] = f; })); } suavizarRed(RED); try { C.alisadoZonas = alisarAlturasZonas(RED.aristas); } catch (e) { C.errorAlisado = String(e).slice(0, 200); }
     /* 10-dic (Carlos: «es un simulador, no una réplica real; quiero que sea ciclable y replicable… suaviza todo lo que sea excesivo»): en ningún tramo de 50 m, asfalto o tierra,
        más del 15 %. Donde se pasa (la N-VI del Alto del León tenía una bajada al −24 % en mitad del puerto), la altura se rehace en línea entre los puntos buenos y se redondean las esquinas.
        Medido en toda la red: 52 de 545 tramos, 19,6 de 2.072 km; peor pendiente en 50 m de 47,2 % a 15,9 %. Los extremos de cada tramo no se mueven (los cruces siguen encajando) */
     try { C.pendientesLimitadas = limitarPendientesRed(RED.aristas, 0.15, 50, true); } catch (e) { C.errorPendientes = String(e).slice(0, 200); }
+    /* 14-dic noche: el centro de cada cruce, plano; cada calle recupera su pendiente en 30 m (medido en la red: cruces con golpe de más de 30 cm en 5 m, de 216 a 24; la calzada se mueve como mucho 1,3 m). Después, otra vez el tope del 15 % */
+    try { C.pendientesCortas = limitarPendientesRed(RED.aristas, 0.15, 12, true);   /* y en tramos de 12 m (la revisión de las rutas daba 15 «picos» de 16-31 % en 10 m dentro de tramos que en 50 m no pasaban del 15 %) */ C.crucesSuavizados = suavizarCruces(RED.aristas, 30, 0); } catch (e) { C.errorCruces = String(e).slice(0, 200); }
     try { const PU = await (await fetch(RAIZ + 'puentes.json?v=' + VRED)).json(); try { const PR = await (await fetch(RAIZ + 'presas.json?v=' + VRED)).json(); for (const p of PR) PU.push({ t: p.t, s: (p.s0 + p.s1) / 2, L: p.s1 - p.s0, x: 0, y: 0, za: p.z, tipo: 'presa', lado: p.lado, alto: p.alto, n: p.n }); } catch (e) {}   /* PRESAS (Carlos: Puentes Viejas): como un puente, la carretera no rellena; el muro lo dibuja la página */
       C.puentes = PU; C.puCel = new Map(); const RA = RED.aristas;
       /* 5-dic (Carlos: «el puente sigue sin acompañar a la carretera»): el puente es recto; si en su tramo (y 8 m a cada lado) la carretera hace una ese de menos de 4 m, la carretera se endereza ahí.
