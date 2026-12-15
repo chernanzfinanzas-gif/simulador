@@ -56,9 +56,9 @@ window.TRAB = { n: {}, max: {}, ult: null };
 <script src="recursos/madrid-singulares.js?v=S1"></script>
 <script src="recursos/hitos.js?v=R76"></script>
 <script src="recursos/hitos-motor.js?v=H1"></script>
-<script src="recursos/arboles-motor.js?v=A25"></script>
+<script src="recursos/arboles-motor.js?v=A26"></script>
 <script src="recursos/arboles-nuevos.js?v=AN13b"></script>
-<script src="recursos/decorados.js?v=D6"></script>
+<script src="recursos/decorados.js?v=D7"></script>
 <script src="recursos/cielo-motor.js?v=Q1"></script>
 <script src="recursos/aparatos-motor.js?v=B4"></script>
 <script src="recursos/aparato-prueba-motor.js?v=AP8"></script>
@@ -68,7 +68,7 @@ window.TRAB = { n: {}, max: {}, ult: null };
 <script src="recursos/veh-gen.js?v=VG17"></script>
 <script src="recursos/vehiculos-motor.js?v=T16"></script>
 <script src="recursos/pieles.js?v=P1"></script>
-<script src="recursos/mundo-motor.js?v=M164"></script>
+<script src="recursos/mundo-motor.js?v=M165"></script>
 <script src="recursos/monumentos.js?v=N6"></script>
 <script src="recursos/peso-app.js?v=P1"></script>
 <script src="recursos/peso-menu-motor.js?v=PM1"></script>
@@ -102,7 +102,7 @@ window.TRAB = { n: {}, max: {}, ult: null };
   const sol = new THREE.DirectionalLight(0xffffff, 1.6); sol.position.set(-3000, 6000, 2000); esc.add(sol);
   /* 7-dic (Carlos: «en el modelo viejo mi ciclista tenía sombra, los árboles»): sombras del sol en un cuadro de 120 m que sigue a la bici */
   THREE.Mesh.prototype.receiveShadow = true;   /* todo recibe sombra desde que se crea (antes se recorría la escena cada 2 s: tirones) */
-  r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; sol.castShadow = true; sol.shadow.mapSize.set(1024, 1024); r.shadowMap.autoUpdate = false;   /* 7-dic noche (prueba de Carlos: sin sombras 60 imágenes/s, con ellas 30): filtrado normal, mapa de 1024 y recalculadas a 30 por segundo */ { const sc = sol.shadow.camera; sc.left = sc.bottom = -60; sc.right = sc.top = 60; sc.near = 10; sc.far = 900; sc.updateProjectionMatrix(); } sol.shadow.bias = -0.0006; sol.shadow.normalBias = 0.04; esc.add(sol.target);
+  r.shadowMap.enabled = false; r.shadowMap.type = THREE.PCFShadowMap; sol.castShadow = true; sol.shadow.mapSize.set(1024, 1024); r.shadowMap.autoUpdate = false;   /* 7-dic noche (prueba de Carlos: sin sombras 60 imágenes/s, con ellas 30): filtrado normal, mapa de 1024 y recalculadas a 30 por segundo */ { const sc = sol.shadow.camera; sc.left = sc.bottom = -60; sc.right = sc.top = 60; sc.near = 10; sc.far = 900; sc.updateProjectionMatrix(); } sol.shadow.bias = -0.0006; sol.shadow.normalBias = 0.04; esc.add(sol.target);
   const SOLDIR = new THREE.Vector3(-3000, 6000, 2000).normalize(); let sombraT = 0;
   function sombraSigue() { if (v3 && v3.r) { sombraSigue.n = (sombraSigue.n || 0) + 1; if ((RIT && RIT.m30) || sombraSigue.n % 2) v3.r.shadowMap.needsUpdate = true; } const P = window.Rodar && Rodar.pos; if (!P) return; let rb_ = 0; try { rb_ = (typeof VS !== 'undefined' && VS.rumbo != null) ? VS.rumbo : (Rodar.rumbo || 0); } catch (e) {} const ax_ = P.x + Math.cos(rb_) * 40, ay_ = P.y + Math.sin(rb_) * 40;   /* 15-dic (Carlos: «las sombras de los árboles aparecen 20 m por delante de mí»): el recuadro de sombras (±60 m) iba centrado en la bici; ahora 40 m por delante, que es donde se mira */
     const h = (window.C5 && C5.sueloVis && C5.sueloVis(P.x, P.y)) || 0; const tx = Math.round(ax_ / 4) * 4, tz = -Math.round(ay_ / 4) * 4;   /* paso de 4 m: la sombra no tiembla */
@@ -1343,7 +1343,7 @@ header .sz-logo{white-space:nowrap}.sz-volver{white-space:nowrap}.sz-logo{font:8
   const CALIDAD = { v: 'alta', base: null };
   function ponerCalidad(v) { const R = window.v3 && v3.r; if (!R) return; if (CALIDAD.base == null) CALIDAD.base = R.getPixelRatio(); const f = { alta: 1, media: 0.8, baja: 0.6 }[v] || 1; CALIDAD.v = v in { alta: 1, media: 1, baja: 1 } ? v : 'alta';
     R.setPixelRatio(CALIDAD.base * f); if (window.RIT && RIT.res) RIT.res.base = CALIDAD.base * f;
-    const som = CALIDAD.v !== 'baja'; if (R.shadowMap.enabled !== som) { R.shadowMap.enabled = som; v3.escena.traverse(o => { if (o.material) [].concat(o.material).forEach(m => m.needsUpdate = true); }); }
+    const som = false;   /* 15-dic: sin sombras en todas (Carlos: al 80 % apenas bajaba la tarjeta; sin sombras, sí) */ if (R.shadowMap.enabled !== som) { R.shadowMap.enabled = som; v3.escena.traverse(o => { if (o.material) [].concat(o.material).forEach(m => m.needsUpdate = true); }); }
     try { localStorage.setItem('calidadSim', CALIDAD.v); } catch (e) {} }
   window.ponerCalidad = ponerCalidad;
   (function calidadGuardada() { if (!(window.v3 && v3.r && v3.escena)) return setTimeout(calidadGuardada, 1000); let v = 'alta'; try { v = localStorage.getItem('calidadSim') || 'alta'; } catch (e) {} if (CALIDAD.base == null) CALIDAD.base = v3.r.getPixelRatio(); if (v !== 'alta') ponerCalidad(v); })();
@@ -1351,7 +1351,7 @@ header .sz-logo{white-space:nowrap}.sz-volver{white-space:nowrap}.sz-logo{font:8
     ['Hora', [['ahora', 'Ahora'], [8, '8:00'], [11, '11:00'], [14, '14:00'], [17.5, '17:30'], [19, '19:00'], [21, '21:00'], [23, '23:00']], PTD.hora, v => { PTD.hora = v === 'ahora' ? v : +v; aplicarCuando(); }],
     ['Tiempo', [['no', 'Despejado'], ['nubes', 'Nubes'], ['niebla', 'Niebla'], ['si', 'Lluvia']], PTD.tiempo, v => { PTD.tiempo = v; aplicarCuando(); }],
     ['Época', [['hoy', 'Hoy'], ['primavera', 'Primavera'], ['verano', 'Verano'], ['otono', 'Otoño'], ['invierno', 'Invierno']], PTD.epoca, v => { PTD.epoca = v; aplicarCuando(); }],
-    ['Calidad', [['alta', 'Alta'], ['media', 'Media · 80 % de resolución'], ['baja', 'Baja · 60 % y sin sombras']], CALIDAD.v, v => ponerCalidad(v)],   /* 14-dic (Carlos: «GPU al 96 % todo el rato… empieza a ir a saltos»): selector de calidad */
+    ['Calidad', [['alta', 'Alta'], ['media', 'Media · 80 % de resolución'], ['baja', 'Baja · 60 % de resolución']], CALIDAD.v, v => ponerCalidad(v)],   /* 14-dic (Carlos: «GPU al 96 % todo el rato… empieza a ir a saltos»): selector de calidad */
     ['Webcam', [['no', 'Apagada'], ['si', '📷 Encendida']], window.GRABAR_SIM && GRABAR_SIM.camaraOn() ? 'si' : 'no', v => { if (window.GRABAR_SIM && (v === 'si') !== GRABAR_SIM.camaraOn()) GRABAR_SIM.alternarCamara(); }],   /* 12-dic: como el menú TV del diseño */
     ['Grabar', [['no', 'Parado'], ['si', '⏺ Grabando']], window.GRABAR_SIM && GRABAR_SIM.grabando() ? 'si' : 'no', v => { if (window.GRABAR_SIM && (v === 'si') !== GRABAR_SIM.grabando()) GRABAR_SIM.grabar(false); }],
     ['Pedaleo', [['bici', '🚴 Con la bici'], [100, 'Solo 100 W'], [150, 'Solo 150 W'], [200, 'Solo 200 W'], [250, 'Solo 250 W']], window.AUTO_PEDAL && AUTO_PEDAL.on ? AUTO_PEDAL.w : 'bici', v => { const A_ = window.AUTO_PEDAL; if (!A_) return; if (v === 'bici') { A_.on = false; if (!(APARATOS.potenciaViva && APARATOS.potenciaViva())) Rodar.pedalea = false; } else { A_.on = true; A_.w = +v; } }]].concat(window.GRUPO && rodando && GRUPO.conBots() ? [['Relevos', [['no', 'No'], ['si', 'Conmigo']], GRUPO.carrera && GRUPO.carrera.relevosYo ? 'si' : 'no', v => { const on = !!(GRUPO.carrera && GRUPO.carrera.relevosYo); if ((v === 'si') !== on) GRUPO.relevos(); }]] : []);   /* 10-dic: «Relevos conmigo» en el menú Y, como el viejo (con bots) */   /* 9-dic: pedalear solo */
@@ -1622,7 +1622,7 @@ header .sz-logo{white-space:nowrap}.sz-volver{white-space:nowrap}.sz-logo{font:8
   /* 5-dic (Carlos: «si queda bien plantamos las casas»): H esconde o enseña las casas de los pueblos, para ver el suelo solo */
   /* 7-dic: tecla N, árboles nuevos (los del probador) encendidos o apagados, para comparar */
   /* 7-dic noche (prueba de la tarjeta de Carlos): tecla B quita y pone las sombras, para comparar imágenes/s en el mismo sitio */
-  addEventListener('keydown', ev => { if ((ev.key === 'b' || ev.key === 'B') && !ev.ctrlKey && window.v3 && v3.r) { const R = v3.r; R.shadowMap.enabled = !R.shadowMap.enabled; v3.escena.traverse(o => { if (o.material) [].concat(o.material).forEach(m => m.needsUpdate = true); });
+  addEventListener('keydown', ev => { if (false && (ev.key === 'b' || ev.key === 'B') && !ev.ctrlKey && window.v3 && v3.r) {   /* 15-dic: sin sombras; la B es del menú */ const R = v3.r; R.shadowMap.enabled = !R.shadowMap.enabled; v3.escena.traverse(o => { if (o.material) [].concat(o.material).forEach(m => m.needsUpdate = true); });
     const d = document.createElement('div'); d.textContent = 'Sombras: ' + (R.shadowMap.enabled ? 'sí' : 'no'); d.style.cssText = 'position:fixed;left:50%;top:30%;transform:translateX(-50%);background:#1f4fa8;color:#fff;padding:8px 16px;border-radius:8px;font:700 20px system-ui;z-index:20'; document.body.appendChild(d); setTimeout(() => d.remove(), 1500); } });
   addEventListener('keydown', ev => { if ((ev.key === 'n' || ev.key === 'N') && window.ARBOLES_NUEVOS) { ARBOLES_NUEVOS.activo = ARBOLES_NUEVOS.activo === false; ARBOLES_NUEVOS.cambio = true; const d = document.createElement('div'); d.textContent = 'Árboles nuevos: ' + (ARBOLES_NUEVOS.activo ? 'sí' : 'no (bolas)'); d.style.cssText = 'position:fixed;left:50%;top:120px;transform:translateX(-50%);background:#1f4fa8e6;color:#fff;font:600 14px system-ui;padding:8px 14px;border-radius:8px;z-index:40'; document.body.appendChild(d); setTimeout(() => d.remove(), 1800); } });
   addEventListener('keydown', ev => { if (ev.key === 'P' && ev.shiftKey && window.C5 && C5.cambiarPav) {   /* 10-dic noche: la prueba de pavimentos pasa a Mayús+P (P es la pausa, como el viejo) */ const nom = C5.cambiarPav(); const d = document.createElement('div'); d.textContent = 'Pavimento: ' + nom; d.style.cssText = 'position:fixed;left:50%;top:120px;transform:translateX(-50%);background:#1f4fa8e6;color:#fff;font:600 14px system-ui;padding:8px 14px;border-radius:8px;z-index:40'; document.body.appendChild(d); setTimeout(() => d.remove(), 1800); } });
