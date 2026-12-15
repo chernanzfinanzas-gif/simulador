@@ -196,6 +196,7 @@
     return { huesos, piezas, clips, vuela: !o.suelo, anda: !!o.suelo, vel: o.vel || 0.4 }; }
   function b64aBuffer(s){ const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u.buffer; }  /* nuevos: buitre leonado (planea sobre los puertos) y cigüeña blanca (en prados y riberas) */
   PROC_DISENOS.buitre = v => disenoAve({ largo: 1.0, altura: 0.5, ala: 1.35, pico: 0.12, aleteo: 1.4, color: 0x8a6a42, vientre: 0x9a7a52, colorCabeza: 0xe8dcc6, colorAla: 0x7a5a36, puntaAla: 0x1e1610, colorCola: 0x2a2018, colorPico: 0x6a6a6a, colorPata: 0x7a7a7a });
+  PROC_DISENOS.paloma = v => disenoAve({ suelo: true, largo: 0.33, altura: 0.2, patas: 0.06, ala: 0.3, pico: 0.03, aleteo: 5, vel: 0.35, color: [0x8a8f98, 0x9a9ea6, 0x7c8088][v % 3], vientre: 0xa8acb4, colorCabeza: 0x6a7080, colorAla: 0x8f949c, puntaAla: 0x3a3e46, colorCola: 0x5a5e66, colorPico: 0x3a3a3a, colorPata: 0xc86a6a });   /* 15-dic (Carlos: «no veo aves en Madrid»): palomas en los parques */
   PROC_DISENOS.ciguena = v => disenoAve({ suelo: true, largo: 0.9, altura: 0.75, patas: 0.55, ala: 0.5, pico: 0.38, aleteo: 0.9, vel: 0.5, color: 0xf2f0ea, vientre: 0xf6f4ee, colorCabeza: 0xf4f2ec, colorAla: 0xf0eee8, puntaAla: 0x141414, colorCola: 0xf0eee8, colorPico: 0xd2381e, colorPata: 0xd2381e });
 
   /* ---------------- dónde va cada uno (clase de uso → [probabilidad por cuadro de 100 m, grupos]) ----------------
@@ -205,11 +206,11 @@
   const MONTE = [['cierva', 2, 4, 3], ['ciervo', 1, 2, 2], ['jabali', 1, 3, 3], ['zorro', 1, 1, 1]];
   const TABLA = {
     6: [0.22, PASTO], 7: [0.2, PASTO], 10: [0.25, [['vaca', 3, 7, 4], ['vaca', 1, 1, 1], ['oveja', 6, 14, 3], ['caballo', 1, 3, 1], ['cierva', 1, 3, 1]]],
-    3: [0.05, [['oveja', 8, 16, 2], ['conejo', 1, 3, 3], ['ciguena', 1, 2, 1]]], 4: [0.05, [['gallina', 3, 6, 2], ['perro', 1, 1, 1], ['ciguena', 1, 2, 1]]],
-    5: [0.03, [['conejo', 1, 2, 2], ['perro', 1, 1, 1]]], 8: [0.07, [['oveja', 6, 12, 2], ['conejo', 1, 3, 2], ['zorro', 1, 1, 1], ['jabali', 1, 2, 1]]],
+    3: [0.07, [['oveja', 8, 16, 2], ['conejo', 1, 3, 5], ['ciguena', 1, 2, 1]]], 4: [0.05, [['gallina', 3, 6, 2], ['perro', 1, 1, 1], ['ciguena', 1, 2, 1]]],
+    5: [0.06, [['conejo', 1, 3, 4], ['perro', 1, 1, 1]]], 8: [0.12, [['oveja', 6, 12, 2], ['conejo', 1, 3, 5], ['zorro', 1, 1, 1], ['jabali', 1, 2, 1]]],   /* 15-dic (Carlos: «no veo conejos en general»): más conejos en olivar y matorral */
     9: [0.12, MONTE], 11: [0.13, MONTE], 12: [0.13, MONTE], 13: [0.1, MONTE], 14: [0.09, MONTE], 15: [0.12, MONTE],
-    16: [0.08, [['ciguena', 1, 2, 2], ['conejo', 1, 2, 1], ['jabali', 1, 2, 1], ['vaca', 2, 4, 1]]], 20: [0.05, [['perro', 1, 1, 2], ['conejo', 1, 1, 1]]] };
-  const ALTO = { conejo: 1.4, gallina: 1.4, gallo: 1.4 };   /* los pequeños, algo mayores para que se vean */
+    16: [0.08, [['ciguena', 1, 2, 2], ['conejo', 1, 2, 1], ['jabali', 1, 2, 1], ['vaca', 2, 4, 1]]], 20: [0.22, [['perro', 1, 2, 3], ['paloma', 4, 9, 3], ['conejo', 1, 2, 1]]] };   /* 15-dic (Carlos: «falta alguna persona, algún perro, animales del entorno de ciudad»): parques urbanos con perros y palomas */
+  const ALTO = { conejo: 1.4, gallina: 1.4, gallo: 1.4, paloma: 1.5 };   /* los pequeños, algo mayores para que se vean */
   const hsh = (x, y, k) => { let h = (Math.imul(x | 0, 73856093) ^ Math.imul(y | 0, 19349663) ^ Math.imul(k | 0, 83492791)) >>> 0; h = Math.imul(h ^ (h >>> 15), 2246822507) >>> 0; h = Math.imul(h ^ (h >>> 13), 3266489909) >>> 0; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
   const pick = (L, r) => { let t = 0; for (const g of L) t += g[3]; let a = r * t; for (const g of L) { if ((a -= g[3]) <= 0) return g; } return L[L.length - 1]; };
 

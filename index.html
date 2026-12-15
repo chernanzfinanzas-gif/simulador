@@ -63,17 +63,17 @@ window.TRAB = { n: {}, max: {}, ult: null };
 <script src="recursos/aparatos-motor.js?v=B4"></script>
 <script src="recursos/aparato-prueba-motor.js?v=AP8"></script>
 <script src="recursos/gltf-sim.js?v=G1"></script>
-<script src="recursos/ciclista-motor.js?v=G5"></script>
-<script src="recursos/animales-motor.js?v=F11"></script>
+<script src="recursos/ciclista-motor.js?v=G6"></script>
+<script src="recursos/animales-motor.js?v=F12"></script>
 <script src="recursos/veh-gen.js?v=VG17"></script>
 <script src="recursos/vehiculos-motor.js?v=T16"></script>
 <script src="recursos/pieles.js?v=P1"></script>
-<script src="recursos/mundo-motor.js?v=M161"></script>
+<script src="recursos/mundo-motor.js?v=M164"></script>
 <script src="recursos/monumentos.js?v=N6"></script>
 <script src="recursos/peso-app.js?v=P1"></script>
 <script src="recursos/peso-menu-motor.js?v=PM1"></script>
 <script src="recursos/rodar-motor.js?v=M7"></script>
-<script src="recursos/gente-motor.js?v=GM6"></script>
+<script src="recursos/gente-motor.js?v=GM7"></script>
 <script src="recursos/tramo-motor.js?v=TR9"></script>
 <script src="recursos/narrador-motor.js?v=N6"></script>
 <script src="recursos/cultivos.js?v=CU4"></script>
@@ -128,7 +128,7 @@ window.TRAB = { n: {}, max: {}, ult: null };
         sk.update = function () { mi.copy(o.matrixWorld).invert(); for (let i = 0; i < this.bones.length; i++) { t.multiplyMatrices(mi, this.bones[i] ? this.bones[i].matrixWorld : o.matrixWorld).multiply(this.boneInverses[i]); t.toArray(this.boneMatrices, i * 16); } if (this.boneTexture) this.boneTexture.needsUpdate = true; }; }); } catch (e) { window.errorCiclista = String(e && e.stack || e).slice(0, 300); } })();
   /* CARTELES DE DESVÍO (Carlos, 4-dic): en cada cruce de 3 o más salidas, un cartel azul a la derecha 40 m antes, con la flecha, el pueblo al que lleva cada salida y los km (siguiendo la carretera, lo más recto posible). Datos: terreno/desvios.json */
   const DESV = { datos: null, hechos: new Map(), mat: new THREE.MeshLambertMaterial({ color: 0x8a8f96 }) };
-  fetch('terreno/desvios.json?v=14dic-vic9').then(r => r.json()).then(d => { DESV.datos = d; DESV.salida = new Map(); for (const c of d) for (const s of c.s) if (s.dest) DESV.salida.set(s.t + '_' + s.e, s); }).catch(() => {});
+  fetch('terreno/desvios.json?v=15dic-vic10').then(r => r.json()).then(d => { DESV.datos = d; DESV.salida = new Map(); for (const c of d) for (const s of c.s) if (s.dest) DESV.salida.set(s.t + '_' + s.e, s); }).catch(() => {});
   DESV.enCarretera = true;   /* Carlos (4-dic): ventana flotante con las opciones a 150 m y, además, «el cartel no muy grande en el cruce para verlo visualmente» */
   function flecha(g) { const a = g * 180 / Math.PI; return Math.abs(a) < 25 ? '↑' : a > 0 ? (a > 110 ? '↰' : '←') : (a < -110 ? '↱' : '→'); }
   function panelDesvio(lineas) { const F = 'bold 84px system-ui, sans-serif', med = document.createElement('canvas').getContext('2d'); med.font = F; let ancho = 0; for (const l of lineas) ancho = Math.max(ancho, med.measureText(l[1]).width + med.measureText(l[2]).width); const W = Math.min(2048, Math.max(1024, Math.ceil(ancho + 260))), LH = 124, H = LH * lineas.length + 40, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d');
@@ -300,7 +300,7 @@ window.TRAB = { n: {}, max: {}, ult: null };
   window.PU = PU;
   /* ===== VÍAS Y TREN (Carlos, 4-dic: «vías rectas que no se adaptan al terreno… el tren aparezca por detrás y le adelante despacio con gente mirando por la ventana… paso a nivel con barreras… mejorar el tren») ===== */
   const TR = { lineas: null, celdas: new Map(), hechas: new Map(), pn: [], pnHechos: new Map(), tren: null, espera: 20, ultPN: new Set() };
-  Promise.all([fetch('terreno/vias-motor.json?v=7dic80').then(r => r.json()), fetch('terreno/pasos-nivel.json?v=14dic-vic9').then(r => r.json())]).then(([V, PN]) => {
+  Promise.all([fetch('terreno/vias-motor.json?v=7dic80').then(r => r.json()), fetch('terreno/pasos-nivel.json?v=15dic-vic10').then(r => r.json())]).then(([V, PN]) => {
     TR.lineas = V.map(L => { const S = [0]; for (let k = 1; k < L.length; k++) S.push(S[k - 1] + Math.hypot(L[k][0] - L[k - 1][0], L[k][1] - L[k - 1][1])); return { P: L, S, L: S[S.length - 1] }; });
     TR.lineas.forEach((ln, li) => { let cel = null, ini = 0; const P = ln.P; const poner = (c, a, b) => { if (!TR.celdas.has(c)) TR.celdas.set(c, []); TR.celdas.get(c).push([li, a, b]); };
       for (let k = 0; k < P.length; k++) { const c = Math.floor(P[k][0] / 1000) + '_' + Math.floor(P[k][1] / 1000); if (c !== cel) { if (cel !== null) poner(cel, ini, k); cel = c; ini = Math.max(0, k - 1); } } if (cel !== null) poner(cel, ini, P.length - 1); });
@@ -1917,8 +1917,8 @@ header .sz-logo{white-space:nowrap}.sz-volver{white-space:nowrap}.sz-logo{font:8
 })();
 </script>
 <script src="recursos/catalogo.js?v=C2"></script>
-<script src="recursos/sectores-motor.js?v=SM3"></script>
-<script src="recursos/hud-motor.js?v=H22"></script>
+<script src="recursos/sectores-motor.js?v=SM4"></script>
+<script src="recursos/hud-motor.js?v=H23"></script>
 <script src="recursos/grabar-motor.js?v=GB2"></script>
 <script src="recursos/resumen-motor.js?v=RS6"></script>
 <style>

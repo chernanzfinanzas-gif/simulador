@@ -27,8 +27,13 @@
         if (!bien) continue; out.push({ g, a: RS[ii], b: RS[jb] }); break; } }
     return out.sort((p, q) => p.a - q.a); }
   S.buscar = buscar;
+  /* 15-dic (Carlos, Manzanares el Real: dos «Rodador 5 km · Manzanares el Real – San Muriel» en marcha a la vez): la lista tiene sectores casi iguales que empiezan a 150-500 m
+     unos de otros por la misma carretera. En la ruta se queda el primero de cada grupo: mismo tipo (y misma duración, en los «a tope») y solapados en más de la mitad */
+  const claveTipo = g => g.tipo + '|' + (g.esf || '');
+  function sinRepes(L) { const out = []; for (const x of L.slice().sort((p, q) => p.a - q.a)) { const lx = Math.max(1, x.b - x.a);
+      if (out.some(y => claveTipo(y.g) === claveTipo(x.g) && Math.min(x.b, y.b) - Math.max(x.a, y.a) > 0.5 * Math.min(lx, Math.max(1, y.b - y.a)))) continue; out.push(x); } S.quitadosRepes = L.length - out.length; return out; }
   /* al empezar una ruta (iniciarCircuito) */
-  S.preparar = (P) => { S.lista = []; S.activos = []; S.listo = false; const go = () => { if (!S.todos) { setTimeout(go, 500); return; } const G = leer(); S.lista = buscar(P).map(x => Object.assign(x, { mejor: mejorDe(G, x.g.id), hecho: false, t0: null })); S.listo = true; S.sUlt = 0; }; go(); };
+  S.preparar = (P) => { S.lista = []; S.activos = []; S.listo = false; const go = () => { if (!S.todos) { setTimeout(go, 500); return; } const G = leer(); S.lista = sinRepes(buscar(P)).map(x => Object.assign(x, { mejor: mejorDe(G, x.g.id), hecho: false, t0: null })); S.listo = true; S.sUlt = 0; }; go(); };
   S.quitar = () => { S.lista = []; S.activos = []; pintar(null); };
   function guardar(x, t, w, p) { const real = !!(window.APARATOS && APARATOS.potenciaViva && APARATOS.potenciaViva() && !(window.AUTO_PEDAL && AUTO_PEDAL.on)); if (!real) return { guardado: false };
     const G = leer(), k = 'seg-' + x.g.id, H = G[k] || [], ant = mejorDe(G, x.g.id), r = { fecha: new Date().toISOString(), t: Math.round(t), w: w ? Math.round(w) : null, p: p ? Math.round(p) : null, efic: w && p ? +(w / p).toFixed(2) : null, dif: 100, simulador: 'nuevo' };
@@ -62,7 +67,7 @@
     const A = window.APARATOS, w = A && A.potenciaViva && A.potenciaViva() ? A.vivo.w : (Rodar.pedalea ? Rodar.W : 0), pr = A && Date.now() - (A.vivo.tP || 0) < 5000 ? A.vivo.hr : null;
     /* entradas */
     if (hl > 3) { const cx = Math.floor(P.x / 200), cy = Math.floor(P.y / 200); for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const g of (LB.celdas.get((cx + i) + '_' + (cy + j)) || [])) {
-      if (LB.act.some(x => x.g === g) || (LB.vistos.get(g.id) || 0) > S.t) continue; const Q = g.Q; if (Math.hypot(P.x - Q[0][0], P.y - Q[0][1]) > 25) continue; if ((hx * g._ux + hy * g._uy) / hl < 0.5) continue;
+      if (LB.act.some(x => x.g === g || claveTipo(x.g) === claveTipo(g)) || (LB.vistos.get(g.id) || 0) > S.t) continue;   /* 15-dic: rodando libre, un sector de cada tipo a la vez */ const Q = g.Q; if (Math.hypot(P.x - Q[0][0], P.y - Q[0][1]) > 25) continue; if ((hx * g._ux + hy * g._uy) / hl < 0.5) continue;
       LB.act.push({ g, a: D, b: D + (g.dist || 0), t0: S.t, k: 0, okD: D, w: 0, n: 0, p: 0, pn: 0, hecho: false, mejor: mejorDe(leer(), g.id) }); LB.vistos.set(g.id, S.t + 30); } }
     /* seguimiento */
     for (const x of LB.act) { const Q = x.g.Q; let bj = -1, bd = 35; for (let j = x.k; j < Math.min(Q.length, x.k + 40); j++) { const d = Math.hypot(P.x - Q[j][0], P.y - Q[j][1]); if (d < bd) { bd = d; bj = j; } }

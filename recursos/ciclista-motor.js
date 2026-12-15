@@ -550,12 +550,12 @@ async function conClasica(g, P){
   const mallas = []; m.traverse(o => { if (o.isMesh) { o.castShadow = true; mallas.push(o); } }); const caja = o => new THREE.Box3().setFromObject(o), cen = o => caja(o).getCenter(new THREE.Vector3()), tam = o => caja(o).getSize(new THREE.Vector3());
   const grandes = mallas.filter(o => tam(o).y > 1.3); if (!grandes.length) throw new Error('sin ruedas');
   const ejeD = cen(grandes.find(o => cen(o).x > 0) || grandes[0]), ejeT = cen(grandes.find(o => cen(o).x < 0) || grandes[0]), dist2 = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
-  let bb = null; for (const o of mallas) { const c = cen(o), s = tam(o); if (s.x > 0.4 && s.y > 0.4 && s.z < 0.05 && c.y < 1 && Math.abs(c.x) < 0.8) { bb = c; break; } } if (!bb) bb = new THREE.Vector3(-0.22, 0.63, 0);   /* el plato: un disco plano */
-  const pivote = p => { const q = new THREE.Group(); q.position.copy(p); m.add(q); q.updateMatrixWorld(true); return q; }, pD = pivote(ejeD), pT = pivote(ejeT), pB = pivote(new THREE.Vector3(bb.x, bb.y, 0));
+  let bb = null; for (const o of mallas) { const c = cen(o), s = tam(o); if (s.x > 0.4 && s.y > 0.4 && Math.abs(s.x - s.y) < 0.06 && s.z < 0.05 && c.y < 1 && Math.abs(c.x) < 0.8) { bb = c; break; } }   /* G6: el plato es un disco REDONDO; antes cogía la cadena (plana pero alargada) y el eje quedaba 38 cm atrás */ if (!bb) bb = new THREE.Vector3(-0.22, 0.63, 0);   /* el plato: un disco plano */
+  const pivote = p => { const q = new THREE.Group(); m.updateMatrixWorld(true); q.position.copy(m.worldToLocal(p.clone())); m.add(q); q.updateMatrixWorld(true); return q; }, pD = pivote(ejeD), pT = pivote(ejeT), pB = pivote(new THREE.Vector3(bb.x, bb.y, 0));
   for (const o of mallas) { const c = cen(o), s = tam(o), mx = Math.max(s.x, s.y); const nm = o.name || '';
     const redonda = Math.abs(s.x - s.y) < 0.15 && s.z < 0.15; if (/^(spitsi|wheel)/i.test(nm) || (mx > 1.3 && redonda) || (mx < 0.4 && Math.abs(s.x - s.y) < 0.04 && Math.min(dist2(c, ejeD), dist2(c, ejeT)) < 0.06)) { (c.x > 0 ? pD : pT).attach(o); continue; }   /* el cuadro también es grande, pero no redondo */
     const dd = [s.x, s.y, s.z].sort((p, q) => p - q); if (dd[2] / Math.max(dd[1], 1e-3) > 6) continue;   /* cables: finos y largos, no giran */
-    if (dist2(c, bb) < 0.43 && mx < 0.65 && c.y < 0.95) pB.attach(o); }
+    if (dist2(c, bb) < 0.43 && mx < 0.72 && c.y < 0.95) pB.attach(o); }   /* G6: 0.72 para que entren el plato (0.676) y la biela derecha (0.655); la cadena (1.29) sigue fuera */
   if (P.cuadro != null) for (const o of mallas) { const mt = o.material; if (mt && /^(orange\.metal|orangemetal|Blue)$/.test(mt.name)) { const n = mt.clone(); n.color = new THREE.Color(P.cuadro); n.metalness = 0.25; n.roughness = 0.4; n.userData.cuadroClasica = true; o.material = n; } }
   /* v367 (Carlos: «cambiar el color de la llanta y el flanco del neumático: algunas negras, otras como son, otras grises»): llanta y flanco de la clásica */
   for (const o of mallas) { const mt = o.material, nm = o.name || ''; if (!mt || !/^wheel/i.test(nm)) continue; const col = mt.name === 'wheel.orange' ? P.flanco : mt.name === 'metal.black' ? P.llantaCl : null;

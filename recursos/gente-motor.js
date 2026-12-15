@@ -91,27 +91,27 @@ function suavizarGente(g) { try { const P = g.attributes.position.array, N = g.a
     /* 9-dic tarde (Carlos: «la gente debería estar mirando la carretera, no dispersa en el pueblo»): en los pueblos, en la acera junto a la calle por donde pasa la red,
        a los dos lados y de cara a la calzada; más gente cuanto mayor es el pueblo (por la superficie de su parcela) */
     const parcela = (x, y) => { for (const P of C5._PDAT.values()) if (x >= P.x0 && x < P.x0 + P.nx && y >= P.y0 && y < P.y0 + P.ny) return P; return null; };
-    try { const RA = C5.red().aristas; for (let e = 0; e < RA.length && per.length < 320; e++) { const Pp = RA[e].p; let acc = 0;
+    try { const RA = C5.red().aristas; for (let e = 0; e < RA.length && per.length < 4000; e++) { const Pp = RA[e].p; let acc = 0;
         for (let k = 1; k < Pp.length; k++) { const A = Pp[k - 1], B = Pp[k], d = Math.hypot(B[0] - A[0], B[1] - A[1]); if (d < 0.1 || Math.min(Math.hypot(A[0] - X, A[1] - Y), Math.hypot(B[0] - X, B[1] - Y)) > R2 + 20) { acc += d; continue; }
           const tx = (B[0] - A[0]) / d, ty = (B[1] - A[1]) / d;
           for (let s0 = Math.ceil(acc / 4) * 4; s0 < acc + d; s0 += 4) { const u = (s0 - acc) / d, x0 = A[0] + (B[0] - A[0]) * u, y0 = A[1] + (B[1] - A[1]) * u; if (Math.hypot(x0 - X, y0 - Y) > R2) continue;
-            const P = parcela(x0, y0); if (!P) continue; const area = P.nx * P.ny, prob = area > 1.5e6 ? 0.3 : area > 4e5 ? 0.18 : 0.08;
+            const DB_ = MUN.dbP || (MUN.dbP = {}); DB_.pt = (DB_.pt || 0) + 1; const P = parcela(x0, y0); if (!P) { DB_.sinP = (DB_.sinP || 0) + 1; continue; } const area = P.nx * P.ny, prob = area > 1.5e6 ? 0.3 : area > 4e5 ? 0.18 : 0.08;
             let w = 3; try { const c = C5.carreteraCerca(x0, y0); if (c && c.w) w = c.w; } catch (e2) {} const zr = A[2] != null ? A[2] + (B[2] - A[2]) * u : null;
-            for (const lado of [1, -1]) { const h = azar(e * 0.913 + lado * 7.7, s0 * 0.0173); if (h > prob) continue;
-              for (const o of [w + 0.6 + azar(s0, e + lado) * 0.5, w + 0.5]) { const x = x0 + ty * o * lado + tx * (azar(e, s0 + lado) - 0.5) * 3, y = y0 - tx * o * lado + ty * (azar(e, s0 + lado) - 0.5) * 3;
-                const Q = parcela(x, y); if (Q && Q.tp) { const i = Math.floor(x - Q.x0), j = Math.floor(y - Q.y0), kk = j * Q.nx + i; if (!Q.tp[kk] || Q.h[kk] < 0) continue; }
-                const z = C5.sueloVis(x, y); if (z == null || (zr != null && Math.abs(z - zr) > 1.5)) continue;
+            for (const lado of [1, -1]) { const h = azar(e * 0.913 + lado * 7.7, s0 * 0.0173); if (h > prob) continue; MUN.dbP.pasa = (MUN.dbP.pasa || 0) + 1;
+              for (const o of [w + 0.6 + azar(s0, e + lado) * 0.5, w + 0.5, w + 1.5]) { const x = x0 + ty * o * lado + tx * (azar(e, s0 + lado) - 0.5) * 3, y = y0 - tx * o * lado + ty * (azar(e, s0 + lado) - 0.5) * 3;
+                const Q = parcela(x, y); if (Q && Q.tp) { const i = Math.floor(x - Q.x0), j = Math.floor(y - Q.y0), kk = j * Q.nx + i; if (Q.h[kk] < 0 || (Q.casa && Q.casa[kk])) { MUN.dbP.noAcera = (MUN.dbP.noAcera || 0) + 1; continue; } }   /* 15-dic: cualquier suelo libre junto a la calle (antes solo la acera marcada; en las piezas de Vicálvaro casi no la hay) */
+                const z = C5.sueloVis(x, y); if (z == null || (zr != null && Math.abs(z - zr) > 1.5)) { MUN.dbP.noZ = (MUN.dbP.noZ || 0) + 1; continue; }
                 const jj = (azar(x, y) - 0.5) * 0.5;   /* de cara a la calzada, con un poco de giro */
                 per.push([x, y, z, -ty * lado + tx * jj, tx * lado + ty * jj, 0.95 + azar(x + 1, y) * 0.1, azar(x, y + 1), azar(y, x + 2) < 0.25]); break; } } } acc += d; } } } catch (e) { MUN.errPueblo = String(e).slice(0, 200); }
     const PUE = []; try { for (const o of (C5.guia || [])) if (o.t === 'puerto' && Math.hypot(o.xy[0] - X, o.xy[1] - Y) < 900) PUE.push(o.xy); } catch (e) {}
     const animo = []; MUN.dbg = { aristas: 0, puntos: 0, err: null };
-    try { const RA = C5.red().aristas; for (let e = 0; e < RA.length && car.length + animo.length < 420; e++) { const Pp = RA[e].p; let acc = 0;
+    try { const RA = C5.red().aristas; for (let e = 0; e < RA.length && car.length + animo.length < 4000; e++) { const Pp = RA[e].p; let acc = 0;
         for (let k = 1; k < Pp.length; k++) { const A = Pp[k - 1], B = Pp[k], d = Math.hypot(B[0] - A[0], B[1] - A[1]); if (d < 0.1 || Math.min(Math.hypot(A[0] - X, A[1] - Y), Math.hypot(B[0] - X, B[1] - Y)) > 420) { acc += d; continue; }
           const pend = Math.abs((B[2] || 0) - (A[2] || 0)) / d;
           for (let s0 = Math.ceil(acc / 10) * 10; s0 < acc + d; s0 += 10) { const u = (s0 - acc) / d, x0 = A[0] + (B[0] - A[0]) * u, y0 = A[1] + (B[1] - A[1]) * u, tx = (B[0] - A[0]) / d, ty = (B[1] - A[1]) / d;
             if (Math.hypot(x0 - X, y0 - Y) > 400 || (C5.enPueblo && C5.enPueblo(x0, y0))) continue; MUN.dbg.puntos++;
             let dP = 1e9; for (const q of PUE) dP = Math.min(dP, Math.hypot(q[0] - x0, q[1] - y0));
-            const enPuerto = dP < 400, pr = enPuerto ? (dP < 250 ? 0.9 : 0.9 * (400 - dP) / 150) : pend > 0.04 ? 0.06 : 0.02, cuantos = enPuerto && dP < 250 ? 2 : 1;
+            const enPuerto = dP < 400, fi_ = A[3], mad_ = C5.enMadrid && C5.enMadrid(x0, y0), pr = enPuerto ? (dP < 250 ? 0.9 : 0.9 * (400 - dP) / 150) : mad_ && fi_ === 0 ? 0.3 : mad_ && (fi_ === 2 || fi_ === 4) ? 0.12 : pend > 0.04 ? 0.06 : 0.02,   /* 15-dic: en la zona de Madrid, paseantes en paseos y carril bici (1 cada ~35 m) y en caminos (1 cada ~85 m) */ cuantos = enPuerto && dP < 250 ? 2 : 1;
             let w = 3; try { const c = C5.carreteraCerca(x0, y0); if (c && c.w) w = c.w; } catch (e2) {} const zr = A[2] != null ? A[2] + (B[2] - A[2]) * u : C5.sueloVis(x0, y0);
             for (let n = 0; n < cuantos; n++) { const h = azar(e * 0.7311 + n * 3.1, s0 * 0.0137); if (h > pr) continue; const lado = azar(s0 + n, e * 1.3) < 0.5 ? 1 : -1, sa = s0 + (azar(e, s0 + n) - 0.5) * 8;
               const xa = A[0] + tx * (sa - acc), ya = A[1] + ty * (sa - acc);
@@ -119,10 +119,13 @@ function suavizarGente(g) { try { const P = g.attributes.position.array, N = g.a
               if (z == null) continue;
               if (enPuerto) { animo.push([x, y, z, -ty * lado, tx * lado, 0.95 + azar(x, y) * 0.1, azar(x, y), azar(y, x) < 0.35]); continue; }
               const anda = azar(e, s0) < 0.7, dir = azar(s0, e + 3) < 0.5 ? 1 : -1; car.push([x, y, z, anda ? tx * dir : -ty * lado, anda ? ty * dir : tx * lado, 0.95 + azar(x, y + 2) * 0.1, azar(x, y), false, anda]); } } acc += d; } } } catch (e) { MUN.dbg.err = String(e).slice(0, 200); }
+    /* 15-dic (Carlos: «sale mucha gente en la salida pero luego muy poca»): las calles se recorrían por su orden en la red y el tope (320 en pueblos, 420 fuera) se gastaba en calles que no ves; ahora se juntan todos los sitios y se quedan los más cercanos a ti */
+    const cerca_ = (L, n) => { if (L.length <= n) return L; L.sort((p, q) => Math.hypot(p[0] - X, p[1] - Y) - Math.hypot(q[0] - X, q[1] - Y)); return L.slice(0, n); };
+    per.splice(0, per.length, ...cerca_(per, 320)); car.splice(0, car.length, ...cerca_(car, 300)); animo.splice(0, animo.length, ...cerca_(animo, 160));
     const G = new THREE.Group(); G.name = 'gente por el mundo';
     const gp = per.length ? poner(per, 'pueblo') : null; if (gp) G.add(gp);
     const andan = car.filter(c => c[8]), quietos = car.filter(c => !c[8]); const ga = andan.length ? poner(andan, 'carretera') : null, gq = quietos.length ? poner(quietos, 'publico') : null; if (ga) G.add(ga); if (gq) G.add(gq); const gn = animo.length ? poner(animo, 'publico') : null; if (gn) G.add(gn);
-    if (MUN.g) { MUN.g.parent && MUN.g.parent.remove(MUN.g); } MUN.g = G; v3.escena.add(G); MUN.x = X; MUN.y = Y; GENTE.mundo = { pueblo: per.length, carretera: car.length, puerto: animo.length, dbg: MUN.dbg }; }
+    if (MUN.g) { MUN.g.parent && MUN.g.parent.remove(MUN.g); } MUN.g = G; v3.escena.add(G); MUN.x = X; MUN.y = Y; GENTE.mundo = { dbP: MUN.dbP, pueblo: per.length, carretera: car.length, puerto: animo.length, dbg: MUN.dbg }; }
   setInterval(() => { try { if (!window.v3 || !window.Rodar || !Rodar.pos || !window.SIM_ESTADO || !SIM_ESTADO().rodando) return; if (window.GENTE_MUNDO === false) return;
       if (!GENTE.listas) { if (!MUN.pidiendo) { MUN.pidiendo = true; cargar(); } return; }
       const X = Rodar.pos.x, Y = Rodar.pos.y; if (MUN.x == null || Math.hypot(X - MUN.x, Y - MUN.y) > 60) rehacer(X, Y); } catch (e) { GENTE.errorMundo = String(e).slice(0, 200); } }, 1500);
