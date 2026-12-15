@@ -69,7 +69,7 @@ window.TRAB = { n: {}, max: {}, ult: null };
 <script src="recursos/vehiculos-motor.js?v=T16"></script>
 <script src="recursos/pieles.js?v=P1"></script>
 <script src="recursos/mundo-motor.js?v=M161"></script>
-<script src="recursos/monumentos.js?v=N5"></script>
+<script src="recursos/monumentos.js?v=N6"></script>
 <script src="recursos/peso-app.js?v=P1"></script>
 <script src="recursos/peso-menu-motor.js?v=PM1"></script>
 <script src="recursos/rodar-motor.js?v=M7"></script>
@@ -1414,7 +1414,7 @@ header .sz-logo{white-space:nowrap}.sz-volver{white-space:nowrap}.sz-logo{font:8
     ZM.querySelectorAll('[data-g]').forEach(n => n.onclick = () => { MENU.g = +n.dataset.g; MENU.dentro = true; MENU.i = itemsMenu(GRUPOS_MENU_V())[0][1]; pintarMenu(); });
     ZM.querySelectorAll('[data-i]').forEach(n => n.onclick = () => { MENU.dentro = true; MENU.i = +n.dataset.i; hacerMenu(1); }); }
   function hacerMenu(d) { const x = GRUPOS_MENU_V()[MENU.g][3][MENU.i]; if (!x || !x[3]) return; x[3](d); if (MENU.abierto) setTimeout(pintarMenu, 80); }
-  function menuMando(b) { if (!MENU.abierto) return false; const G = GRUPOS_MENU_V(), I = itemsMenu(G);
+  function menuMandoY(b) { if (!MENU.abierto) return false; const G = GRUPOS_MENU_V(), I = itemsMenu(G);
     if (MENU.fijo != null) { if (MENU.dentro && MENU.i === MENU.fijo && (b === 'izq' || b === 'der')) { hacerMenu(b === 'der' ? 1 : -1); return true; } MENU.fijo = null; pintarMenu(); return true; }
     if (b === 'B' && MENU.dentro) { const x = G[MENU.g][3][MENU.i], v = x && x[2] ? x[2]() : null; if (typeof v === 'string' && x[3]) { MENU.fijo = MENU.i; pintarMenu(); return true; } }
     if (b === 'Y') { cerrarMenu(); return true; }
@@ -1424,12 +1424,12 @@ header .sz-logo{white-space:nowrap}.sz-volver{white-space:nowrap}.sz-logo{font:8
       else if (b === 'izq' || b === 'der') { const v = x[2] ? x[2]() : null; if (typeof v === 'string') hacerMenu(b === 'der' ? 1 : -1); else if (b === 'izq') MENU.dentro = false; else if (b === 'der') hacerMenu(1); }
       else if (b === 'B') hacerMenu(1); else if (b === 'Z') MENU.dentro = false; }
     if (MENU.abierto) pintarMenu(); return true; }
-  function menuMover(b) { menuMando(b === 'A' ? 'B' : b); }
+  function menuMover(b) { menuMandoY(b === 'A' ? 'B' : b); }   /* 15-dic: menuMandoY, no menuMando: ese nombre es el del mando de las pantallas de inicio (menus-motor.js) y al pisarlo el Play dejaba de responder fuera de la ruta */
   setInterval(() => { if (MENU.abierto) pintarMenu(); }, 1000);
   function abrirMenu() { MENU.abierto = !MENU.abierto; if (MENU.abierto) { MENU.dentro = false; MENU.fijo = null; } pintarMenu(); } function cerrarMenu() { MENU.abierto = false; pintarMenu(); } window.cerrarMenuRodar = cerrarMenu;
   addEventListener('keydown', ev => { if (!MENU.abierto || !rodando || /INPUT|TEXTAREA|SELECT/.test((ev.target || {}).tagName || '')) return; const G_ = GRUPOS_MENU_V();
     if (/^[1-9]$/.test(ev.key) && +ev.key <= G_.length) { ev.preventDefault(); ev.stopImmediatePropagation(); MENU.g = +ev.key - 1; MENU.dentro = true; MENU.fijo = null; MENU.i = itemsMenu(G_)[0][1]; pintarMenu(); return; }
-    const m = { ArrowUp: 'arr', ArrowDown: 'ab', ArrowLeft: 'izq', ArrowRight: 'der', Enter: 'B', b: 'B', B: 'B', z: 'Z', Z: 'Z', Escape: 'Y', y: 'Y', Y: 'Y', m: 'Y', M: 'Y' }[ev.key]; if (m) { ev.preventDefault(); ev.stopImmediatePropagation(); menuMando(m); } }, true);   /* 15-dic: con el menú abierto, el teclado como en el viejo */
+    const m = { ArrowUp: 'arr', ArrowDown: 'ab', ArrowLeft: 'izq', ArrowRight: 'der', Enter: 'B', b: 'B', B: 'B', z: 'Z', Z: 'Z', Escape: 'Y', y: 'Y', Y: 'Y', m: 'Y', M: 'Y' }[ev.key]; if (m) { ev.preventDefault(); ev.stopImmediatePropagation(); menuMandoY(m); } }, true);   /* 15-dic: con el menú abierto, el teclado como en el viejo */
   /* ayuda (H): teclas y botones */
   /* 10-dic noche: la ayuda con todo lo que hay hoy (teclas del viejo que faltaban, dificultad, clasificación, seguir a…) */
   const AYUDA = [['Rodar', [['R', '', '', 'Pedalear sin bici (+ − vatios)'], ['Mayús+1 … 5', '', '', 'Pedalear sin bici al 55 · 70 · 88 · 100 · 120 % del FTP'], ['Espacio  P', '', 'arriba izq.', 'Pausa / seguir'], ['Fin', '', 'arriba izq. mantener', 'Terminar y guardar'], ['Esc', '', '', 'Salir (pregunta si guardar)'], ['` [   + ]', '', '', 'Dificultad del rodillo −10 / +10 %'], ['<', '', 'frenos', 'Frenar mientras se mantiene']]],
@@ -1544,7 +1544,7 @@ header .sz-logo{white-space:nowrap}.sz-volver{white-space:nowrap}.sz-logo{font:8
     if (acc === 'frenoI' || acc === 'frenoD') { FRENO.bici[acc] = pulsado ? Date.now() : 0; return; }
     if ($('ayudaMandos') && pulsado && (acc === 'B' || acc === 'Z' || acc === 'Y')) { $('ayudaMandos').remove(); return; }
     if (!rodando) { if (pulsado && window.menuMando && menuMando(acc)) return; if (pulsado && origen === 'play' && acc === 'A') { const b = document.querySelector('#salida .pt-t button'); if (b) b.click(); } return; }   /* 9-dic tarde: el Play maneja los menús y la portada */
-    if (MENU.abierto && ['arr', 'ab', 'izq', 'der', 'A', 'B', 'Z', 'Y'].includes(acc)) { if (pulsado) menuMando(acc === 'A' ? 'B' : acc); return; }   /* 15-dic: menú del viejo; B, Z e Y también van al menú */
+    if (MENU.abierto && ['arr', 'ab', 'izq', 'der', 'A', 'B', 'Z', 'Y'].includes(acc)) { if (pulsado) menuMandoY(acc === 'A' ? 'B' : acc); return; }   /* 15-dic: menú del viejo; B, Z e Y también van al menú */
     /* 10-dic (Carlos: «los botones laterales… no presentan el menú de clasificación… cambian de cámara porque tú quieres»): como el viejo, lateral dcho. del Play = clasificación */
     if (acc === 'latD') { if (pulsado && rodando && window.alternarClasif) { alternarClasif(); aviso('Lateral derecho: clasificación'); } return; }
     if (acc === 'abajoD') return largo(origen + acc, pulsado, () => tecla('c'), () => ponerCamara(0, true));

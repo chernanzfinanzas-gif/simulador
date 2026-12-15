@@ -1271,6 +1271,7 @@ window.PLANTAS_ESTADIOS = {"metropolitano": {"ext": [128.8, 130.1, 131.8, 134.6,
     { k: 'apolo', nombre: 'Fuente de Apolo', lat: 40.417212, lon: -3.693899, az: 0, r: 0, sonda: 8 },
     { k: 'angelCaido', nombre: 'Fuente del Ángel Caído', lat: 40.4110484, lon: -3.6825463, az: 90, r: 0, sonda: 8 },
     { k: 'alcachofa', nombre: 'Fuente de la Alcachofa', lat: 40.415408, lon: -3.684222, az: 90, r: 0, sonda: 7 },
+    { k: 'piruli', nombre: 'Torrespaña (el Pirulí)', lat: 40.420278, lon: -3.664167, az: 90, r: 20, sonda: 15 },   // 15-dic: hecho a mano (piruli)
     { k: 'antiguaVicalvaro', nombre: 'Iglesia de Santa María la Antigua', lat: 40.40140, lon: -3.60487, az: 84, r: 27, sonda: 22 },   // 14-dic: hecha a mano (iglesiaAntigua); quita las cajas del Catastro de su solar
     // R30 (Carlos: «en la v399 está bien colocado»): el Palacio de Cristal hecho a mano sale con el estanque al revés y la bici dentro; vuelve el de la v399 (planta y estanque del mapa)
     { k: 'alfonsoXII', nombre: 'Monumento a Alfonso XII', lat: 40.417314, lon: -3.68307, az: 270, r: 0, sonda: 30, sinAgua: 1 },
@@ -1287,7 +1288,7 @@ window.PLANTAS_ESTADIOS = {"metropolitano": {"ext": [128.8, 130.1, 131.8, 134.6,
     'Fuente de Cibeles', 'Fuente de Neptuno', 'Fuente del Ángel Caído', 'Puente de Toledo', 'Puente de Segovia', 'Puente del Rey', 'Monumento a Alfonso XII']);
   const AGUAS = new Set([0x4f8fa8, 0x5f8fa8, 0x5e9fb8, 0x5fc3e4, 0x4f8fa8]);
   /* el modelo de la galería sin sus explanadas (las pone el terreno), salvo el agua de estanques y fuentes; en los puentes, también sin río (lo pone la C5) */
-  function fabricar(k, puente) { if (k === 'antiguaVicalvaro') return iglesiaAntigua(); const M = window.EdificiosGen && EdificiosGen.monumentos && EdificiosGen.monumentos.MONU[k]; if (!M) return null; const G = M[1](), quitar = [];
+  function fabricar(k, puente) { if (k === 'antiguaVicalvaro') return iglesiaAntigua(); if (k === 'piruli') return piruli(); const M = window.EdificiosGen && EdificiosGen.monumentos && EdificiosGen.monumentos.MONU[k]; if (!M) return null; const G = M[1](), quitar = [];
     /* R20c (Carlos: «se ve enterrada la bici», en Torija): fuera TODAS las losas finas y anchas a ras de suelo (explanadas, céspedes, agua de río), midiendo su caja real
        —están hechas con cajas de 1 m escaladas, así que el tamaño de la geometría no sirve—. El terreno y las calles las pone el simulador. Se queda el agua de fuentes y estanques propios. */
     G.updateMatrixWorld(true); G.traverse(o => { if (!o.isMesh || !o.geometry || o.geometry.type === 'PlaneGeometry') return; const bb = new THREE.Box3().setFromObject(o), s = bb.getSize(new THREE.Vector3()), c = o.material && o.material.color ? o.material.color.getHex() : 0;
@@ -1400,5 +1401,22 @@ window.PLANTAS_ESTADIOS = {"metropolitano": {"ext": [128.8, 130.1, 131.8, 134.6,
       const ch = new T3.Mesh(new T3.ConeGeometry(2.1, 2.4, 4), mH); ch.rotation.y = Math.PI / 4; ch.position.set(tx, y + 1.2, tz); G.add(ch); y += 2.4;
       const bo = new T3.Mesh(new T3.SphereGeometry(0.35, 10, 8), mH); bo.position.set(tx, y + 0.25, tz); G.add(bo); caja(0.08, 2.2, 0.08, mN, tx, y + 1.4, tz); caja(0.08, 0.08, 0.9, mN, tx, y + 2.0, tz); }
     G.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } }); G.userData = { nombre: 'Iglesia de Santa María la Antigua (Vicálvaro)' }; return G; }
+
+  /* 15-dic (Carlos: «falta modelizar el Pirulí en Madrid»): Torrespaña, hecha a mano. 220 m de hormigón y 232 m con la antena (RTVE, 1982); zapata de 29,5 m.
+     Fuste de hormigón que se estrecha, «cabeza» de piruleta de 120 a 168 m con anillos de paneles blancos y franjas de cristal, remate de hormigón y mástil de antena en bandas rojas y blancas. Suelo en y = 0 */
+  function piruli() { const T3 = THREE, G = new T3.Group();
+    const mH = new T3.MeshLambertMaterial({ color: 0xb9b6ae }), mB = new T3.MeshLambertMaterial({ color: 0xeeeeea }), mV = new T3.MeshLambertMaterial({ color: 0x3d4752 }), mR = new T3.MeshLambertMaterial({ color: 0xc8342b }), mW = new T3.MeshLambertMaterial({ color: 0xf2f2f2 });
+    const torno = (pts, m, seg) => { const g = new T3.LatheGeometry(pts.map(([r, y]) => new T3.Vector2(r, y)), seg || 40); const o = new T3.Mesh(g, m); G.add(o); return o; };
+    torno([[0, 0], [14.75, 0], [14.75, 1.2], [9, 2.2], [0, 2.2]], mH);                       // zapata
+    torno([[0, 2], [7.2, 2], [6.4, 60], [5.6, 118], [0, 118]], mH);                            // fuste
+    // cabeza: perfil de piruleta (ensancha, cuerpo y se cierra) por anillos alternos de paneles y cristal
+    const perfil = [[5.6, 118], [8.5, 121], [11.5, 125], [12.6, 130], [12.8, 140], [12.6, 150], [11.8, 158], [9.6, 164], [6.2, 168]];
+    for (let k = 0; k < perfil.length - 1; k++) { const [r0, y0] = perfil[k], [r1, y1] = perfil[k + 1], tramos = Math.max(1, Math.round((y1 - y0) / 2.5));
+      for (let t = 0; t < tramos; t++) { const a = t / tramos, b = (t + 1) / tramos, ra = r0 + (r1 - r0) * a, rb = r0 + (r1 - r0) * b, ya = y0 + (y1 - y0) * a, yb = y0 + (y1 - y0) * b;
+        torno([[ra, ya], [rb, yb]], ((k * 7 + t) % 3 === 1) ? mV : mB); } }
+    torno([[0, 140], [12.9, 140], [12.9, 140.6], [0, 140.6]], mH);   // plataforma (la que sobresale)
+    torno([[0, 168], [4.2, 168], [3.6, 205], [2.6, 220], [0, 220]], mH);                         // remate de hormigón
+    for (let k = 0; k < 6; k++) torno([[0, 220 + k * 2], [1.0 - k * 0.1, 220 + k * 2], [0.95 - k * 0.1, 222 + k * 2], [0, 222 + k * 2]], k % 2 ? mW : mR, 16);   // mástil de la antena
+    G.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } }); G.userData = { nombre: 'Torrespaña (el Pirulí)' }; return G; }
   window.MONUMENTOS_FIJOS = MF; window.MONUMENTOS_TAPAN = TAPAN; window.fabricarMonumento = fabricar; window.FINCA_REAL = FINCA; window.fabricarFincaReal = fabricarFinca; window.PARCELA_FINCA = PARCELA;
 })();
