@@ -882,7 +882,7 @@ function carreteraCerca(x, y, sinPuente) { const k = Math.floor(x / PZ) + '_' + 
             for (let j = j0; j + 3 <= j1; j += 3) for (let i = i0; i + 3 <= i1; i += 3) { let todo = true; for (let dj = 0; dj <= 3 && todo; dj++) for (let di = 0; di <= 3; di++) if (!ok((j + dj) * P.nx + i + di)) { todo = false; break; }
               let pegado = false; if (!todo && P.junto) for (let dj = 0; dj <= 3 && !pegado; dj++) for (let di = 0; di <= 3; di++) if (P.junto[(j + dj) * P.nx + i + di]) { pegado = true; break; }
               if (!todo && pegado) continue;   /* junto a la calzada: triángulos de 1 m (abajo), el mismo borde que de cerca */
-              if (!todo) { const a = j * P.nx + i, b = a + 3, c = a + 3 * P.nx, d = c + 3; if (P.h[a] < 0 || P.h[b] < 0 || P.h[c] < 0 || P.h[d] < 0 || (ok(a) + ok(b) + ok(c) + ok(d)) < 2) continue; }   /* 14-dic noche (manchas negras junto a la iglesia de Vicálvaro): ese cuadro se marcaba «hecho» sin dibujar nada y quedaba un agujero por el que se veía el fondo negro; ahora se copian sus triángulos de 1 m */
+              if (!todo) { const a = j * P.nx + i, b = a + 3, c = a + 3 * P.nx, d = c + 3; if (P.h[a] < 0 || P.h[b] < 0 || P.h[c] < 0 || P.h[d] < 0 || (ok(a) + ok(b) + ok(c) + ok(d)) < 4) continue; }   /* 15-dic (Carlos, cámara dron: «se sigue viendo lo negro, cuando te acercas desaparece»): con 2-3 esquinas de pavimento, las otras no tienen color y el cuadro salía negro; ahora triángulos de 1 m */   /* 14-dic noche (manchas negras junto a la iglesia de Vicálvaro): ese cuadro se marcaba «hecho» sin dibujar nada y quedaba un agujero por el que se veía el fondo negro; ahora se copian sus triángulos de 1 m */
               lleno.add(((j - j0) / 3) * 100000 + (i - i0) / 3); const A = (j - j0) * w + (i - i0), B = A + 3, Cc = A + 3 * w, D = Cc + 3; iL.push(A, B, Cc, B, D, Cc); }
             for (let t = 0; t < ix_.length; t += 3) { let mi = 1e9, mj = 1e9; for (let q = 0; q < 3; q++) { const v = ix_[t + q], ii = v % w, jj = (v - ii) / w; if (ii < mi) mi = ii; if (jj < mj) mj = jj; }
               if (!lleno.has(Math.floor(mj / 3) * 100000 + Math.floor(mi / 3))) iL.push(ix_[t], ix_[t + 1], ix_[t + 2]); }
@@ -1158,7 +1158,7 @@ function carreteraCerca(x, y, sinPuente) { const k = Math.floor(x / PZ) + '_' + 
   const US = { ind: null, p: new Map(), est: null };
   async function usosIndice() { if (US.ind) return US.ind; try { const d = await (await fetch(RAIZ + 'usos/indice.json')).json(); US.ind = new Set(d.piezas); } catch (e) { C.sinRed = Date.now(); return new Set(); } return US.ind; }
   function usoPieza(k) { if (US.p.has(k)) return US.p.get(k); const pr = (async () => { const ind = await usosIndice(); if (!ind.has(k)) return null;
-      try { const b = await (await fetch(RAIZ + 'usos/' + k + '.png')).blob(), bmp = await createImageBitmap(b), c = document.createElement('canvas'); c.width = bmp.width; c.height = bmp.height;
+      try { const b = await (await fetch(RAIZ + 'usos/' + k + '.png?v=15dic')).blob(), bmp = await createImageBitmap(b), c = document.createElement('canvas'); c.width = bmp.width; c.height = bmp.height;
         const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(bmp, 0, 0); const px = g.getImageData(0, 0, c.width, c.height).data, d = new Uint8Array(c.width * c.height);
         for (let i = 0; i < d.length; i++) d[i] = px[i * 4]; const o = { d, w: c.width }; US.p.set(k, o); return o; } catch (e) { C.errorUsos = String(e).slice(0, 200); return null; } })();
     US.p.set(k, pr); return pr; }
