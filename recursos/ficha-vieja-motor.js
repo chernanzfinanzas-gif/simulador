@@ -123,6 +123,37 @@ function historialFicha(){ const A = actividadesFicha(), F = leerFotosFicha(), L
     x.tipo = b.slice(0, 5).every(v => v) && fiab >= 3 ? tipoCorredor(b, ref).pf.nom : null; x.fiab = fiab; }
   let prev = null; for (const x of filas) { if (x.tipo && prev && x.tipo !== prev) x.cambio = prev; if (x.tipo) prev = x.tipo; }
   return filas; }
+/* VO2 DE CARRERA  ·  16-dic-2026. Carlos: «me da igual que sea preciso o no, que lo llamemos VO2max o de otra forma, pero que use la carrera y los cinco minutos
+   mejores de la carrera… con la potencia y el peso de la carrera», «contando sólo las carreras», «puede haber más de una carrera a la semana» y «este gráfico lo metes
+   en el simulador y en la app en Cómo voy». La misma cuenta que en la app: 10,8 × (mejores 5 min ÷ peso) + 7. Aquí una CARRERA es una salida que no es una sesión KHB
+   ni un .zwo ni de Zwift y cuyos mejores 5 minutos pasan del 105 % del FTP (un rodar libre suave no llega). El peso es el que tenía el simulador ese día (a.kg);
+   en las salidas antiguas que no lo guardaron, el de hoy, y se dice. Dos carreras el mismo día: al gráfico va la mejor; en la lista están todas. */
+function vo2CarreraDatos(A, ftp, kgHoy){ const C = [];
+  for (const a of (A || [])) { const w = a && a.b && a.b[4]; if (!w || !a.fecha) continue; if (a.origen === 'zwift' || a.sesion || /^zwo\|/.test(a.clave || '')) continue; if (w < 1.05 * ftp) continue;
+    const kg = +a.kg > 30 ? +a.kg : (+kgHoy > 30 ? +kgHoy : null); if (!kg) continue; const d = new Date(a.fecha); if (isNaN(d)) continue;
+    C.push({ t: d.getTime(), dia: d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(), fecha: a.fecha, nombre: String(a.nombre || 'Carrera').replace(/^Simulador\s*·\s*/, ''), w, kg, kgHoy: !(+a.kg > 30), wkg: w / kg, v: 10.8 * w / kg + 7 }); }
+  C.sort((p, q) => p.t - q.t); const M = {}; for (const c of C) if (!M[c.dia] || c.v > M[c.dia].v) M[c.dia] = c; for (const c of C) c.fuera = M[c.dia] !== c; return C; }
+function vo2CarreraHtml(A, ftp, kgHoy, color){ const C = vo2CarreraDatos(A, ftp, kgHoy), G = C.filter(c => !c.fuera), AC_ = color || '#c6f432', MES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+  const e = s => String(s == null ? '' : s).replace(/[<>&]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;' })[c]), n1 = v => (Math.round(v * 10) / 10).toFixed(1).replace('.', ','), n2 = v => v.toFixed(2).replace('.', ','), fc = t => { const d = new Date(t); return d.getDate() + ' ' + MES[d.getMonth()]; };
+  let h = '<div class="caja" style="left:40px;top:108px;width:1360px;height:726px"><span class="bc" style="font-weight:800;font-size:34px">VO2 DE CARRERA</span><span style="font-size:15px;color:#9aa6b2;margin-left:14px">tus mejores 5 minutos de cada carrera y tu peso de ese día, en un solo número · sube con más vatios o con menos peso</span>';
+  if (!G.length) return h + '<div style="color:#9aa6b2;font-size:17px;margin-top:40px">Todavía no hay ninguna carrera: aparece la primera vez que tus mejores 5 minutos de una salida pasen del 105 % de tu FTP (' + Math.round(1.05 * ftp) + ' W).</div></div>';
+  const W = 1320, H = 300, L = 60, R = 70, T = 34, B = 40, vs = G.map(c => c.v), lo = Math.floor(Math.min(...vs) - 1.5), hi = Math.ceil(Math.max(...vs) + 1.5), t0 = G[0].t, t1 = Math.max(G[G.length - 1].t, t0 + 14 * 864e5);
+  const X = t => L + (t - t0) / (t1 - t0) * (W - L - R), Y = v => T + (hi - v) / (hi - lo) * (H - T - B); let s = '';
+  for (let v = lo; v <= hi; v += Math.max(1, Math.round((hi - lo) / 4))) s += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + Y(v).toFixed(1) + '" y2="' + Y(v).toFixed(1) + '" stroke="#262e38" stroke-width="1"/><text x="' + (L - 10) + '" y="' + (Y(v) + 5).toFixed(1) + '" text-anchor="end" fill="#8b96a1" font-size="15">' + v + '</text>';
+  if (G.length > 1) s += '<polyline fill="none" stroke="' + AC_ + '" stroke-width="3.5" stroke-linejoin="round" points="' + G.map(c => X(c.t).toFixed(1) + ',' + Y(c.v).toFixed(1)).join(' ') + '"/>';
+  G.forEach((c, i) => { const x = X(c.t), y = Y(c.v), ult = i === G.length - 1; s += '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="7" fill="' + AC_ + '" stroke="#12161b" stroke-width="3"/>'
+    + '<text x="' + x.toFixed(1) + '" y="' + (y - 14).toFixed(1) + '" text-anchor="middle" fill="#e9edf1" font-size="' + (ult ? 22 : 16) + '" font-weight="' + (ult ? 800 : 600) + '">' + n1(c.v) + '</text>'
+    + '<text x="' + x.toFixed(1) + '" y="' + (H - 12) + '" text-anchor="middle" fill="#9aa6b2" font-size="14">' + fc(c.t) + '</text>'; });
+  h += '<svg viewBox="0 0 ' + W + ' ' + H + '" style="width:100%;height:300px;display:block;margin:12px 0 10px">' + s + '</svg>';
+  const V = C.slice(-7).reverse(), pri = G[0], ult = G[G.length - 1];
+  h += '<div style="display:grid;grid-template-columns:90px 1fr 110px 150px 90px 130px;gap:6px 14px;font-size:16px;align-items:center">'
+    + ['DÍA', 'CARRERA', '5 MIN', 'PESO', 'W/KG', 'VO2 DE CARRERA'].map((c, i) => '<span class="et"' + (i >= 2 ? ' style="text-align:right"' : '') + '>' + c + '</span>').join('')
+    + V.map(c => '<b>' + fc(c.t) + '</b><span style="color:#c5ccd3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + e(c.nombre) + (c.fuera ? ' <span style="color:#8b96a1;font-size:13px">· otra del mismo día, no va al gráfico</span>' : '') + '</span>'
+      + '<span style="text-align:right">' + Math.round(c.w) + ' W</span><span style="text-align:right">' + n1(c.kg) + ' kg' + (c.kgHoy ? ' <span style="color:#8b96a1;font-size:13px">(hoy)</span>' : '') + '</span>'
+      + '<span style="text-align:right">' + n2(c.wkg) + '</span><b style="text-align:right;color:' + (c.fuera ? '#8b96a1' : AC_) + '">' + n1(c.v) + '</b>').join('') + '</div>'
+    + '<div style="font-size:14px;color:#9aa6b2;margin-top:14px">' + (G.length > 1 ? 'Del ' + fc(pri.t) + ' al ' + fc(ult.t) + ': de <b style="color:#e9edf1">' + n1(pri.v) + '</b> a <b style="color:#e9edf1">' + n1(ult.v) + '</b> (' + Math.round(pri.w) + ' → ' + Math.round(ult.w) + ' W, ' + n1(pri.kg) + ' → ' + n1(ult.kg) + ' kg). ' : 'Con una sola carrera todavía no hay tendencia. ')
+    + 'No es un VO2máx de laboratorio: es siempre la misma cuenta (10,8 × W/kg + 7), para seguirla carrera a carrera.</div></div>';
+  return h; }
 function evolucionHtml(iEvo){ const H = historialFicha(), f1 = v => v == null ? '—' : (Math.round(v / 100) / 10).toString().replace('.', ','), mesN = m => ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'][+m.slice(5, 7) - 1] + ' ' + m.slice(2, 4);
   const filas = H.slice().reverse(), ver = 9, ini = Math.max(0, Math.min(iEvo || 0, filas.length - ver)), V = filas.slice(ini, ini + ver), w = v => v ? v + '' : '—';
   const anos = {}; H.forEach(x => { const y = x.mes.slice(0, 4), a = anos[y] || (anos[y] = { y, n: 0, seg: 0, b: DUR_FICHA.map(() => null), tipos: {} }); a.n += x.n; a.seg += x.seg; x.b.forEach((v, i) => { if (v && (!a.b[i] || v > a.b[i])) a.b[i] = v; }); if (x.tipo) a.tipos[x.tipo] = (a.tipos[x.tipo] || 0) + 1; });
@@ -216,7 +247,7 @@ function escalarR(Z){ const s = Math.min(innerWidth / 1440, innerHeight / 900); 
     for (let k = 1; k <= 30 && prim <= hoy - 365 * k * 864e5; k++) O.push(365 * k); return O; };
   const nomHace = d => d >= 365 ? (d / 365) + (d === 365 ? ' año' : ' años') : d + ' d';
   window.pFicha = fi;
-  const TABS = ['Resumen', 'Actividades', 'Curva', 'Reserva', 'Evolución'], PERS = ['Semana', 'Mes', 'Trimestre', 'Año'], FILTROS = ['todas', 'Zwift', '.zwo', 'rutas'], CURS = [30, 90, 365];
+  const TABS = ['Resumen', 'Actividades', 'Curva', 'Reserva', 'Evolución', 'VO2'],   /* 16-dic: sexta pestaña, el VO2 de carrera (nombre corto: la cabecera va justa) */  PERS = ['Semana', 'Mes', 'Trimestre', 'Año'], FILTROS = ['todas', 'Zwift', '.zwo', 'rutas'], CURS = [30, 90, 365];
   const MARCAS = [0, 3, 4, 5, 6];
   const esc = s => String(s == null ? '' : s).replace(/[<>&]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;' })[c]);
   const f1 = x => x == null ? '—' : (Math.round(x * 10) / 10).toFixed(1).replace('.', ',');
@@ -292,6 +323,7 @@ function escalarR(Z){ const s = Math.min(innerWidth / 1440, innerHeight / 900); 
         + '<div style="display:grid;grid-template-columns:repeat(7,1fr);gap:10px">' + DUR_FICHA.map((_, i) => '<div class="tl"><span style="font-size:13px;color:#9aa6b2">' + NOM_DUR[i] + '</span><b>' + (D.BP[i] ? D.BP[i].w + ' W' : '—') + '</b><span style="font-size:12px;color:#8b96a1">siempre ' + (D.BS[i] ? D.BS[i].w + ' W' : '—') + (D.BP[i] && kg ? ' · ' + f1(D.BP[i].w / kg) + ' W/kg' : '') + '</span></div>').join('') + '</div>'
         + '<div style="font-size:14px;color:#c5ccd3;margin-top:14px">Tipo: <b>' + esc(nomTipo === '—' ? 'por afinar' : nomTipo.toLowerCase()) + '</b>' + (D.faltan.length ? ' · faltan esfuerzos a tope de ' + D.faltan.map(i => NOM_DUR[i]).join(', ').replace(/, ([^,]*)$/, ' y $1') : '') + '</div></div>';
     } else if (fi.tab === 4) { h += evolucionHtml(fi.iEvo);
+    } else if (fi.tab === 5) { h += vo2CarreraHtml(A, ftp, kg, AC);   /* 16-dic: VO2 de carrera (mejores 5 min de cada carrera ÷ peso) */
     } else {
       const L = leerLogReserva(), aprendida = +localStorage.getItem(CLAVE('simulador-wprima')) > 3000;
       h += '<div class="caja" style="left:40px;top:108px;width:1360px;height:726px"><span class="bc" style="font-weight:800;font-size:34px">RESERVA</span>'
@@ -299,7 +331,7 @@ function escalarR(Z){ const s = Math.min(innerWidth / 1440, innerHeight / 900); 
         + '<div style="font-size:16px;color:#c5ccd3;max-width:800px;line-height:1.5">Lo que puedes gastar por encima de tu FTP antes de quedarte vacío. Se recupera rodando por debajo. Si en una salida llega a cero y sigues apretando, sube y queda apuntado aquí.</div>'
         + '<canvas id="fiRes" style="width:100%;height:220px;display:block;margin:20px 0"></canvas><div class="et" style="margin-bottom:8px">CAMBIOS DE TU RESERVA, SALIDA A SALIDA</div>'
         + (L.length ? L.slice(-6).reverse().map(x => '<div class="tl" style="display:flex;justify-content:space-between;margin-bottom:6px"><span>' + fechaCorta(x.fecha) + ' · ' + esc(x.motivo) + '</span><span style="font-weight:700">' + f1(x.de / 1000) + ' → ' + f1(x.a / 1000) + ' kJ</span></div>').join('') : '<div style="color:#9aa6b2">Todavía no ha cambiado.</div>') + '</div>'; }
-    h += '<footer style="position:absolute;left:0;right:0;top:852px;display:flex;justify-content:center;gap:28px;font-size:14px;color:#c5ccd3">' + [['← →', 'pestañas'], ['↑ ↓', fi.tab === 1 || fi.tab === 4 ? 'recorrer' : fi.tab === 3 ? '—' : 'periodo'], ['B', fi.tab === 1 ? 'ver la ficha' : '—'], ['A', fi.tab === 1 ? 'filtro' : '—'], ['Z', 'volver']].filter(x => x[1] !== '—').map(([k, t]) => '<span><kbd style="margin-right:8px">' + k + '</kbd>' + t + '</span>').join('') + '</footer>'
+    h += '<footer style="position:absolute;left:0;right:0;top:852px;display:flex;justify-content:center;gap:28px;font-size:14px;color:#c5ccd3">' + [['← →', 'pestañas'], ['↑ ↓', fi.tab === 1 || fi.tab === 4 ? 'recorrer' : fi.tab === 3 || fi.tab === 5 ? '—' : 'periodo'], ['B', fi.tab === 1 ? 'ver la ficha' : '—'], ['A', fi.tab === 1 ? 'filtro' : '—'], ['Z', 'volver']].filter(x => x[1] !== '—').map(([k, t]) => '<span><kbd style="margin-right:8px">' + k + '</kbd>' + t + '</span>').join('') + '</footer>'
       + '<img src="recursos/logo-khb.jpg" alt="" style="position:absolute;right:6px;bottom:6px;height:46px;opacity:.95;border-radius:7px;z-index:2">';
     if (typeof guardarLienzoVisor === 'function') guardarLienzoVisor();   /* v234: que el redibujado no se lleve el lienzo del muñeco */
     Z.innerHTML = h; escalar();
