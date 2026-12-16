@@ -1203,7 +1203,9 @@ window.vistaClas = vistaClas;
 /* ← → con la clasificación abierta cambian de vista (antes que la cámara y el cruce) */
 addEventListener('keydown', ev => { const P = $('clasifPanel'); if (!P || P.hidden || !document.body.contains(P) || (ev.key !== 'ArrowLeft' && ev.key !== 'ArrowRight')) return; if (rivales.lista.some(r => r.tipo === 'bot' && r.grupeta)) return;
   if (!ev.repeat) vistaClas(ev.key === 'ArrowRight' ? 1 : -1, true); ev.preventDefault(); ev.stopImmediatePropagation(); ev.stopPropagation(); }, true);
-function alternarClasif(){ const P = $('clasifPanel'); if (P.parentNode !== document.body) document.body.appendChild(P); P.hidden = !P.hidden; pintarClasif(true); pintarRivales(); }
+function alternarClasif(){ const P = $('clasifPanel'); if (P.parentNode !== document.body) document.body.appendChild(P); P.hidden = !P.hidden; colocarClasif(P); pintarClasif(true); pintarRivales(); }
+/* 16-dic (Carlos: «hay ventanas como clasificación que pisan el banner superior izquierdo»): empieza debajo del bloque de Información (si está a la vista); CLASIF_BAJO=false lo deja en su sitio fijo de antes */
+function colocarClasif(P){ try { if (P.hidden || window.CLASIF_BAJO === false) return; const I = $('hInfo'); const r = I && I.offsetParent ? I.getBoundingClientRect() : null; if (!r || !r.height) { P.style.top = ''; P.style.maxHeight = ''; return; } const t = Math.round(r.bottom + 10); if (t > innerHeight * 0.6) { P.style.top = ''; P.style.maxHeight = ''; return; } P.style.top = t + 'px'; P.style.maxHeight = 'calc(100vh - ' + (t + 44) + 'px)'; } catch (e) {} }
 // En carrera la meta está 200 m antes del final del recorrido: se cruza y se sigue rodando
 function dMeta(){ return rivales.lista.some(r => r.tipo === 'bot') && ruta.total > 2500 ? ruta.total - 200 : ruta.total; }
 // Al terminar: los bots que aún no han llegado acaban su carrera (si te paras, te pasan) antes de sacar la clasificación
