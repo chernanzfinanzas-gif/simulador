@@ -68,12 +68,12 @@ window.TRAB = { n: {}, max: {}, ult: null };
 <script src="recursos/veh-gen.js?v=VG17"></script>
 <script src="recursos/vehiculos-motor.js?v=T16"></script>
 <script src="recursos/pieles.js?v=P1"></script>
-<script src="recursos/mundo-motor.js?v=M172"></script>
+<script src="recursos/mundo-motor.js?v=M173"></script>
 <script src="recursos/monumentos.js?v=N6"></script>
 <script src="recursos/peso-app.js?v=P1"></script>
 <script src="recursos/peso-menu-motor.js?v=PM1"></script>
 <script src="recursos/rodar-motor.js?v=M8"></script>
-<script src="recursos/gente-motor.js?v=GM7"></script>
+<script src="recursos/gente-motor.js?v=GM8"></script>
 <script src="recursos/tramo-motor.js?v=TR9"></script>
 <script src="recursos/narrador-motor.js?v=N6"></script>
 <script src="recursos/cultivos.js?v=CU4"></script>
@@ -1898,7 +1898,7 @@ header .sz-logo{white-space:nowrap}.sz-volver{white-space:nowrap}.sz-logo{font:8
   const ventanas = (x, y, w, hh, paso) => { for (let yy = y + 8; yy < 420 - 10; yy += paso) for (let xx = x + 6; xx < x + w - 6; xx += paso * 0.8) if (rnd() < 0.34) el('rect', { x: xx, y: yy, width: 3.5, height: 5, fill: luz, class: 'vent', style: 'animation-delay:' + (0.5 + rnd() * 5).toFixed(2) + 's' }); };
   const torre = (x, w, hh, col) => { el('rect', { x, y: 420 - hh, width: w, height: hh, fill: col }); ventanas(x, 420 - hh, w, hh, 11); };
   for (let x = 0; x < 1600; ) { const w = 40 + rnd() * 70, hh = 50 + rnd() * 70; torre(x, w, hh, medio); x += w + rnd() * 8; }   /* bloques de la calle */
-  /* Puerta de Alcalá */ { const x = 120, y = 420 - 70; el('rect', { x, y, width: 200, height: 70, fill: cerca }); el('rect', { x: 165, y: y - 22, width: 70, height: 22, fill: cerca }); el('path', { d: `M172 ${y - 22} L200 ${y - 42} L235 ${y - 22} Z`, fill: cerca }); for (const [cx, r] of [[160, 16], [200, 22], [240, 16]]) el('path', { d: `M${cx - r} 420 L${cx - r} ${420 - 34} A${r} ${r} 0 0 1 ${cx + r} ${420 - 34} L${cx + r} 420 Z`, fill: '#3b2a2f' }); }
+  /* Puerta de Alcalá */ { const x = 120, y = 420 - 70; el('rect', { x, y, width: 200, height: 70, fill: cerca }); el('rect', { x: 165, y: y - 22, width: 70, height: 22, fill: cerca }); el('path', { d: `M173 ${y - 22} L200 ${y - 42} L235 ${y - 22} Z`, fill: cerca }); for (const [cx, r] of [[160, 16], [200, 22], [240, 16]]) el('path', { d: `M${cx - r} 420 L${cx - r} ${420 - 34} A${r} ${r} 0 0 1 ${cx + r} ${420 - 34} L${cx + r} 420 Z`, fill: '#3b2a2f' }); }
   /* Metrópolis */ { const x = 380; torre(x, 70, 120, cerca); el('rect', { x: x + 18, y: 420 - 150, width: 34, height: 30, fill: cerca }); el('path', { d: `M${x + 14} ${420 - 150} Q${x + 35} ${420 - 200} ${x + 56} ${420 - 150} Z`, fill: '#1b1a12' }); el('circle', { cx: x + 35, cy: 420 - 207, r: 6, fill: '#c9a64a' }); }
   /* Telefónica */ { const x = 560; torre(x, 110, 170, cerca); torre(x + 20, 70, 220, cerca); torre(x + 35, 40, 265, cerca); el('rect', { x: x + 49, y: 420 - 300, width: 12, height: 35, fill: cerca }); el('circle', { cx: x + 55, cy: 420 - 240, r: 6, fill: '#3b82f6' }); }
   /* Capitol */ { const x = 760; el('path', { d: `M${x} 420 L${x} ${420 - 150} L${x + 60} ${420 - 150} A40 40 0 0 1 ${x + 100} ${420 - 110} L${x + 100} 420 Z`, fill: cerca }); el('rect', { x: x + 52, y: 420 - 205, width: 42, height: 60, rx: 18, fill: cerca }); for (let k = 0; k < 5; k++) el('rect', { x: x + 54 + k * 8, y: 420 - 195, width: 7, height: 30, fill: ['#e23a3a', '#3aa84a', '#3a7ae2', '#f2c230', '#e23a3a'][k], opacity: .9 }); ventanas(x, 420 - 140, 100, 140, 10); }
