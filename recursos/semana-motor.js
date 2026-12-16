@@ -71,7 +71,7 @@
   const leerTexto = u => fetch(u + '?' + Date.now()).then(r => { if (!r.ok) throw new Error(r.status); return r.text(); });
   async function cargarPlan() { ze.cargando = true; const L = []; ze.lista = L; ze.semana = ''; ze.error = ''; if (ze.abierta) pintarE();
     try { const P = JSON.parse(await leerTexto('sesiones/plan.json')); ze.semana = P.semana || ''; ze.meta = P;
-      if (P.plan && P.plan.length) { for (const e of P.plan) { if (e.tipo === 'carrera') { L.push({ carrera: e.carrera || {}, titulo: e.t, dur: (e.min || 0) * 60, sub: 'Carrera con bots · categoría ' + ((e.carrera || {}).cat || '') + ' · ' + ((e.carrera || {}).n || 24) + ' corredores', cod: '🏁', persigue: e.nota || '', plan: e }); continue; }
+      if (P.plan && P.plan.length) { for (const e of P.plan) { if (e.tipo === 'carrera') { L.push({ carrera: e.carrera || {}, titulo: e.t, dur: (e.min || 0) * 60, sub: 'Carrera con bots · categoría ' + ((e.carrera || {}).cat || '') + ' · ' + ((e.carrera || {}).n || 60) + ' corredores', cod: '🏁', persigue: e.nota || '', plan: e }); continue; }
           try { const t = await leerTexto('sesiones/' + e.fichero); L.push(Object.assign(resumen(leerZwo(t), e.fichero, e.hueco), { texto: t, plan: e })); } catch (err) {} } }
       else for (let k = 0; k < (P.sesiones || []).length; k++) { try { const t = await leerTexto('sesiones/' + P.sesiones[k]); L.push(Object.assign(resumen(leerZwo(t), P.sesiones[k], k + 1), { texto: t })); } catch (e) {} }
       const j = L.findIndex(x => !hechaDe(x)); ze.i = j >= 0 ? j : 0; }
@@ -124,7 +124,7 @@
     if (s && s.carrera) { let r = null; try { r = catDatos().rutas.find(q => q.id === s.carrera.ruta); } catch (e) {} const hd = hechaDe(s);
       h += '<div class="bc" style="font-weight:800;font-size:56px;line-height:.95;text-transform:uppercase">🏁 ' + esc(s.titulo) + '</div>'
         + '<div style="font-size:18px;font-weight:600;margin-top:4px">' + esc(r ? r.nombre : (s.carrera.ruta || 'ruta del catálogo')) + (r ? ' · ' + String(r.km).replace('.', ',') + ' km · ' + r.up + ' m' : ' · no está en el catálogo nuevo') + '</div>'
-        + '<div style="display:flex;gap:28px;margin-top:8px">' + [['CATEGORÍA', s.carrera.cat || '—'], ['CORREDORES', s.carrera.n || 24], ['DURACIÓN', min(s.dur)], ['CARGA', (s.plan && s.plan.pts) || '—']].map(([a, b]) => '<div><div style="font-size:12px;font-weight:700;letter-spacing:.1em;color:#9aa6b2">' + a + '</div><div class="bc" style="font-size:34px;font-weight:700">' + esc(b) + '</div></div>').join('') + '</div>'
+        + '<div style="display:flex;gap:28px;margin-top:8px">' + [['CATEGORÍA', s.carrera.cat || '—'], ['CORREDORES', s.carrera.n || 60], ['DURACIÓN', min(s.dur)], ['CARGA', (s.plan && s.plan.pts) || '—']].map(([a, b]) => '<div><div style="font-size:12px;font-weight:700;letter-spacing:.1em;color:#9aa6b2">' + a + '</div><div class="bc" style="font-size:34px;font-weight:700">' + esc(b) + '</div></div>').join('') + '</div>'
         + (s.plan && s.plan.pulso ? '<div style="font-size:15px;color:#c5ccd3;margin-top:6px"><b>El pulso:</b> ' + esc(s.plan.pulso) + '</div>' : '')
         + '<div style="flex:1;font-size:15px;color:#9aa6b2;line-height:1.6;overflow:hidden">' + esc(s.persigue) + '</div>'
         + (hd ? '<div style="font-size:15px;color:#3fb950;font-weight:700">✓ Ya corrida esta semana' + (hd.tss ? ' · ' + hd.tss + ' pts' : '') + '</div>' : '')
@@ -147,7 +147,8 @@
   /* ---- acciones ---- */
   function aviso(t) { const a = document.createElement('div'); a.textContent = t; a.style.cssText = 'position:fixed;left:50%;top:40%;transform:translateX(-50%);z-index:80;background:#151a20;border:1px solid #39434e;padding:14px 22px;border-radius:12px;font:600 16px Inter,sans-serif;color:#e9edf1'; document.body.appendChild(a); setTimeout(() => a.remove(), 3500); }
   function correrCarrera(x) { const C = x.carrera || {}, r = catDatos().rutas.find(q => q.id === C.ruta); if (!r) { aviso('No encuentro la ruta de la carrera en el catálogo nuevo (' + (C.ruta || '¿?') + ').'); return; }
-    try { const k = CLAVE('simulador-carrera'); let c = {}; try { c = JSON.parse(localStorage.getItem(k) || '{}') || {}; } catch (e) {} c.activa = true; c.tipo = 'carrera'; c.espectador = false; c.cat = C.cat ? String(C.cat) : null; c.nivelManual = false; c.n = C.n || 24; localStorage.setItem(k, JSON.stringify(c)); } catch (e) {}
+    try { const k = CLAVE('simulador-carrera'); let c = {}; try { c = JSON.parse(localStorage.getItem(k) || '{}') || {}; } catch (e) {} c.activa = true; c.tipo = 'carrera'; c.espectador = false; c.cat = C.cat ? String(C.cat) : null; c.nivelManual = false; c.n = C.n || 60; localStorage.setItem(k, JSON.stringify(c)); } catch (e) {}   /* 16-dic (Carlos: «debe tener 10 minutos de calentamiento, 60 corredores y 10 minutos parado en meta»): 60 por defecto */
+    window.CARRERA_PLAN = { calent: C.calent != null ? +C.calent : 10, enfria: C.enfria != null ? +C.enfria : 10 };
     try { if (window.PTD) { PTD.modo = 'carrera'; localStorage.setItem('motor-portada', JSON.stringify(PTD)); } } catch (e) {}
     cerrar(); try { window.SESION_ERG = null; salirCatSim(r.id, false); } catch (e) { aviso('No he podido montar la carrera: ' + e.message); } }
   function enRuta(s) { window.SESION_ERG = { nombre: s.titulo, cod: s.cod, plan: s.plan || null, bloques: s.z.bloques, ftp: FTP(), dur: s.dur };
