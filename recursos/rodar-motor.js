@@ -42,8 +42,12 @@ window.Rodar = (function () {
   R.recto = O => { let k = 0, b = 1e9; O.forEach((o, i) => { if (Math.abs(o.giro) < b) { b = Math.abs(o.giro); k = i; } }); return k; };
 
   /* perfil del viejo por tramo de carretera: cada 10 m, altura media de ±300 m (dentro del tramo); se guarda en el tramo */
-  function pendVieja(t, s0, d0) { let Z = t._zv; if (!Z) { const L = Math.max(10, t.L || 10), n = Math.floor(L / 10) + 1, zb = []; for (let k = 0; k < n; k++) zb.push(punto(t, Math.min(L, k * 10)).z);
-      Z = []; for (let k = 0; k < n; k++) { let a = 0, c = 0; for (let q = Math.max(0, k - 30); q <= Math.min(n - 1, k + 30); q++) { a += zb[q]; c++; } Z.push(a / c); } t._zv = Z; }
+  /* 16-dic (Carlos: «aparece en el perfil… hace el salto igual el muñeco»): el promedio se hacía dentro de cada tramo y al llegar a un cruce quedaba cojo (sólo lo de atrás en el tramo que acaba,
+     sólo lo de delante en el que empieza): en una calle en cuesta los dos no coincidían y salía un escalón de metros. Ahora la ventana se estrecha al acercarse al extremo (simétrica), así que
+     en el cruce los dos tramos dan la altura real del nudo, la misma. Se apaga con Rodar.JUNTAS = false */
+  const claveZ = base => (R.JUNTAS === false ? base : base + 'S'), mediaZ = (zb, k, m) => { const n = zb.length, h = R.JUNTAS === false ? m : Math.min(m, k, n - 1 - k); let a = 0, c = 0; for (let q = Math.max(0, k - h); q <= Math.min(n - 1, k + h); q++) { a += zb[q]; c++; } return a / c; };
+  function pendVieja(t, s0, d0) { const kz = claveZ('_zv'); let Z = t[kz]; if (!Z) { const L = Math.max(10, t.L || 10), n = Math.floor(L / 10) + 1, zb = []; for (let k = 0; k < n; k++) zb.push(punto(t, Math.min(L, k * 10)).z);
+      Z = []; for (let k = 0; k < n; k++) Z.push(mediaZ(zb, k, 30)); t[kz] = Z; }
     const n = Z.length, i = Math.max(0, Math.min(n - 1, Math.round(s0 / 10))), a = Math.max(0, i - 5), b = Math.min(n - 1, i + 5); if (b <= a) return 0;
     return Math.max(-0.15, Math.min(0.20, (Z[b] - Z[a]) / ((b - a) * 10) * d0)); }
   /* un paso de física y avance; devuelve el estado */
@@ -64,7 +68,7 @@ window.Rodar = (function () {
   /* 10-dic (Carlos: «sin mapa, ni perfil»): rodando libre sin recorrido, lo que viene por delante (recto en los cruces, o lo elegido en el próximo)
      y las carreteras de alrededor para el mapa pequeño del panel */
   R.adelante = function (L) { if (!e) return null; let t = e, ss = s, dr = dir, d = 0, primero = true, sig = 0; const out = [];
-    const zv = (t_, x) => { if (!t_._zv) pendVieja(t_, 0, 1); const Z = t_._zv, n = Z.length, f = Math.max(0, Math.min(n - 1, x / 10)), i = Math.floor(f), j = Math.min(n - 1, i + 1); return Z[i] + (Z[j] - Z[i]) * (f - i); };
+    const zv = (t_, x) => { const kz = claveZ('_zv'); if (!t_[kz]) pendVieja(t_, 0, 1); const Z = t_[kz], n = Z.length, f = Math.max(0, Math.min(n - 1, x / 10)), i = Math.floor(f), j = Math.min(n - 1, i + 1); return Z[i] + (Z[j] - Z[i]) * (f - i); };
     for (let g = 0; g < 60; g++) { const resta = dr > 0 ? t.L - ss : ss;
       while (sig <= L && sig - d <= resta) { const x = ss + dr * (sig - d), p = punto(t, x); out.push({ d: sig, x: p.x, y: p.y, z: zv(t, x) }); sig += 10; }
       d += resta; if (sig > L) break; const O = opcionesDe(t, dr); if (!O.length) break;
@@ -75,8 +79,8 @@ window.Rodar = (function () {
     const v = []; for (const t of ARI) { let dentro = false; for (let k = 0; k < t.P.length; k += 4) if (Math.abs(t.P[k][0] - X) < rad + 300 && Math.abs(t.P[k][1] - Y) < rad + 300) { dentro = true; break; } if (dentro) v.push({ P: t.P, firme: t.P[0][3] }); }
     cercaC = { kx, ky, rad, v }; return v; };
   /* 10-dic (Carlos: «da botes, botes y botes» en el pueblo): altura de la carretera promediada en ±50 m, sin escalones, para apoyar la bici */
-  R.zSuave = function () { if (!e) return null; let Z = e._z5; if (!Z) { const L = Math.max(10, e.L || 10), n = Math.floor(L / 10) + 1, zb = []; for (let k = 0; k < n; k++) zb.push(punto(e, Math.min(L, k * 10)).z);
-      Z = []; for (let k = 0; k < n; k++) { let a = 0, c = 0; for (let q = Math.max(0, k - 5); q <= Math.min(n - 1, k + 5); q++) { a += zb[q]; c++; } Z.push(a / c); } e._z5 = Z; }
+  R.zSuave = function () { if (!e) return null; const k5 = claveZ('_z5'); let Z = e[k5]; if (!Z) { const L = Math.max(10, e.L || 10), n = Math.floor(L / 10) + 1, zb = []; for (let k = 0; k < n; k++) zb.push(punto(e, Math.min(L, k * 10)).z);
+      Z = []; for (let k = 0; k < n; k++) Z.push(mediaZ(zb, k, 5)); e[k5] = Z; }
     const n = Z.length, f = Math.max(0, Math.min(n - 1, s / 10)), i = Math.floor(f), j = Math.min(n - 1, i + 1); return Z[i] + (Z[j] - Z[i]) * (f - i); };
   R.estado = () => ({ e, s, dir });
   /* MOTOR (Carlos, 4-dic: «el botón de dar la vuelta y la dinámica de la vuelta»): media vuelta en el sitio; el dibujo del semicírculo lo hace la página */
