@@ -468,7 +468,7 @@ function carreteraCerca(x, y, sinPuente) { const k = Math.floor(x / PZ) + '_' + 
   C.pruebaPueblo = (ix, iy) => asegurarPueblo(ix, iy);
   /* 17-dic (Carlos: «¿puedes apagar el pavimento?»): con ?sinpavimento en la dirección (o C5.PAVIMENTO_PUEBLO = false) se esconde el suelo de los pueblos (pavimento y bordillo) y se ve el terreno de debajo */
   try { if (/[?&]sinpavimento\b/.test(location.search)) C.PAVIMENTO_PUEBLO = false; } catch (e) {}
-  setInterval(() => { try { if (!C.G) return; const ver = C.PAVIMENTO_PUEBLO !== false; if (ver && !C._pavOff) return; C._pavOff = !ver; C.G.traverse(o => { if (o.name === 'pueblo-terreno' || o.name === 'pueblo-bordillo') o.visible = ver; }); } catch (e) {} }, 1500);   /* para auditar trozos sin rodar */
+  setInterval(() => { try { if (!C.G) return; const ver = C.PAVIMENTO_PUEBLO !== false; if (ver && !C._pavOff) return; C._pavOff = !ver; C.G.traverse(o => { if (/^pueblo-(pavimento|terreno|bordillo)/.test(o.name || '')) o.visible = ver;   /* los nombres medidos en la escena: pueblo-pavimento, pueblo-pavimento-lejos, pueblo-bordillo */ }); } catch (e) {} }, 1500);   /* para auditar trozos sin rodar */
   function asegurarPueblo(ix, iy) { const k = ix + '_' + iy; if (!PIDX || !PIDX[k]) return Promise.resolve(null); if (PUEM.has(k)) return PUEM.get(k);
     const pr = (async () => { try { const [pz, off, len] = PIDX[k], buf = await paquetePueblo(pz);
         const ds = new Blob([new Uint8Array(buf, off, len)]).stream().pipeThrough(new DecompressionStream('gzip')), ab = await new Response(ds).arrayBuffer();
@@ -544,6 +544,10 @@ function carreteraCerca(x, y, sinPuente) { const k = Math.floor(x / PZ) + '_' + 
     const pend = []; for (let dx = -R; dx <= R; dx++) for (let dy = -R; dy <= R; dy++) { const k = (cx + dx) + '_' + (cy + dy); if (LIDX[k] && !LIG.has(k) && Math.hypot(dx, dy) <= R) pend.push([Math.hypot(dx, dy), k]); }
     pend.sort((a, b) => a[0] - b[0]); await Promise.all(pend.slice(0, 8).map(([, k]) => cargarLigero(k)));
     for (const [k, o] of LIG) if (o && o.pueblo) o.pueblo.visible = !PUE.has(k); }   /* con el cuadrado de detalle cargado, el cubo ligero de esa casa se apaga */
+  /* 17-dic (medido en Vicálvaro km 0,5: la fachada del cubo ligero y la del edificio detallado en el mismo plano, a 13,7 m, las dos dibujadas; el cuadrado 53_42 con detalle cargado y su capa ligera visible):
+     el apagado de arriba solo corría al cargar capas ligeras nuevas; si el detalle llegaba después, se quedaban las dos superpuestas (pisos y puertas de una mezclados con los de la otra).
+     REGLA: se comprueba cada segundo. C5.LIGERO_APAGAR = false: como antes */
+  setInterval(() => { if (C.LIGERO_APAGAR === false) return; try { for (const [k, o] of LIG) if (o && o.pueblo) { const v = !PUE.has(k); if (o.pueblo.visible !== v) { o.pueblo.visible = v; C._ligApag = (C._ligApag || 0) + 1; } } } catch (e) {} }, 1000);
   function topePueblo(x, y, h) { if (!PUE.size) return h; const fx = Math.floor(x / 1000), fy = Math.floor(y / 1000);
     for (const [a, b] of [[fx, fy], [fx - 1, fy], [fx, fy - 1], [fx - 1, fy - 1]]) { const P = PUE.get(a + '_' + b); if (!P) continue; const i = Math.round(x - P.x0), j = Math.round(y - P.y0); if (i < 0 || j < 0 || i >= P.nx || j >= P.ny) continue; const k = j * P.nx + i;
       const t = P.t[k]; if (t !== -32768) h = Math.min(h, P.zbase + t / 20); const v = P.h[k]; if (v >= 0) h = Math.min(h, P.zbase + (P.hmin ? P.hmin[k] : v) / 20 - 0.3); return h; } return h; }   /* 5-dic (Carlos: «montecitos que no se tapan»): por debajo del pavimento más bajo a 3 m a la redonda */
