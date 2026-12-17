@@ -1675,6 +1675,9 @@ function carreteraCerca(x, y, sinPuente) { const k = Math.floor(x / PZ) + '_' + 
       for (let dx = -2; dx <= 2; dx++) for (let dy = -2; dy <= 2; dy++) if (Math.hypot(dx, dy) <= 2.3) colc.push([Math.hypot(dx, dy), cx + dx, cy + dy]); colc.sort((a, b) => a[0] - b[0]);   /* 6-dic (Carlos: «cambiar la distancia en que pintan los pueblos»): de 3×3 a 5×5 sin esquinas */
       { const ma = Math.floor(x / PZ) + '_' + Math.floor(y / PZ); if (!MED.has(ma) && PLAN_MEDIO.has(ma)) { C._en = 'medio primero ' + ma; await cargarMedio(Math.floor(x / PZ), Math.floor(y / PZ)); } }   /* R31 (Carlos: no salen los caminos): el bloque grande donde está la bici (trae las calles) antes que los trozos de detalle */
       C._en = 'cerca ' + colc.length; for (const [, a, b] of colc) { C._en = 'cerca ' + a + '_' + b; await cargarCerca(a, b); }
+      /* 17-dic (Carlos, km 2,2-2,6 de Vicálvaro: «la mitad de la calle se pintaba y la mitad no»): medido, 1.101 de 2.419 piezas de ciudad (118 en Madrid, entre ellas la 53_43, junto a la salida)
+         no se cargaban nunca porque su cuadro no tiene terreno fino de 5 m. La pieza trae su propia rejilla de alturas: se carga igual. C5.PUEBLO_SIN_FINO = false: como antes */
+      if (C.PUEBLO_SIN_FINO !== false && typeof capaOn === 'function' && capaOn('pueblos')) for (const [d, a, b] of colc) { const k = a + '_' + b; if (d <= 1.5 && !PLAN_CERCA.has(k) && PIDX && PIDX[k] && !PUEM.has(k)) { C._en = 'pueblo sin fino ' + k; await asegurarPueblo(a, b); C._sinFino = (C._sinFino || 0) + 1; } }
       const mx = Math.floor(x / PZ), my = Math.floor(y / PZ), cola = [];
       for (let dx = -2; dx <= 2; dx++) for (let dy = -2; dy <= 2; dy++) cola.push([Math.hypot(dx, dy), mx + dx, my + dy]); cola.sort((a, b) => a[0] - b[0]);
       let n = 0; for (const [d, a, b] of cola) if (!MED.has(a + '_' + b) && PLAN_MEDIO.has(a + '_' + b)) { C._en = 'medio ' + a + '_' + b; await cargarMedio(a, b); if (++n >= (d < 1.5 ? 2 : 1)) break; }
