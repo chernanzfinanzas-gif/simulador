@@ -68,7 +68,7 @@ window.TRAB = { n: {}, max: {}, ult: null };
 <script src="recursos/veh-gen.js?v=VG17"></script>
 <script src="recursos/vehiculos-motor.js?v=T16"></script>
 <script src="recursos/pieles.js?v=P1"></script>
-<script src="recursos/mundo-motor.js?v=M196ba"></script>
+<script src="recursos/mundo-motor.js?v=M198ch2"></script>
 <script src="recursos/monumentos.js?v=N6"></script>
 <script src="recursos/peso-app.js?v=P1"></script>
 <script src="recursos/peso-menu-motor.js?v=PM1"></script>
@@ -1350,8 +1350,12 @@ header .sz-logo{white-space:nowrap}.sz-volver{white-space:nowrap}.sz-logo{font:8
     else if (k === 'b' || k === 'B' || k === 'Enter' || k === 'k' || k === 'K') { GRUPO.orden(ORD.L[ORD.i]); ORD.abierta = false; }   /* B elige (el B del mando llega como «k», la tecla del mapa: aquí no cambia el mapa) */
     else if (k === 'z' || k === 'Z' || k === 'Escape' || k === 'a' || k === 'A') ORD.abierta = false;   /* Z vuelve; A otra vez también cierra */
     else return; marcarOrd(); ev.preventDefault(); ev.stopImmediatePropagation(); }, true);   /* 10-dic: teclas del viejo: Mayús+J relevos ([ ] = dificultad del rodillo) */
-  const FRENO = { tec: false, bici: {}, v: 0 }; window.FRENANDO_SIM = () => FRENO.tec || Object.values(FRENO.bici).some(t => t && Date.now() - t > 250);   /* 10-dic noche: para el modelo del viejo con grupo */
-  addEventListener('keyup', ev => { if (ev.key === '<') FRENO.tec = false; });
+  /* 17-dic (Carlos: «un toque en la maneta de freno baja unos km/h para afrontar las curvas»; y «se me para el corredor, sigo pedaleando y se pone a 0»): FRENO POR TOQUES.
+     Cada toque (maneta o tecla <) quita 5 km/h; mantenerla pulsada conserva esa velocidad (no sigue frenando hasta 0); al soltar, a los 1,2 s se recupera con los vatios.
+     Una pulsación que no se suelta (señal perdida) deja de contar a los 20 s. window.FRENO_TOQUES = false: el freno de antes (frena mientras se pulsa) */
+  const FRENO = { tec: false, bici: {}, v: 0, obj: null, ult: 0 }; window.FRENANDO_SIM = () => window.FRENO_TOQUES === false ? (FRENO.tec || Object.values(FRENO.bici).some(t => t && Date.now() - t > 250)) : FRENO.obj != null;
+  const toqueFreno = () => { const base = FRENO.obj != null ? FRENO.obj : (Rodar.v || 0); FRENO.obj = Math.max(0, base - 5 / 3.6); FRENO.ult = Date.now(); };   /* 10-dic noche: para el modelo del viejo con grupo */
+  addEventListener('keyup', ev => { if (ev.key === '<') { FRENO.tec = false; FRENO.ult = Date.now(); } });
   /* 11-dic (Carlos: «la Z no limpia la pantalla… ha de quitar todas las ventanas»): la lista fija dejaba fuera las ventanas añadidas después
      (grupo, sectores, Seguir a…, ERG, señales…). Ahora Z esconde TODO lo que haya encima del paisaje, también lo que aparezca mientras está limpia;
      solo se libran el paisaje, el menú, el diálogo de salir y los avisos. Otra Z lo devuelve todo como estaba. */
@@ -1565,7 +1569,7 @@ header .sz-logo{white-space:nowrap}.sz-volver{white-space:nowrap}.sz-logo{font:8
     if (window.PANTALLA_MOTOR && PANTALLA_MOTOR.abierta) { if (pulsado) PANTALLA_MOTOR.mando(acc); return; }   /* 9-dic: Mi ficha y Ajustes */
     if (window.RESUMEN_MOTOR && RESUMEN_MOTOR.abierto) { if (pulsado) RESUMEN_MOTOR.mando(acc); return; }   /* 9-dic: el resumen al acabar */
     if (window.DLG_SALIR && DLG_SALIR.on) { if (pulsado) { const q = acc === 'B' ? 'guardar' : acc === 'Y' ? 'sin' : acc === 'Z' ? 'seguir' : null; if (q) elegirSalir(q); } return; }   /* 9-dic: ¿terminar la salida? */
-    if (acc === 'frenoI' || acc === 'frenoD') { FRENO.bici[acc] = pulsado ? Date.now() : 0; return; }
+    if (acc === 'frenoI' || acc === 'frenoD') { if (pulsado && !FRENO.bici[acc]) toqueFreno(); if (!pulsado) FRENO.ult = Date.now(); FRENO.bici[acc] = pulsado ? (FRENO.bici[acc] || Date.now()) : 0; return; }
     if ($('ayudaMandos') && pulsado && (acc === 'B' || acc === 'Z' || acc === 'Y')) { $('ayudaMandos').remove(); return; }
     if (!rodando) { if (pulsado && window.menuMando && menuMando(acc)) return; if (pulsado && origen === 'play' && acc === 'A') { const b = document.querySelector('#salida .pt-t button'); if (b) b.click(); } return; }   /* 9-dic tarde: el Play maneja los menús y la portada */
     if (MENU.abierto && ['arr', 'ab', 'izq', 'der', 'A', 'B', 'Z', 'Y'].includes(acc)) { if (pulsado) menuMandoY(acc === 'A' ? 'B' : acc); return; }   /* 15-dic: menú del viejo; B, Z e Y también van al menú */
@@ -1597,7 +1601,8 @@ header .sz-logo{white-space:nowrap}.sz-volver{white-space:nowrap}.sz-logo{font:8
   function pasoMandos(dt) { const A = APARATOS, L_ = window.LISTO_SALIDA;
     if (AUTO.on) { if (!(L_ && L_.on)) { Rodar.W = AUTO.w; Rodar.pedalea = true; } }
     else if (A.potenciaViva()) { if (L_ && L_.on) { Rodar.W = 0; Rodar.pedalea = false; Rodar.v = 0; } else { Rodar.W = A.vivo.w; Rodar.pedalea = A.vivo.w > 0; } }   /* 11-dic: en la salida se calienta parado */
-    const fr = FRENO.tec || Object.values(FRENO.bici).some(t => t && Date.now() - t > 250); if (fr && rodando) Rodar.v = Math.max(0, Rodar.v - 4 * dt);
+    if (window.FRENO_TOQUES === false) { const fr = FRENO.tec || Object.values(FRENO.bici).some(t => t && Date.now() - t > 250); if (fr && rodando) Rodar.v = Math.max(0, Rodar.v - 4 * dt); }
+    else if (FRENO.obj != null) { const ah = Date.now(), sujeta = FRENO.tec || Object.values(FRENO.bici).some(t => t && ah - t < 20000); if (!sujeta && ah - FRENO.ult > 1200) FRENO.obj = null; else if (rodando && Rodar.v > FRENO.obj) Rodar.v = Math.max(FRENO.obj, Rodar.v - 6 * dt); }
     if (A.pala.I || A.pala.D) { VISTA.dist = Math.max(0.3, Math.min(8, VISTA.dist * (1 + (A.pala.I - A.pala.D) * dt * 1.2))); A._zoomT = Date.now(); } else if (A._zoomT && Date.now() - A._zoomT > 400) { A._zoomT = 0; guardarCam(); } }
   /* la pendiente, a la bici, cada medio segundo (en pausa, llano) */
   /* 10-dic (Carlos: «ir con ERG a un recorrido»): sesión de «Mi semana» en ruta: la bici pone los vatios de cada bloque (ERG), como el zwoRuta del viejo (v187-v189).
@@ -1685,7 +1690,7 @@ header .sz-logo{white-space:nowrap}.sz-volver{white-space:nowrap}.sz-logo{font:8
     else if (k === 'g' || k === 'G') { if (window.GRABAR_SIM) GRABAR_SIM.grabar(ev.shiftKey); }   /* 12-dic: como el viejo: G graba la pantalla entera (o OBS si está configurado) · Mayús+G solo el 3D */
     else if (k === 'w' || k === 'W') { if (window.GRABAR_SIM) GRABAR_SIM.alternarCamara(); }   /* 12-dic: W webcam, como el viejo */
     else if (k === 'F2' || k === 'F3' || k === 'F4') { aviso(k === 'F2' ? '🥤 Bebes' : k === 'F3' ? '🍫 Barrita' : '⚡ Gel'); ev.preventDefault(); }
-    else if (k === '<') FRENO.tec = true;
+    else if (k === '<') { if (!FRENO.tec) toqueFreno(); FRENO.tec = true; }
     else if (k === 'o' || k === 'O') recolocarVentanas();   /* O: recolocar las ventanas (como el simulador viejo) */
     else if (k === 'ArrowUp' || k === 'ArrowDown') { VISTA.incl = Math.max(-0.5, Math.min(0.8, (VISTA.incl || 0) + (k === 'ArrowUp' ? 0.12 : -0.12))); ev.preventDefault(); }   /* ↑ ↓: mirar al cielo / al suelo (como la app) */
     else if (k === 'v' || k === 'V') darVuelta();
