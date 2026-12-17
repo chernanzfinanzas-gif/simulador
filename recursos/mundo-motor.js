@@ -467,7 +467,7 @@ function carreteraCerca(x, y, sinPuente) { const k = Math.floor(x / PZ) + '_' + 
   function paquetePueblo(pz) { if (!PAQP.has(pz)) PAQP.set(pz, fetch(RAIZ + 'pueblos/p_' + pz + '.bin?v=' + VERP).then(r => { if (!r.ok) throw new Error('http ' + r.status); C.sinRed = 0; return r.arrayBuffer(); }).catch(e => { PAQP.delete(pz); C.sinRed = Date.now(); throw e; })); return PAQP.get(pz); }
   C.pruebaPueblo = (ix, iy) => asegurarPueblo(ix, iy);
   /* 17-dic (Carlos: «¿puedes apagar el pavimento?»): con ?sinpavimento en la dirección (o C5.PAVIMENTO_PUEBLO = false) se esconde el suelo de los pueblos (pavimento y bordillo) y se ve el terreno de debajo */
-  try { if (/[?&]sinpavimento\b/.test(location.search)) C.PAVIMENTO_PUEBLO = false; } catch (e) {}
+  try { if (C.PAVIMENTO_PUEBLO === undefined) C.PAVIMENTO_PUEBLO = /[?&]conpavimento\b/.test(location.search); } catch (e) { C.PAVIMENTO_PUEBLO = false; }   /* 17-dic tarde (Carlos: «quiero apagarlo en donde sea»): el pavimento de los pueblos va APAGADO siempre; ?conpavimento lo vuelve a poner */
   setInterval(() => { try { if (!C.G) return; const ver = C.PAVIMENTO_PUEBLO !== false; if (ver && !C._pavOff) return; C._pavOff = !ver; C.G.traverse(o => { if (/^pueblo-(pavimento|terreno|bordillo)/.test(o.name || '')) o.visible = ver;   /* los nombres medidos en la escena: pueblo-pavimento, pueblo-pavimento-lejos, pueblo-bordillo */ }); } catch (e) {} }, 1500);   /* para auditar trozos sin rodar */
   function asegurarPueblo(ix, iy) { const k = ix + '_' + iy; if (!PIDX || !PIDX[k]) return Promise.resolve(null); if (PUEM.has(k)) return PUEM.get(k);
     const pr = (async () => { try { const [pz, off, len] = PIDX[k], buf = await paquetePueblo(pz);
