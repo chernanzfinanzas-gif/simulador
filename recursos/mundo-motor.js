@@ -404,7 +404,7 @@ function carreteraCerca(x, y, sinPuente) { const k = Math.floor(x / PZ) + '_' + 
      son las rampas/taludes de las capturas de Carlos). Con el suelo nuevo: dentro de un pueblo con detalle (y a 5 m alrededor también pueblo), el terreno general va
      SIEMPRE 0,5 m por debajo del suelo del pueblo. La capa de arriba es la del pueblo */
   function zPueblo(x, y) { const PU = C.pueblos; if (!PU) return null; const P = PU.get(Math.floor(x / 1000) + '_' + Math.floor(y / 1000)); if (!P || !P.h) return null; const i = Math.round(x - P.x0), j = Math.round(y - P.y0); if (i < 0 || j < 0 || i >= P.nx || j >= P.ny) return null; const q = j * P.nx + i, v = P.h[q]; if (v < 0) return null; const zh = P.zbase + v / 20 + (P.tp && P.tp[q] ? 0.12 : 0), hb = P.HB ? P.HB[q] : NaN; return hb === hb ? Math.max(hb, zh) : zh; }
-  function padAltura(x, y, h) { let r = padAltura0(x, y, h); if (C.SUELO_EDIFICIO === true && !C.SUELO_REAL) { const zp = zPueblo(x, y); if (zp != null && r > zp - 0.5) { let todo = true; for (const [dx, dy] of [[5, 0], [-5, 0], [0, 5], [0, -5]]) if (zPueblo(x + dx, y + dy) == null) { todo = false; break; } if (todo) { r = zp - 0.5; C._bajoPueblo = (C._bajoPueblo || 0) + 1; } } } return r; }
+  function padAltura(x, y, h) { let r = padAltura0(x, y, h); if (C.SUELO_EDIFICIO === true && !C.SUELO_REAL && !C.SUELO_FINAL) { const zp = zPueblo(x, y); if (zp != null && r > zp - 0.5) { let todo = true; for (const [dx, dy] of [[5, 0], [-5, 0], [0, 5], [0, -5]]) if (zPueblo(x + dx, y + dy) == null) { todo = false; break; } if (todo) { r = zp - 0.5; C._bajoPueblo = (C._bajoPueblo || 0) + 1; } } } return r; }
   function padAltura0(x, y, h) { if (!nPads) return h; const L = PADS.get(Math.floor(x / PADC) * 100003 + Math.floor(y / PADC)); if (!L) return h;
     /* R21k (Carlos: «o hacemos rebajes mayores o cambiamos de criterio y lo que hay que hacer es rellenar el terreno desde el punto más alto»): la explanada está a la altura de la casa;
        alrededor, terraplén que RELLENA lo que queda más bajo y talud que rebaja lo que queda más alto, los dos con pendiente 0,6 en 8 m */
@@ -478,7 +478,7 @@ function carreteraCerca(x, y, sinPuente) { const k = Math.floor(x / PZ) + '_' + 
   try { const ls_ = k => { try { return localStorage.getItem(k); } catch (e) { return null; } }; const nuevo = true;   /* 18-dic (Carlos: «sin capas ni interruptores»): el suelo nuevo y el terreno único van SIEMPRE; sin teclas */
     if (C.SUELO_EDIFICIO === undefined) C.SUELO_EDIFICIO = nuevo; if (C.BLOQUE_PISA === undefined) C.BLOQUE_PISA = nuevo; if (C.FINCA_LEJOS === undefined) C.FINCA_LEJOS = nuevo;
     if (C.TERRENO_UNICO === undefined) C.TERRENO_UNICO = true;
-    if (C.SUELO_REAL === undefined) C.SUELO_REAL = true;   /* 18-dic tarde (Carlos: «quitar todas las capas, ver como está el terreno real con las carreteras y decidimos como vestir el terreno»): sin suelo de pueblo, sin acera, sin rampas, sin retoques; solo el relieve con sus carreteras */
+    if (C.SUELO_FINAL === undefined) C.SUELO_FINAL = true; if (C.SUELO_REAL === undefined) C.SUELO_REAL = !C.SUELO_FINAL;   /* 18-dic tarde (Carlos: «quitar todas las capas, ver como está el terreno real con las carreteras y decidimos como vestir el terreno»): sin suelo de pueblo, sin acera, sin rampas, sin retoques; solo el relieve con sus carreteras */
     /* (tecla X quitada el 18-dic) */
     /* (aviso azul quitado el 18-dic) */
   } catch (e) {}
@@ -1176,7 +1176,39 @@ function carreteraCerca(x, y, sinPuente) { const k = Math.floor(x / PZ) + '_' + 
      de las puertas). SUELO DESDE LA BASE DEL EDIFICIO, regla general en todo el mapa (lo de la catedral de Sigüenza, para todas las casas):
      alrededor de cada casa (hasta 15 m) el suelo —pavimento y terreno, los dos a la misma altura— arranca a la altura de su planta baja y va en plano hasta el borde de la calzada,
      a la altura de la acera. Sin calzada cerca: llano junto a la casa y vuelta suave al terreno. Cada celda la manda la casa más cercana. La calzada no se toca. C5.SUELO_EDIFICIO = false: como antes */
-  try { if (C.SUELO_EDIFICIO !== false && !C.SUELO_REAL && P.casas && P.casas.length && !P._sueloEdif) { P._sueloEdif = true; const nx = P.nx, ny = P.ny, N = nx * ny, RR = 15;
+  /* 18-dic tarde (Carlos: «quitar todas las capas, ver el terreno real con las carreteras y decidimos como vestir el terreno»; luego, con capturas: excavar donde el terreno
+     está más alto que la carretera, zócalo donde está más bajo, y todo lo de la calle apoyado en ese mismo suelo). SUELO FINAL: UNA sola superficie por pueblo, calculada de nuevo
+     desde el relieve real (no desde el suelo viejo): a menos de 18 m del eje de una carretera, a la altura de la carretera; de 18 a 30 m, vuelta suave al relieve; más allá, el relieve.
+     Cada casa: planta baja a la altura del suelo más alto que toca su fachada (nunca enterrada); por debajo, zócalo de piedra hasta el suelo. Objetos y gente leen este mismo suelo. */
+  if (C.SUELO_FINAL && P.casas && P.casas.length && P.h && !P._final) try { P._final = true; const nx = P.nx, ny = P.ny, N = nx * ny;
+    const RJ = new Map(); for (let a = Math.floor(P.x0 / 1000); a <= Math.floor((P.x0 + nx) / 1000); a++) for (let b = Math.floor(P.y0 / 1000); b <= Math.floor((P.y0 + ny) / 1000); b++) { const kk = a + '_' + b, su = SUE.get(kk); let gg = su && su.z ? { z: su.z, w: 201 } : null; for (let t = 0; !gg && t < 3; t++) { gg = await rejilla('c' + kk); if (!gg) await new Promise(r => setTimeout(r, 400)); } RJ.set(kk, gg); }
+    const rel = (x, y) => { const a = Math.floor(x / 1000), b = Math.floor(y / 1000), g = RJ.get(a + '_' + b); if (!g || !g.z) return null; let u = (x - a * 1000) / 5, v = (y - b * 1000) / 5; const i = Math.min(199, Math.max(0, Math.floor(u))), j = Math.min(199, Math.max(0, Math.floor(v))); u -= i; v -= j; const W = g.w || 201;
+      const z = g.z[j * W + i] * (1 - u) * (1 - v) + g.z[j * W + i + 1] * u * (1 - v) + g.z[(j + 1) * W + i] * (1 - u) * v + g.z[(j + 1) * W + i + 1] * u * v; return padAltura0(x, y, plegar0(x, y, z)); };
+    const GF = new Float32Array(N).fill(NaN), dentro = new Int32Array(N).fill(-1);
+    P.casas.forEach((c, ic) => { if (!c.p || c.p.length < 3) return; let a0 = 1e9, b0 = 1e9, a1 = -1e9, b1 = -1e9; for (const q of c.p) { a0 = Math.min(a0, q[0]); a1 = Math.max(a1, q[0]); b0 = Math.min(b0, q[1]); b1 = Math.max(b1, q[1]); }
+      for (let j = Math.max(0, Math.floor(b0 - P.y0)); j <= Math.min(ny - 1, Math.ceil(b1 - P.y0)); j++) for (let i = Math.max(0, Math.floor(a0 - P.x0)); i <= Math.min(nx - 1, Math.ceil(a1 - P.x0)); i++) { const x = P.x0 + i, y = P.y0 + j; let ins = false;
+        for (let u = 0, v = c.p.length - 1; u < c.p.length; v = u++) { const xi = c.p[u][0], yi = c.p[u][1], xj = c.p[v][0], yj = c.p[v][1]; if (((yi > y) !== (yj > y)) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) ins = !ins; } if (ins) dentro[j * nx + i] = ic; } });
+    const D0 = 18, D1 = 30; let nRel = 0;
+    for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const k = j * nx + i; if (P.h[k] < 0) continue; const x = P.x0 + i, y = P.y0 + j; let r = rel(x, y); if (r == null) r = P.zbase + P.h[k] / 20; else nRel++;
+      const c = carreteraCerca(x, y, true); let z = r; if (c && c.d < D1) { const zc = c.z - 0.04, t = c.d <= D0 ? 0 : (c.d - D0) / (D1 - D0); z = zc * (1 - t) + r * t; } GF[k] = z; }
+    const g = (x, y) => { const i = Math.round(x - P.x0), j = Math.round(y - P.y0); if (i < 0 || j < 0 || i >= nx || j >= ny || P.h[j * nx + i] < 0) return rel(x, y); const k = j * nx + i; return dentro[k] < 0 && GF[k] === GF[k] ? GF[k] : null; };   /* fuera del suelo del pueblo manda el relieve (el terreno general): la planta baja tampoco queda por debajo de él */
+    const ZOC = [];
+    P.casas.forEach((c, ic) => { if (!c.p || c.p.length < 3 || /^FIJA/.test(c.m || '')) return; let cx = 0, cy = 0; for (const q of c.p) { cx += q[0] / c.p.length; cy += q[1] / c.p.length; } let mx = -1e9; const lados = [];
+      for (let e = 0; e < c.p.length; e++) { const a = c.p[e], b = c.p[(e + 1) % c.p.length], L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L < 0.5) continue; let nx_ = (b[1] - a[1]) / L, ny_ = -(b[0] - a[0]) / L; if (((a[0] + b[0]) / 2 - cx) * nx_ + ((a[1] + b[1]) / 2 - cy) * ny_ < 0) { nx_ = -nx_; ny_ = -ny_; }
+        const n = Math.max(1, Math.round(L)), zs = []; for (let s = 0; s <= n; s++) { const t = s / n, px = a[0] + (b[0] - a[0]) * t, py = a[1] + (b[1] - a[1]) * t; let z = null; for (const o of [0.4, 1.2]) { const q = g(px + nx_ * o, py + ny_ * o); if (q != null && (z == null || q > z)) z = q; } zs.push(z); if (z != null && z > mx) mx = z; } lados.push([a, b, zs]); }
+      if (mx < -1e8) return; c.n = mx + 0.02 - 0.3; c._final = mx + 0.02;
+      for (const [a, b, zs] of lados) { const n = zs.length - 1; for (let s = 0; s < n; s++) { const z0 = zs[s], z1 = zs[s + 1]; if (z0 == null || z1 == null) continue; if (c._final - Math.min(z0, z1) < 0.05) continue;
+        const ax = a[0] + (b[0] - a[0]) * s / n, ay = a[1] + (b[1] - a[1]) * s / n, bx = a[0] + (b[0] - a[0]) * (s + 1) / n, by = a[1] + (b[1] - a[1]) * (s + 1) / n; ZOC.push([ax, ay, bx, by, z0 - 0.3, z1 - 0.3, c._final]); } } });
+    for (let k = 0; k < N; k++) { if (P.h[k] < 0) continue; let z = GF[k]; if (dentro[k] >= 0) { const c = P.casas[dentro[k]]; if (c && c._final) z = c._final; } if (z === z) P.h[k] = Math.max(0, Math.min(65000, Math.round((z - P.zbase) * 20))); }
+    if (P.HB) P.HB.fill(NaN); if (P.tp) P.tp.fill(0); P.hmin = new Uint16Array(P.h.length); for (let k = 0; k < N; k++) P.hmin[k] = Math.max(0, P.h[k]);
+    if (ZOC.length) { const pos = [], uv = []; for (const [ax, ay, bx, by, za, zb, zt] of ZOC) { const L = Math.hypot(bx - ax, by - ay), u0 = (ax + ay) / 2, u1 = u0 + L / 2;
+        pos.push(ax, za, -ay, bx, zb, -by, bx, zt, -by, ax, za, -ay, bx, zt, -by, ax, zt, -ay); uv.push(u0, za / 2, u1, zb / 2, u1, zt / 2, u0, za / 2, u1, zt / 2, u0, zt / 2); }
+      const gz = new THREE.BufferGeometry(); gz.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); gz.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); gz.computeVertexNormals();
+      if (!C._matZoc) { const t = new THREE.TextureLoader().load('recursos/texturas/mamposteria-granito.jpg'); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; C._matZoc = new THREE.MeshLambertMaterial({ map: t, side: THREE.DoubleSide }); }
+      const mz = new THREE.Mesh(gz, C._matZoc); mz.name = 'pueblo-zocalo'; mz.receiveShadow = true; P.grupo.add(mz); }
+    P._finalInfo = { celdas: N, conRelieve: nRel, zocalos: ZOC.length };
+  } catch (e) { C.errorFinal = String(e && e.stack || e).slice(0, 300); }
+  try { if (C.SUELO_EDIFICIO !== false && !C.SUELO_REAL && !C.SUELO_FINAL && P.casas && P.casas.length && !P._sueloEdif) { P._sueloEdif = true; const nx = P.nx, ny = P.ny, N = nx * ny, RR = 15;
       /* Regla de Carlos (18-dic 08:29): la planta baja de cada edificio de primera fila (carretera a menos de 30 m) va a la ALTURA DE LA CARRETERA que tiene delante
          (+0,12 de acera). Si el terreno queda más bajo: zócalo hasta esa altura; si queda más alto: se excava (abajo, el suelo alrededor va a esa altura); en cuesta: base horizontal y calzada */
       for (const c of P.casas) { if (!c.p || c.p.length < 3 || /^FIJA/.test(c.m || '') || !(c.n > -1000)) continue; const pts = c.p; let cx = 0, cy = 0; for (const q of pts) { cx += q[0] / pts.length; cy += q[1] / pts.length; }
