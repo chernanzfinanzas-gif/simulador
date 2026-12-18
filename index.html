@@ -72,7 +72,7 @@ window.TRAB = { n: {}, max: {}, ult: null };
 <script src="recursos/monumentos.js?v=N6"></script>
 <script src="recursos/peso-app.js?v=P1"></script>
 <script src="recursos/peso-menu-motor.js?v=PM1"></script>
-<script src="recursos/rodar-motor.js?v=M8"></script>
+<script src="recursos/rodar-motor.js?v=M9b"></script>
 <script src="recursos/gente-motor.js?v=GM8"></script>
 <script src="recursos/tramo-motor.js?v=TR9"></script>
 <script src="recursos/narrador-motor.js?v=N6"></script>
@@ -1481,6 +1481,17 @@ header .sz-logo{white-space:nowrap}.sz-volver{white-space:nowrap}.sz-logo{font:8
     window.LADO_LIBRE = Math.max(-lim, Math.min(lim, cur + sg * 0.9)); aviso((sg > 0 ? '➡ ' : '⬅ ') + (Math.abs(LADO_LIBRE) < 0.3 ? 'Al centro de la carretera' : LADO_LIBRE > 0 ? 'Más a la derecha' : 'Más a la izquierda')); }
   /* el círculo de terminar del viejo (#terminarR, v167), tal cual */
   const TERMINAR = window.TERMINAR = { to: 0, hecho: false, tIni: 0, raf: 0, z: null, prueba: null };   /* 11-dic: también lo usa Entrenar (z y prueba suyos) */
+  /* 18-dic (Carlos: «un botón para hacer una captura… sin indicadores, como si pulsara la Z… dejando el botón de grabar apretado, con una rueda como la de terminar»):
+     G (o el botón del mando que graba): toque = grabar, como siempre; mantenido 1,5 s = rueda con cámara y CAPTURA LIMPIA (solo la escena 3D) a Descargas */
+  const CAPT = { t: 0, raf: 0, hecho: false };
+  function capturaLimpia() { try { const c = v3.r.domElement; v3.r.render(v3.escena, v3.cam); c.toBlob(b => { if (!b) { aviso('No se pudo hacer la captura'); return; } const a = document.createElement('a'), d = new Date(), p2 = n => String(n).padStart(2, '0');
+      a.href = URL.createObjectURL(b); a.download = 'KHB-captura-' + d.getFullYear() + p2(d.getMonth() + 1) + p2(d.getDate()) + '-' + p2(d.getHours()) + p2(d.getMinutes()) + p2(d.getSeconds()) + '.png'; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 5000); aviso('📷 Captura guardada en Descargas'); }, 'image/png'); } catch (e) { aviso('No se pudo hacer la captura'); } }
+  function anilloCaptura(fr) { let E = document.getElementById('capturaR'); if (!E) { E = document.createElement('div'); E.id = 'capturaR'; E.style.cssText = 'position:fixed;right:40px;top:90px;z-index:1700;pointer-events:none'; document.body.appendChild(E); } if (fr == null) { E.innerHTML = ''; return; }
+    const R = 26, L = 2 * Math.PI * R; E.innerHTML = '<svg width="64" height="64" viewBox="0 0 64 64"><circle cx="32" cy="32" r="' + R + '" stroke="#2a323c" stroke-width="6" fill="rgba(5,8,12,.65)"/><circle cx="32" cy="32" r="' + R + '" stroke="#c6f432" stroke-width="6" fill="none" stroke-linecap="round" stroke-dasharray="' + L + '" stroke-dashoffset="' + (L * (1 - fr)) + '" transform="rotate(-90 32 32)"/><text x="32" y="39" text-anchor="middle" font-size="20">📷</text></svg>'; }
+  function capturaPulsa(pulsado) { if (pulsado) { if (CAPT.t) return; CAPT.t = performance.now(); CAPT.hecho = false; const paso = () => { if (!CAPT.t) return; const fr = Math.min(1, (performance.now() - CAPT.t) / 1500); if (fr > 0.12) anilloCaptura(fr); if (fr >= 1 && !CAPT.hecho) { CAPT.hecho = true; anilloCaptura(null); requestAnimationFrame(() => capturaLimpia()); return; } CAPT.raf = requestAnimationFrame(paso); }; CAPT.raf = requestAnimationFrame(paso); }
+    else { if (!CAPT.t) return; cancelAnimationFrame(CAPT.raf); const hecho = CAPT.hecho; CAPT.t = 0; anilloCaptura(null); if (!hecho && window.GRABAR_SIM) GRABAR_SIM.grabar(false); } }
+  window.capturaLimpiaSim = capturaLimpia;
+  addEventListener('keyup', ev => { if ((ev.key === 'g' || ev.key === 'G') && !ev.shiftKey && CAPT.t) capturaPulsa(false); }, true);
   TERMINAR.pintar = (fr, hecho) => { let TE = document.getElementById('terminarR'); if (!TE) { TE = document.createElement('div'); TE.id = 'terminarR'; TE.className = 'finR'; TE.hidden = true; TE.style.cssText = 'z-index:1610;background:rgba(5,8,12,.55)'; TE.innerHTML = '<div class="lz"></div>'; document.body.appendChild(TE); } TE.style.zIndex = TERMINAR.z || 1610;
     const ZT = TE.querySelector('.lz'), s_ = Math.min(innerWidth / 1440, innerHeight / 900); ZT.style.transform = 'scale(' + s_ + ')'; ZT.style.left = Math.max(0, (innerWidth - 1440 * s_) / 2) + 'px'; ZT.style.top = Math.max(0, (innerHeight - 900 * s_) / 2) + 'px';
     const R = 54, L = 2 * Math.PI * R, prueba = TERMINAR.prueba != null ? TERMINAR.prueba : !GRAB.reg.some(r => r.real);
@@ -1585,6 +1596,7 @@ header .sz-logo{white-space:nowrap}.sz-volver{white-space:nowrap}.sz-logo{font:8
     if (acc === 'pausa') return largo('pausa', pulsado, () => tecla(' '), () => tecla('Escape'));
     /* 10-dic (Carlos: «si los dejas apretados, uno u otro, da la vuelta»): internos: toque = cruce / colocarte en el grupo · 2 s = dar la vuelta */
     if (acc === 'dif+' || acc === 'dif-') { largo('int' + acc, pulsado, () => { if ($('cruce').style.display === 'block') tecla(acc === 'dif-' ? 'ArrowLeft' : 'ArrowRight'); else if (window.GRUPO && GRUPO.conBots()) GRUPO.colocarme(acc === 'dif+' ? 1 : -1); else ladoLibre(acc === 'dif+' ? 1 : -1); }, () => { if (rodando) darVuelta(); }); return; }
+    if (acc === 'saltar') { capturaPulsa(pulsado); return; }   /* 18-dic: el botón del mando que graba: toque = grabar, mantenido = captura limpia */
     if (!pulsado) return;
     if ((acc === 'encI' || acc === 'encD') && rodando && window.GRUPO && GRUPO.nutri) { GRUPO.nutri(acc); return; }   /* 10-dic: como el viejo: izq. = beber · dcho. = barrita · dos toques dcho. = gel */
     { const CP = document.getElementById('clasifPanel'); if (CP && !CP.hidden && !SGV.abierta && (acc === 'arr' || acc === 'ab')) { CP.scrollBy({ top: acc === 'ab' ? 120 : -120, behavior: 'smooth' }); return; }  if (CP && !CP.hidden && !SGV.abierta && (acc === 'izq' || acc === 'der') && window.vistaClas) { if (pulsado) vistaClas(acc === 'der' ? 1 : -1, true); return; } }   /* 11-dic: flechas del mando = tiempo · montaña · metas volantes */   /* 10-dic: como el viejo */
@@ -1687,7 +1699,7 @@ header .sz-logo{white-space:nowrap}.sz-volver{white-space:nowrap}.sz-logo{font:8
     else if (k === 'z' || k === 'Z') { if (MENU.abierto) cerrarMenu(); else if (MAPA.cv && MAPA.cv.style.display === 'block' && (MAPA.modo >= 4 || MAPA.embebido || MAPA.elegir)) MAPA.cerrar(); else pantallaLimpia(); }   /* 11-dic: el mapa pequeño ya no se come la Z: solo se cierra antes el mapa grande */   /* Z: cerrar lo abierto; si no hay nada, pantalla limpia */
     else if (k === 'y' || k === 'Y') abrirMenu();
     else if (k === 'a' || k === 'A') aviso('Ritmo y vatios fijos: llegan con las sesiones');
-    else if (k === 'g' || k === 'G') { if (window.GRABAR_SIM) GRABAR_SIM.grabar(ev.shiftKey); }   /* 12-dic: como el viejo: G graba la pantalla entera (o OBS si está configurado) · Mayús+G solo el 3D */
+    else if (k === 'g' || k === 'G') { if (ev.__play || ev.shiftKey) { if (window.GRABAR_SIM) GRABAR_SIM.grabar(ev.shiftKey); } else if (!ev.repeat) capturaPulsa(true); }   /* 12-dic: como el viejo: G graba la pantalla entera (o OBS si está configurado) · Mayús+G solo el 3D */
     else if (k === 'w' || k === 'W') { if (window.GRABAR_SIM) GRABAR_SIM.alternarCamara(); }   /* 12-dic: W webcam, como el viejo */
     else if (k === 'F2' || k === 'F3' || k === 'F4') { aviso(k === 'F2' ? '🥤 Bebes' : k === 'F3' ? '🍫 Barrita' : '⚡ Gel'); ev.preventDefault(); }
     else if (k === '<') { if (!FRENO.tec) toqueFreno(); FRENO.tec = true; }
@@ -1947,7 +1959,7 @@ header .sz-logo{white-space:nowrap}.sz-volver{white-space:nowrap}.sz-logo{font:8
 </script>
 <script src="recursos/catalogo.js?v=C2"></script>
 <script src="recursos/sectores-motor.js?v=SM4"></script>
-<script src="recursos/hud-motor.js?v=H25"></script>
+<script src="recursos/hud-motor.js?v=H26a"></script>
 <script src="recursos/grabar-motor.js?v=GB2"></script>
 <script src="recursos/resumen-motor.js?v=RS6"></script>
 <style>

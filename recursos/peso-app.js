@@ -1,1 +1,1 @@
-window.PESO_APP = {"carlos": {"kg": 97.8, "fecha": "2026-12-10", "altura": 182}};
+window.PESO_APP = {"carlos": {"kg": 97.3, "fecha": "2026-12-18", "altura": 182}};

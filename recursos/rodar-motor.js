@@ -54,7 +54,7 @@ window.Rodar = (function () {
   R.paso = function (dt, eleccionForzada) { if (!e) return null; const p0 = punto(e, s), p1 = punto(e, s + dir * 5);
     /* 10-dic (registro de Carlos en Sepúlveda: −21,5 % y 78 km/h a 150 W rodando libre): como el viejo (cargarRuta v287 y pendAplicada): altura promediada en ±300 m,
        pendiente sobre 100 m y, al bajar, la mitad (en la física y en la bici). Antes: la pendiente de 5 m tal cual */
-    const pend = pendVieja(e, s, dir); R.pendiente = pend; const pendF = pend < 0 ? pend / 2 : pend; R.pendienteAplicada = pendF;
+    const pend = pendVieja(e, s, dir); R.pendiente = pend; const pendF = pend < 0 && window.BAJADA_REAL === false ? pend / 2 : pend; R.pendienteAplicada = pendF;   /* 18-dic (Carlos: «a −5/−6 % no paso de 35 km/h»): la física baja con la pendiente ENTERA (velocidad real; el freno por toques la regula); el rodillo sigue recibiendo la mitad al bajar (index). window.BAJADA_REAL = false: como antes */
     const W = R.pedalea ? R.W * TRANS : 0, v = Math.max(R.v, 0.5), va = R.v + (R.vientoCara || 0), resist = MASA * G * (CRR + pendF) + 0.5 * RHO * CDA * va * Math.abs(va);   /* 9-dic: el aire con el viento de cara (+) o de espalda (−), viento-motor.js */
     R.v = Math.max(0, R.v + (W / v - resist) / MASA * dt); if (R.tope != null && R.v > R.tope) R.v = Math.max(R.tope, R.v - 3 * dt);   /* 9-dic: esperando detrás de un vehículo lento (sin poder adelantar): frena hasta su velocidad */ if (!R.pedalea && R.v < 0.05) R.v = 0;
     let avance = R.v * dt; R.km += avance / 1000; R.cruces = R.cruces || 0;
