@@ -68,7 +68,7 @@ window.TRAB = { n: {}, max: {}, ult: null };
 <script src="recursos/veh-gen.js?v=VG17"></script>
 <script src="recursos/vehiculos-motor.js?v=T16"></script>
 <script src="recursos/pieles.js?v=P1"></script>
-<script src="recursos/mundo-motor.js?v=M232g2k"></script>
+<script src="recursos/mundo-motor.js?v=M233suelos"></script>
 <script src="recursos/monumentos.js?v=N6"></script>
 <script src="recursos/peso-app.js?v=P1"></script>
 <script src="recursos/peso-menu-motor.js?v=PM1"></script>
@@ -324,7 +324,34 @@ window.TRAB = { n: {}, max: {}, ult: null };
     for (let k = a; k <= b; k++) { const p = P[k], q = P[Math.min(P.length - 1, k + 1)], o = P[Math.max(0, k - 1)], tx = q[0] - o[0], ty = q[1] - o[1], l = Math.hypot(tx, ty) || 1, nx = -ty / l, ny = tx / l; if (k > a) s += Math.hypot(p[0] - P[k - 1][0], p[1] - P[k - 1][1]);
       pos.push(p[0] + nx * o0, p[2] + z0, -(p[1] + ny * o0), p[0] + nx * o1, p[2] + z1, -(p[1] + ny * o1)); uv.push(0, s / (uvLargo || 4.8), 1, s / (uvLargo || 4.8)); if (k > a) { const i = (k - a - 1) * 2; idx.push(i, i + 1, i + 2, i + 1, i + 3, i + 2); } }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals(); return new THREE.Mesh(g, mat); }
-  function hacerViaCelda(c) { const M = matsVia(), grupo = new THREE.Group(); grupo.name = 'vía de tren'; grupo.userData.c5v = 'queda';   /* que el motor no la tome por relieve viejo (piezas de más de 300 m) */
+  /* 19-dic (Carlos: «o lo pones debajo, como si pasa por debajo, o pones un paso a nivel; ahora tiene las dos cosas»; medido junto a la salida de Valderrivas: vía en puente 2,2 m por encima
+     de la calle y, en el mismo cruce, un paso a nivel con las barreras 4,7 m bajo tierra). Regla para todos los cruces de vía y calle: si la vía y la calle están a 4 m o menos, PASO A NIVEL
+     (la vía baja en rampa suave hasta la calle, sin puente en el cruce, y las barreras a la altura de la calzada); si están a más de 4 m, cruce a distinto nivel: puente o túnel y sin paso a nivel */
+  function arreglarPN() { if (TR.pnArreglado || !TR.lineas || !TR.pn.length || !window.C5 || !C5.carreteraCerca || !C5.red || !C5.red()) return; TR.pnArreglado = true; const info = { nivel: 0, quitados: 0 }, quitar = new Set();
+    TR.pn.forEach((q, i) => { let c = null; try { c = C5.carreteraCerca(q.x, q.y, true); } catch (e) {} if (!c || c.d > (c.w || 6) / 2 + 3) return; const zc = c.z; let dzMax = 0; const zv = [];
+      for (const [vi, sv] of (q.vias || [[q.via, q.s]])) { const ln = TR.lineas[vi]; if (!ln) continue; let k = 0; while (k < ln.S.length - 1 && ln.S[k + 1] < sv) k++; zv.push([ln, k, sv]); dzMax = Math.max(dzMax, Math.abs(ln.P[k][2] - zc)); }
+      if (dzMax > 4) { quitar.add(i); info.quitados++; return; }
+      for (const [ln, k0, sv] of zv) { const P = ln.P, dz = zc - P[k0][2], L = Math.max(60, Math.abs(dz) / 0.02);
+        for (let k = 0; k < P.length; k++) { const d = Math.abs(ln.S[k] - sv); if (d > L) continue; const u = d / L, w = 1 - u * u * (3 - 2 * u); P[k][2] += dz * w; if (d < 25) P[k][3] &= ~2; } }
+      q.z = zc; info.nivel++; });
+    if (quitar.size && !TR.pnHechos.size) TR.pn = TR.pn.filter((q, i) => !quitar.has(i)); else for (const i of quitar) TR.pn[i].quitado = true;
+    /* y los PUENTES de vía sobre una calle (medido en el mismo cruce: otro par de vías en puente a 2,4 m de la calle, el lateral del puente cortaba la calzada como una pared):
+       4 m o menos sobre la calle → paso a nivel con barreras; de 4 a 6,3 m → la vía sube hasta dejar gálibo (6,3 m: tablero de 1,8 + 4,5 libres); más, como está */
+    const rampa = (ln, k0, dz) => { const P = ln.P, sv = ln.S[k0], L = Math.max(60, Math.abs(dz) / 0.02); for (let k = 0; k < P.length; k++) { const d = Math.abs(ln.S[k] - sv); if (d > L) continue; const u = d / L; P[k][2] += dz * (1 - u * u * (3 - 2 * u)); } };
+    info.puentesANivel = 0; info.puentesAltos = 0;
+    TR.lineas.forEach((ln, li) => { const P = ln.P, cruces = []; for (let k = 0; k < P.length; k++) { if (!(P[k][3] & 2)) continue; let c = null;
+        /* los puntos de la vía van cada ~10 m: se mira cada metro del tramo hasta el siguiente punto (medido: un puente quedaba sin ver con su punto más cercano a 5 m del eje de la calle) */
+        const q2 = P[Math.min(P.length - 1, k + 1)], Ls = Math.max(1, Math.ceil(Math.hypot(q2[0] - P[k][0], q2[1] - P[k][1]))); for (let u = 0; u < Ls; u++) { const x = P[k][0] + (q2[0] - P[k][0]) * u / Ls, y = P[k][1] + (q2[1] - P[k][1]) * u / Ls; let cc = null; try { cc = C5.carreteraCerca(x, y, true); } catch (e) {} if (cc && cc.sup !== 5 && cc.d <= (cc.w || 6) / 2 + 1.5 && (!c || cc.d < c.d)) c = cc; }
+        if (!c) continue;
+        const ult = cruces[cruces.length - 1]; if (ult && k - ult.k < 6 && Math.abs(ult.c.z - c.z) < 1) { if (c.d < ult.c.d) { ult.k = k; ult.c = c; } continue; } cruces.push({ k, c }); }
+      for (const { k, c } of cruces) { const dz = P[k][2] - c.z; if (dz >= 6.3 || dz < -4) continue;
+        if (dz <= 4) { rampa(ln, k, c.z - P[k][2]); const sv = ln.S[k]; for (let q = 0; q < P.length; q++) if (Math.abs(ln.S[q] - sv) < 40) P[q][3] &= ~2;
+          const x = P[k][0], y = P[k][1], g = TR.pn.find(q => !q.quitado && Math.hypot(q.x - x, q.y - y) < 30);
+          if (g) { g.vias = (g.vias || [[g.via, g.s]]).concat([[li, sv]]); g.z = c.z; } else TR.pn.push({ x, y, z: c.z, hr: Math.atan2(c.ty || 0, c.tx || 1), via: li, s: sv, ext: 0, vias: [[li, sv]], miembros: [], nuevo: true });
+          info.puentesANivel++; }
+        else { rampa(ln, k, c.z + 6.3 - P[k][2]); info.puentesAltos++; } } });
+    TR.pnInfo = info; }
+  function hacerViaCelda(c) { arreglarPN(); const M = matsVia(), grupo = new THREE.Group(); grupo.name = 'vía de tren'; grupo.userData.c5v = 'queda';   /* que el motor no la tome por relieve viejo (piezas de más de 300 m) */
     for (const [li, a0, b0] of TR.celdas.get(c) || []) { const P = TR.lineas[li].P; let a = a0;
       const tipo = k => (P[k][3] | P[k + 1][3]) & 3;   /* 7-dic (Carlos: puente del tren entre Sigüenza y Alcuneza): el tramo se corta también en los puentes (antes sólo en los túneles y el terraplén tapaba el río) */
       while (a < b0) { const ti = tipo(a), tun = ti & 1, pu = ti & 2; let b = a + 1; while (b < b0 && tipo(b) === ti) b++;
@@ -341,7 +368,7 @@ window.TRAB = { n: {}, max: {}, ult: null };
     esc.add(grupo); return grupo; }
   /* paso a nivel: barreras rojas y blancas (bajan cuando viene el tren), luces que parpadean y cruz de San Andrés */
   function texBarrera() { if (TR.texBar) return TR.texBar; const c = document.createElement('canvas'); c.width = 256; c.height = 16; const g = c.getContext('2d'); for (let i = 0; i < 8; i++) { g.fillStyle = i % 2 ? '#ffffff' : '#d01818'; g.fillRect(i * 32, 0, 32, 16); } const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return TR.texBar = t; }
-  function hacerPasoNivel(q) { const grupo = new THREE.Group(); grupo.name = 'paso a nivel'; const M = matsVia(), barreras = [], luces = [];
+  function hacerPasoNivel(q) { arreglarPN(); const grupo = new THREE.Group(); grupo.name = 'paso a nivel'; if (q.quitado) { esc.add(grupo); return grupo; } const M = matsVia(), barreras = [], luces = [];
     const ux = Math.cos(q.hr), uy = Math.sin(q.hr), anch = 3.4;   // a lo largo de la carretera
     for (const lado of [1, -1]) {   // a cada lado de la vía, en el borde derecho según se llega
       const dx = -ux * lado, dy = -uy * lado, rx = dy, ry = -dx, d0 = 6.5 + (q.ext || 0), X = q.x + dx * d0 + rx * (anch + 1.0), Y = q.y + dy * d0 + ry * (anch + 1.0);
