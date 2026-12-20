@@ -170,6 +170,11 @@
       const conQ = () => { const per = P2.map(p => [p[0], p[1], p[2], p[6], p[7], 0.95 + p[5] * 0.1, p[5], p[5] > 0.55]); const g = window.GENTE && GENTE.poner(per); if (g) { g.name = 'publico'; G.add(g); return true; } return false; };
       if (!conQ()) { const prov = new THREE.Group(); prov.name = 'publico-provisional'; const G0 = G; G = prov; ponerPublico(P2); G = G0; G.add(prov);
         if (window.GENTE) GENTE.cargar().then(L => { if (!L || G !== G0) return; if (conQ()) { G0.remove(prov); prov.traverse(o => { if (o.geometry) o.geometry.dispose(); }); } }); }
-      v3.escena.add(G); TRAMO.info = { nombre, tipo, L: Math.round(T.L), vallas: V2.length, publico: P2.length, sube: Math.round(sube), puntos: PUNTOS.length }; } catch (e) { TRAMO.error = String(e).slice(0, 200); } }
+      v3.escena.add(G);
+      /* 18-dic noche (Carlos, salida de Tejadilla: «hundidos los muñecos»): el público se coloca al empezar, antes de que cargue el suelo del pueblo (cogía la altura del terreno general).
+         Durante los primeros 20 s se vuelve a mirar el suelo que se ve y, si ha cambiado, se recoloca */
+      { const G1 = G; let veces = 0; const reajusta = () => { if (G !== G1 || !G1.parent) return; let cambio = false; for (const p of P2) { const z2 = suelo(p[0], p[1], p[2]); if (Math.abs(z2 - p[2]) > 0.06) { p[2] = z2; cambio = true; } }
+          if (cambio) { const vie = G1.getObjectByName('publico'); if (vie) { G1.remove(vie); conQ(); TRAMO.recolocado = (TRAMO.recolocado || 0) + 1; } } if (++veces < 8) setTimeout(reajusta, 2500); }; setTimeout(reajusta, 2500); }
+      TRAMO.info = { nombre, tipo, L: Math.round(T.L), vallas: V2.length, publico: P2.length, sube: Math.round(sube), puntos: PUNTOS.length }; } catch (e) { TRAMO.error = String(e).slice(0, 200); } }
   window.TRAMO = { montar, quitar };
 })();

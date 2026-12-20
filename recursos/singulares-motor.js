@@ -42,6 +42,7 @@ window.SINGULARES = (function () {
   function edificio(o) { const n = (o.n || '').toLowerCase(), C5 = window.C5;
     if (/puente|castillo|presa|estaci[oó]n|subestaci|f[aá]brica/.test(n)) return null;   /* esos ya los pone el mundo o no son de aquí */
     try { if (o.t !== 'fuente' && /ermita|iglesia|convento|monasterio|parroquia/.test(n) && C5.enPueblo && C5.enPueblo(o.xy[0], o.xy[1])) return null; } catch (e) {}
+    try { if (C5.zonaFija && C5.zonaFija(o.xy[0], o.xy[1])) return null; } catch (e) {}   /* 18-dic noche (Carlos: «dos iglesias… tenemos modelo fijo para esa iglesia»): donde hay modelo hecho a mano, no se pone la pieza genérica */
     const g = generar(o); if (!g) return null; const bb = new THREE.Box3().setFromObject(g), Rr = Math.max(2, Math.hypot(bb.max.x - bb.min.x, bb.max.z - bb.min.z) / 2);
     let sitioB = null; for (const d of [0, 8, 16, 24, 32]) { for (let k = 0; k < (d ? 8 : 1); k++) { const a = k * 0.785, x = o.xy[0] + Math.cos(a) * d, y = o.xy[1] + Math.sin(a) * d; let ok = true;
         try { const c = C5.carreteraCerca(x, y); if (c && c.d < c.w + Rr + 2) ok = false; } catch (e) {} try { if (ok && C5.enAgua && C5.enAgua(x, y)) ok = false; } catch (e) {} if (ok) { sitioB = [x, y]; break; } } if (sitioB) break; }
