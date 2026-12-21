@@ -35,6 +35,9 @@
     const f = (s - S[lo]) / ((S[hi] - S[lo]) || 1), a = P[lo], b = P[hi]; const dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1;
     return { x: a[0] + dx * f, y: a[1] + dy * f, z: a[2] + (b[2] - a[2]) * f, tx: dx / l, ty: dy / l }; }
   const ancho = p => { try { const c = window.C5 && C5.carreteraCerca && C5.carreteraCerca(p.x, p.y); if (c && c.w >= 1.5 && c.w < 8 && c.d < c.w + 2) return c.w; } catch (e) {} return 3; };
+  /* 21-dic noche (Carlos, Sigüenza-Medinaceli, km 0,2: «hay gente que está flotando en el aire y las vallas»): en los pasos sobre una hondonada, al lado del asfalto no hay suelo a su altura.
+     Regla general: público y vallas solo donde el suelo está entre 1 m por debajo y 1,5 m por encima de la carretera (sin suelo cargado todavía, se ponen y se repasan luego) */
+  const pisa = (x, y, z) => { try { const h = window.C5 && C5.sueloVis ? C5.sueloVis(x, y) : null; if (h == null || !isFinite(h)) return true; return h - z > -1 && h - z < 1.5; } catch (e) { return true; } };
   const suelo = (x, y, z) => { try { const h = window.C5 && C5.sueloVis && C5.sueloVis(x, y); if (h != null && Math.abs(h - z) < 6) return h; } catch (e) {} return z; };
   const V = (x, y, z) => new THREE.Vector3(x, z, -y);
 
@@ -73,9 +76,9 @@
   const enAsfalto = (x, y) => { try { const c = window.C5 && C5.carreteraCerca && C5.carreteraCerca(x, y); return !!(c && c.sup !== 2 && c.sup !== 4 && c.sup !== 5 && c.d < c.w + 0.3); } catch (e) { return false; } };
   function vallasYPublico(T, s0, s1, dens, rnd, V2, P2) {
     for (let s = s0; s < s1; s += 2.4) { const p = en(T, s + 1.2), w = ancho(p) + 0.45;
-      for (const sg of [-1, 1]) { const x = p.x + p.ty * w * sg, y = p.y - p.tx * w * sg; if (enAsfalto(x, y) || enAsfalto(x + p.tx * 1.1, y + p.ty * 1.1) || enAsfalto(x - p.tx * 1.1, y - p.ty * 1.1)) continue; V2.push([x, y, suelo(x, y, p.z), Math.atan2(p.ty, p.tx)]);
+      for (const sg of [-1, 1]) { const x = p.x + p.ty * w * sg, y = p.y - p.tx * w * sg; if (enAsfalto(x, y) || enAsfalto(x + p.tx * 1.1, y + p.ty * 1.1) || enAsfalto(x - p.tx * 1.1, y - p.ty * 1.1)) continue; if (!pisa(x, y, p.z) || !pisa(x + p.tx * 1.1, y + p.ty * 1.1, p.z) || !pisa(x - p.tx * 1.1, y - p.ty * 1.1, p.z)) { TRAMO.sinSuelo = (TRAMO.sinSuelo || 0) + 1; continue; } V2.push([x, y, suelo(x, y, p.z), Math.atan2(p.ty, p.tx)]);
         const n = Math.floor(dens * 2.4 + rnd()); for (let k = 0; k < n; k++) { const o = 0.9 + rnd() * 1.4, a = (rnd() - 0.5) * 2.2, xx = p.x + p.ty * (w + o) * sg + p.tx * a, yy = p.y - p.tx * (w + o) * sg + p.ty * a;
-          if (enAsfalto(xx, yy)) continue; const gi = (rnd() - 0.5) * 0.6, dx0 = -p.ty * sg, dy0 = p.tx * sg; P2.push([xx, yy, suelo(xx, yy, p.z), Math.atan2(p.tx * sg, -p.ty * sg) + gi, 1.58 + rnd() * 0.3, rnd(), dx0 * Math.cos(gi) - dy0 * Math.sin(gi), dx0 * Math.sin(gi) + dy0 * Math.cos(gi)]); } } } }
+          if (enAsfalto(xx, yy)) continue; if (!pisa(xx, yy, p.z)) { TRAMO.sinSuelo = (TRAMO.sinSuelo || 0) + 1; continue; } const gi = (rnd() - 0.5) * 0.6, dx0 = -p.ty * sg, dy0 = p.tx * sg; P2.push([xx, yy, suelo(xx, yy, p.z), Math.atan2(p.tx * sg, -p.ty * sg) + gi, 1.58 + rnd() * 0.3, rnd(), dx0 * Math.cos(gi) - dy0 * Math.sin(gi), dx0 * Math.sin(gi) + dy0 * Math.cos(gi), p.z]); } } } }
 
   const ROPA = [0xd23b3b, 0x2c6fb7, 0xf2c230, 0x2e8b57, 0xeeeeee, 0x333a44, 0xe07b2a, 0x7a4fb0, 0x1d9bb5, 0xb52c63];
   const PIEL = [0xf1c8a6, 0xe0ac86, 0xc68c64, 0x9c6b48];
@@ -173,7 +176,7 @@
       v3.escena.add(G);
       /* 18-dic noche (Carlos, salida de Tejadilla: «hundidos los muñecos»): el público se coloca al empezar, antes de que cargue el suelo del pueblo (cogía la altura del terreno general).
          Durante los primeros 20 s se vuelve a mirar el suelo que se ve y, si ha cambiado, se recoloca */
-      { const G1 = G; let veces = 0; const reajusta = () => { if (G !== G1 || !G1.parent) return; let cambio = false; for (const p of P2) { const z2 = suelo(p[0], p[1], p[2]); if (Math.abs(z2 - p[2]) > 0.06) { p[2] = z2; cambio = true; } }
+      { const G1 = G; let veces = 0; const reajusta = () => { if (G !== G1 || !G1.parent) return; let cambio = false; for (let i = P2.length - 1; i >= 0; i--) if (P2[i][8] != null && !pisa(P2[i][0], P2[i][1], P2[i][8])) { P2.splice(i, 1); cambio = true; } for (const p of P2) { const z2 = suelo(p[0], p[1], p[2]); if (Math.abs(z2 - p[2]) > 0.06) { p[2] = z2; cambio = true; } }
           if (cambio) { const vie = G1.getObjectByName('publico'); if (vie) { G1.remove(vie); conQ(); TRAMO.recolocado = (TRAMO.recolocado || 0) + 1; } } if (++veces < 8) setTimeout(reajusta, 2500); }; setTimeout(reajusta, 2500); }
       TRAMO.info = { nombre, tipo, L: Math.round(T.L), vallas: V2.length, publico: P2.length, sube: Math.round(sube), puntos: PUNTOS.length }; } catch (e) { TRAMO.error = String(e).slice(0, 200); } }
   window.TRAMO = { montar, quitar };
