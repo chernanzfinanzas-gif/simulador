@@ -799,7 +799,7 @@ window.hitosMotor = (function () {
     const ruta = (x, z) => { const c = api.cerca(x, -z); return c && c.sup !== 5 ? c : null; };
     const [SX, SY] = api.xy(40.41669, -3.70357);   /* 6-dic: de momento sólo Madrid (a menos de 6 km de Sol) y sin la Plaza Mayor de Chinchón (la bici la atravesaba: hay que rehacerla) */
     H.forEach((h, i) => { if (TAP.has(h.nombre) || h.tipo === 'barrio' || h.tipo === 'iglesia' || h.tipo === 'ermita' || h.tipo === 'plaza') return;
-      { const [hx, hy] = api.xy(h.lat, h.lon); if (Math.hypot(hx - SX, hy - SY) > 6000) return; }
+      { const [hx, hy] = api.xy(h.lat, h.lon); if (Math.hypot(hx - SX, hy - SY) > 6000 && (api.soloMadrid !== false || !/^(castillo|torre|puerta|toros|puente)$/.test(h.tipo))) return; }   /* 21-dic (Carlos: «trae al simulador los monumentos de fuera de Madrid»): con soloMadrid:false, también castillos, torres, puertas (arco de Medinaceli), plazas de toros y puentes de fuera */
       const [X, Y] = api.xy(h.lat, h.lon), qx = X, qz = -Y, loc = arr => (arr || []).map(([la, lo]) => { const [a, b] = api.xy(la, lo); return [a - qx, -b - qz]; });
       const P = loc(h.planta), A = loc(h.agua), Mo = loc(h.monumento), Ls = (h.lineas || []).map(loc), todos = [].concat(P, A, Mo, ...Ls, ...(h.recinto ? [loc(h.recinto)] : []));
       const r = Math.max(20, ...todos.map(([x, z]) => Math.hypot(x, z)));

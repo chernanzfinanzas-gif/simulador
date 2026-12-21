@@ -55,7 +55,7 @@
       + '<div style="display:grid;grid-template-columns:300px repeat(5,minmax(0,1fr));gap:14px;padding:24px 40px 0">'
       + '<div class="tar" style="background:#1a2412;border-color:#2b3a1c"><span>OBJETIVO</span><div><span id="zrObj" class="bc" style="font-size:92px;font-weight:700;line-height:.9"></span><span style="font-size:30px;color:#c5ccd3;font-weight:700"> W</span></div><span id="zrQueda" style="font-size:15px;color:#c5ccd3"></span></div>'
       + '<div class="tar"><span>TUS VATIOS</span><span id="zrW" class="bc" style="font-size:72px;font-weight:700;line-height:1"></span><span id="zrWx" style="font-size:14px"></span></div>'
-      + '<div class="tar"><span>CADENCIA</span><span id="zrC" class="bc" style="font-size:72px;font-weight:700;line-height:1"></span><span style="font-size:14px;color:#9aa6b2">rpm</span></div>'
+      + '<div class="tar"><span>CADENCIA</span><span id="zrC" class="bc" style="font-size:72px;font-weight:700;line-height:1"></span><span id="zrCx" style="font-size:14px;color:#9aa6b2">rpm</span></div>'
       + '<div class="tar"><span>PULSO</span><span id="zrP" class="bc" style="font-size:72px;font-weight:700;line-height:1;color:#ff7b7b"></span><span id="zrPx" style="font-size:14px;color:#9aa6b2">ppm</span></div>'
       + '<div class="tar"><span>CARGA · TSS</span><span id="zrTss" class="bc" style="font-size:72px;font-weight:700;line-height:1"></span><span style="font-size:14px;color:#9aa6b2">puntos gastados</span></div>'
       + '<div class="tar"><span>SIGUIENTE</span><span id="zrSig" style="font-size:28px;font-weight:700;line-height:1.15"></span><span id="zrSigx" style="font-size:14px;color:#9aa6b2"></span></div></div>'
@@ -89,6 +89,7 @@
     if (!pedaleando) { S.quieto = S.quieto || ahora; if (!S.pausa && ahora - S.quieto > 4000) alternarPausa('auto'); } else { S.quieto = null; if (S.pausa && S.pausaAuto) alternarPausa(); }
     if (!S.pausa) { S.tBloque += dt; S.tTotal += dt; const b = S.bloques[S.idx];
       if (b) for (const m of b.msgs || []) if (!m.visto && S.tBloque >= m.t) { m.visto = true; if (m.texto) aviso(m.texto, 5000); }
+      try { if (window.CAD_SES) CAD_SES.tick('entrenar' + (S.ini || ''), S.bloques, S.bloques.slice(0, S.idx).reduce((q, x) => q + x.dur, 0) + S.tBloque, { msgs: false }); } catch (e) {}   /* 21-dic: avisos de cadencia */
       if (b && S.tBloque >= b.dur) siguienteBloque(); else enviarObjetivo(false); }
     const seg = Math.floor(ahora / 1000); if (S.corriendo && S.tUlt !== seg) { S.tUlt = seg; const p = vivoP(), v = velLlano(w || 0); if (!S.pausa) S.dist += v;
       S.reg.push({ ts: seg, dist: S.dist, lat: null, lon: null, alt: null, w: w != null ? Math.round(w) : null, c: c != null ? Math.round(c) : null, p, v: v * 3.6, obj: Math.round(objetivoAhora()), pausa: S.pausa, real: !S.auto && bici() && w != null && !A().prueba });
@@ -107,7 +108,7 @@
     $('zrQueda').innerHTML = (S.pausa ? '<b style="color:#e3b341">EN PAUSA' + (S.pausaAuto ? ' · pedalea para seguir' : '') + '</b> · ' : '') + 'Quedan <b style="font-size:24px;color:#fff">' + mmss2(queda) + '</b> de ' + (m ? 'serie' : g.rec ? 'recuperación' : 'tramo');
     const w = vivoW(); $('zrW').textContent = w == null ? '—' : Math.round(w);
     const d = w == null || !obj ? null : (w - obj) / obj; $('zrWx').textContent = d == null ? '' : Math.abs(d) <= 0.05 ? 'en objetivo' : d < 0 ? 'por debajo' : 'por encima'; $('zrWx').style.color = d != null && Math.abs(d) <= 0.05 ? '#3ddc6b' : '#e6b450';
-    const c = vivoC(), p = vivoP(); $('zrC').textContent = c ? Math.round(c) : '—'; $('zrP').textContent = p ? Math.round(p) : '—'; $('zrTss').textContent = Math.round(tss());
+    const c = vivoC(), p = vivoP(); $('zrC').textContent = c ? Math.round(c) : '—'; { const oc = b.cad || null; const ok_ = oc && c && Math.abs(c - oc) <= 4; $('zrC').style.color = oc ? (ok_ ? '#3ddc6b' : '#ffd33d') : ''; $('zrCx').innerHTML = oc ? 'rpm · <b style="color:#fff;font-size:20px">objetivo ' + oc + '</b>' : 'rpm'; }   /* 21-dic: la cadencia objetivo del bloque */ $('zrP').textContent = p ? Math.round(p) : '—'; $('zrTss').textContent = Math.round(tss());
     const s2 = G[k + 1]; $('zrSig').innerHTML = s2 ? (s2.serie ? 'Serie ' + s2.serie : s2.rec ? 'Suave' : s2.tipo0 === 'Vuelta a la calma' ? 'Calma' : s2.p0 < g.p0 ? 'Baja' : 'Sube') + ' ' + Math.round(s2.dur / 60) + '′<br>' + (s2.libre ? 'libre' : Math.round(s2.p0 * F * S.sesgo / 100) + ' W') : 'Fin'; $('zrSigx').textContent = s2 ? (s2.rec ? 'recuperación' : s2.serie ? 'de ' + s2.nSer : '') : 'última';
     $('zrInt').textContent = S.sesgo + ' %'; $('zrPausaT').textContent = S.pausa ? '▶ Seguir' : '∎ Pausa';
     const cv = $('zrGraf'); if (!cv.clientWidth) return; const W = cv.width = cv.clientWidth * 2, H = cv.height = cv.clientHeight * 2, x = cv.getContext('2d');
@@ -138,4 +139,29 @@
     if (acc === 'dif+' || acc === 'mas') cambiarIntensidad(2); else if (acc === 'dif-' || acc === 'menos') cambiarIntensidad(-2);
     else if (acc === 'B') alternarPausa(); else if (acc === 'Z') descartar();
     pintar(); return true; }
+})();
+
+/* 21-dic (Carlos: «en modo En ruta (ERG) no me avisa de los cambios de cadencia ni me enseña los mensajes de la sesión… solo cumplí 1 de los 7 minutos a 100 rpm»):
+   CAD_SES, compartido por «En ruta» (index) y «Entrenar» (este fichero). Con los bloques de la sesión y el tiempo hecho:
+   · 15 s antes de un bloque que cambia de cadencia, cartel grande («En 15 s: 1 minuto a 100 rpm») y lo dice el narrador; al empezarlo, «Ahora: 100 rpm».
+   · los mensajes de la sesión (textevent), cuando toca (en Entrenar ya los saca ella: msgs:false).
+   · objetivo(): la cadencia que pide el bloque de ahora, para el marcador (verde si vas a ±4 rpm, amarillo si no). */
+window.CAD_SES = (function () {
+  const st = { visto: new Set(), obj: null, tObj: 0, el: null, tFin: 0 };
+  const dura = s => s >= 90 ? Math.round(s / 60) + ' minutos' : s >= 50 ? '1 minuto' : Math.round(s) + ' segundos';
+  function cartel(html, ms, color) { let e = st.el; if (!e) { e = st.el = document.createElement('div'); e.id = 'cadSes';
+      e.style.cssText = 'position:fixed;left:50%;top:26%;transform:translateX(-50%);z-index:99990;padding:18px 34px;border-radius:18px;font:800 38px "Barlow Condensed",system-ui,sans-serif;letter-spacing:.02em;text-align:center;box-shadow:0 8px 30px rgba(0,0,0,.45);pointer-events:none;max-width:80vw'; document.body.appendChild(e); }
+    e.style.background = color || 'rgba(255,211,61,.96)'; e.style.color = '#111'; e.innerHTML = html; e.style.display = 'block'; st.tFin = Date.now() + ms; }
+  setInterval(() => { if (st.el && st.el.style.display !== 'none' && Date.now() > st.tFin) st.el.style.display = 'none'; }, 300);
+  const narra = t => { try { window.NARRADOR && NARRADOR.narrar('alta', t, 'cad:' + t); } catch (e) {} };
+  function tick(clave, B, t, op) { op = op || {}; if (!B || !B.length) return; let t0 = 0, i = -1; for (let k = 0; k < B.length; k++) { if (t < t0 + B[k].dur) { i = k; break; } t0 += B[k].dur; }
+    if (i < 0) { st.obj = null; return; } const b = B[i], tb = t - t0, queda = b.dur - tb, cb = b.cad || null;
+    st.obj = cb; st.tObj = Date.now();
+    if (op.msgs !== false) (b.msgs || []).forEach((m, j) => { const k = clave + '|m|' + i + '|' + j; if (!st.visto.has(k) && tb >= m.t && tb < m.t + 20) { st.visto.add(k); if (m.texto) { cartel('💬 ' + m.texto, 6000, 'rgba(198,244,50,.95)'); narra(m.texto); } } });
+    const sig = B[i + 1]; if (sig) { const cs = sig.cad || null; if (cs !== cb && queda <= 15.5 && queda > 1) { const k = clave + '|pre|' + (i + 1); if (!st.visto.has(k)) { st.visto.add(k);
+        const txt = cs ? 'En 15 s: ' + dura(sig.dur) + ' a ' + cs + ' rpm' : 'En 15 s: cadencia libre'; cartel('⏱ ' + txt, Math.min(15000, queda * 1000), 'rgba(255,211,61,.97)'); narra(txt.replace('En 15 s:', 'En quince segundos,').replace(' rpm', ' pedaladas por minuto')); } } }
+    if (cb && tb < 3) { const k = clave + '|ya|' + i; if (!st.visto.has(k)) { st.visto.add(k); cartel('▶ Ahora: ' + cb + ' rpm · ' + dura(b.dur), 4000, 'rgba(61,220,107,.96)'); narra('Ahora, ' + cb + ' pedaladas por minuto'); } } }
+  function objetivo() { return Date.now() - st.tObj < 2500 ? st.obj : null; }
+  function reiniciar(clave) { for (const k of [...st.visto]) if (k.startsWith(clave + '|')) st.visto.delete(k); }
+  return { tick, objetivo, reiniciar, cartel };
 })();

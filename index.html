@@ -55,7 +55,7 @@ window.TRAB = { n: {}, max: {}, ult: null };
 <script src="recursos/ventosilla.js?v=V3"></script>
 <script src="recursos/madrid-singulares.js?v=S1"></script>
 <script src="recursos/hitos.js?v=R76"></script>
-<script src="recursos/hitos-motor.js?v=H1"></script>
+<script src="recursos/hitos-motor.js?v=H2fuera"></script>
 <script src="recursos/arboles-motor.js?v=A26"></script>
 <script src="recursos/arboles-nuevos.js?v=AN13b"></script>
 <script src="recursos/decorados.js?v=D7"></script>
@@ -68,7 +68,7 @@ window.TRAB = { n: {}, max: {}, ult: null };
 <script src="recursos/veh-gen.js?v=VG17"></script>
 <script src="recursos/vehiculos-motor.js?v=T16"></script>
 <script src="recursos/pieles.js?v=P1"></script>
-<script src="recursos/mundo-motor.js?v=M234todo"></script>
+<script src="recursos/mundo-motor.js?v=M236mon"></script>
 <script src="recursos/monumentos.js?v=N6"></script>
 <script src="recursos/peso-app.js?v=P1"></script>
 <script src="recursos/peso-menu-motor.js?v=PM1"></script>
@@ -1668,7 +1668,7 @@ header .sz-logo{white-space:nowrap}.sz-volver{white-space:nowrap}.sz-logo{font:8
   window.ergAhoraSim = () => ergAhora();
   setInterval(() => { const E_ = window.SESION_ERG, ahora_ = Date.now(), dtE = ERG.ult ? Math.min(2, (ahora_ - ERG.ult) / 1000) : 0; ERG.ult = ahora_;
     if (E_ && !E_.fin && rodando && !VISTA.pausa && !(window.LISTO_SALIDA && LISTO_SALIDA.on)) { E_.t = (E_.t || 0) + dtE; { const sg = Math.floor(E_.t); if (E_.ultSeg !== sg) { E_.ultSeg = sg; const v_ = APARATOS.vivo || {}; (E_.pot = E_.pot || []).push([E_.t, APARATOS.potenciaViva() ? v_.w : (Rodar.pedalea ? Rodar.W : null)]); if (v_.hr && Date.now() - (v_.tP || 0) < 5000) (E_.pul = E_.pul || []).push([E_.t, v_.hr]); } }   /* 11-dic: para la gráfica del panel */ const A_ = ergAhora(); if (!A_) { E_.fin = true; ergPanel(null); avisoVuelta('✓ Sesión terminada · la bici vuelve a la pendiente y sigues rodando'); }
-      else { ergPanel(A_); if (AUTO.on && A_.w) AUTO.w = A_.w; if (APARATOS.biciLista() && A_.w != null && (ERG.enviado !== A_.w || ahora_ - ERG.tEnv > 5000)) { ERG.enviado = A_.w; ERG.tEnv = ahora_; APARATOS.vatiosFijos(A_.w); } if (A_.w != null) return; } }
+      else { ergPanel(A_); try { if (window.CAD_SES) CAD_SES.tick('ruta' + (E_.cod || '') + E_.nombre + (E_.t0Cad || (E_.t0Cad = Date.now())), E_.bloques, E_.t); } catch (e) {}   /* 21-dic (Carlos): avisos de cadencia y mensajes de la sesión también en ruta */ if (AUTO.on && A_.w) AUTO.w = A_.w; if (APARATOS.biciLista() && A_.w != null && (ERG.enviado !== A_.w || ahora_ - ERG.tEnv > 5000)) { ERG.enviado = A_.w; ERG.tEnv = ahora_; APARATOS.vatiosFijos(A_.w); } if (A_.w != null) return; } }
     else if (!E_ || E_.fin || !rodando) ergPanel(null);
     if (!APARATOS.biciLista()) return; if (window.ENTRENAR && ENTRENAR.abierta()) return;   /* 11-dic (Carlos: «no funciona el ERG»): con Entrenar abierta, este bucle mandaba «pendiente 0 %» cada medio segundo y pisaba los vatios fijos que manda Entrenar */
     const conG = rodando && !VISTA.pausa && window.GRUPO && GRUPO.sesion.corriendo && CIRC.fase === 1, B = conG ? GRUPO.bici() : null;   /* 10-dic (Carlos: «¿el rebufo funciona?»): con bots, como el viejo: a rueda menos aire en la bici y la bajada a la mitad */
@@ -1986,7 +1986,7 @@ header .sz-logo{white-space:nowrap}.sz-volver{white-space:nowrap}.sz-logo{font:8
 </script>
 <script src="recursos/catalogo.js?v=C2"></script>
 <script src="recursos/sectores-motor.js?v=SM4"></script>
-<script src="recursos/hud-motor.js?v=H26a"></script>
+<script src="recursos/hud-motor.js?v=H27cad"></script>
 <script src="recursos/grabar-motor.js?v=GB2"></script>
 <script src="recursos/resumen-motor.js?v=RS6"></script>
 <style>
@@ -2045,5 +2045,5 @@ header .sz-logo{white-space:nowrap}.sz-volver{white-space:nowrap}.sz-logo{font:8
 <script src="recursos/diseno-motor.js?v=DR1"></script>
 <script src="recursos/garaje-motor.js?v=GA2"></script>
 <script src="recursos/semana-motor.js?v=S4"></script>
-<script src="recursos/entrenar-motor.js?v=E5"></script>
+<script src="recursos/entrenar-motor.js?v=E6cad2"></script>
 </body></html>
