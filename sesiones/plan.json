@@ -11,35 +11,34 @@
     "KHB-1.zwo",
     "KHB-2.zwo",
     "KHB-4.zwo",
-    "KHB-5.zwo",
-    "KHB-6.zwo"
+    "KHB-5.zwo"
   ],
   "plan": [
     {
       "hueco": 1,
       "dia": "2026-12-21",
-      "t": "Suave",
-      "min": 45,
-      "pts": 28,
+      "t": "Rodaje de base",
+      "min": 100,
+      "pts": 74,
       "tipo": "zwo",
       "largo": false,
-      "pulso": "por debajo de 120 ppm",
-      "nota": "Suave por el freno: el domingo amaneciste con el reposo en 53. Sin apretar nada. Si hoy vuelve a estar en 52 o mas, se queda en 30' o no se hace.",
+      "pulso": "el pulso manda hasta 130",
+      "nota": "Hoy, con la VFC recuperada (57). Liso, en la parte baja de tu Z2 (unos 130-136 W). En los primeros 20', si el pulso va mas de 5 por encima de lo normal a estos vatios (mas de 125), bajalo a suave y cortalo en 45'.",
       "fichero": "KHB-1.zwo",
-      "w": 125
+      "w": 136
     },
     {
       "hueco": 2,
       "dia": "2026-12-22",
-      "t": "Rodaje de base",
-      "min": 90,
-      "pts": 67,
+      "t": "Suave",
+      "min": 55,
+      "pts": 34,
       "tipo": "zwo",
       "largo": false,
-      "pulso": "el pulso manda hasta 130",
-      "nota": "Liso, en la parte baja de tu Z2 (unos 130-136 W). El jueves 17 a 134 W derivaste un 5,8 %: aqui buscamos que no pase del 5. Si el pulso pasa de 130, baja con el boton -.",
+      "pulso": "por debajo de 120 ppm",
+      "nota": "El dia antes de la carrera: muy suave, sin apretar nada. Solo soltar piernas.",
       "fichero": "KHB-2.zwo",
-      "w": 136
+      "w": 123
     },
     {
       "hueco": 3,
@@ -61,30 +60,17 @@
       "hueco": 4,
       "dia": "2026-12-24",
       "t": "Rodaje de Nochebuena",
-      "min": 60,
-      "pts": 42,
+      "min": 80,
+      "pts": 56,
       "tipo": "zwo",
       "largo": false,
       "pulso": "el pulso manda hasta 128",
-      "nota": "Por la mañana, antes de Nochebuena. Comodo, de soltar la carrera de ayer.",
+      "nota": "Por la mañana, antes de Nochebuena. Comodo, de soltar la carrera de ayer. Lleva 20' mas porque el 25 y el 26 son libres.",
       "fichero": "KHB-4.zwo",
-      "w": 135
+      "w": 133
     },
     {
       "hueco": 5,
-      "dia": "2026-12-26",
-      "t": "Rodaje del sabado",
-      "min": 60,
-      "pts": 40,
-      "tipo": "zwo",
-      "largo": false,
-      "pulso": "el pulso manda hasta 128",
-      "nota": "El dia despues de Navidad, comodo y corto: mañana es el largo. Si la cena del 25 te ha dejado el reposo en 52 o mas, hazlo de 45' muy suave.",
-      "fichero": "KHB-5.zwo",
-      "w": 131
-    },
-    {
-      "hueco": 6,
       "dia": "2026-12-27",
       "t": "Largo variado",
       "min": 150,
@@ -92,8 +78,8 @@
       "tipo": "zwo",
       "largo": true,
       "pulso": "por debajo de 135 ppm",
-      "nota": "El largo variado que esta pendiente desde la semana 13: bloques distintos, minutos a 100 y a 70 rpm, unos minutos fuertes en el centro y dos bloques de control iguales; la deriva se mide entre los dos controles. No pases de 150'. Bebe cada 15'. Si llegas muy cansado, cortalo tras el segundo control.",
-      "fichero": "KHB-6.zwo",
+      "nota": "Tras dos dias libres (25 y 26). El largo variado que esta pendiente desde la semana 13: bloques distintos, minutos a 100 y a 70 rpm, unos minutos fuertes en el centro y dos bloques de control iguales; la deriva se mide entre los dos controles. No pases de 150'. Bebe cada 15'. Si llegas muy cansado, cortalo tras el segundo control.",
+      "fichero": "KHB-5.zwo",
       "w": 129
     }
   ]
