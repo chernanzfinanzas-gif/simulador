@@ -48,17 +48,17 @@ window.TRAB = { n: {}, max: {}, ult: null };
     return si(function () { const t0 = performance.now(); try { return f.apply(this, arguments); } finally { const d = performance.now() - t0; if (d > 8) { TRAB.n[nm] = (TRAB.n[nm] || 0) + 1; TRAB.max[nm] = Math.max(TRAB.max[nm] || 0, Math.round(d)); TRAB.ult = nm + ' ' + Math.round(d) + ' ms'; } } }, ms, ...r); }; })();
 </script>
 <script src="recursos/sync-motor.js?v=SY1"></script>   <!-- 11-dic: tus salidas al repositorio privado, como el viejo -->
-<script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script>
+<script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script><script src="recursos/noche-motor.js?v=N1"></script>
 <script src="recursos/texturas.js?v=N2"></script>
 <script src="recursos/lugares.js?v=N2"></script>
 <script src="recursos/piezas-elegidas.js?v=N3"></script>
 <script src="recursos/ventosilla.js?v=V3"></script>
 <script src="recursos/madrid-singulares.js?v=S2"></script>
-<script src="recursos/hitos.js?v=R76"></script><script src="recursos/hitos-parterres.js?v=2"></script><script src="recursos/calles-unidas.js?v=CU2"></script>
-<script src="recursos/hitos-motor.js?v=H10acera"></script>
+<script src="recursos/hitos.js?v=R76"></script><script src="recursos/hitos-parterres.js?v=2"></script><script src="recursos/calles-unidas.js?v=CU3"></script>
+<script src="recursos/hitos-motor.js?v=H11piso"></script>
 <script src="recursos/sig-monumentos.js?v=S5"></script>
 <script src="recursos/arboles-motor.js?v=A28"></script>
-<script src="recursos/arboles-nuevos.js?v=AN13b"></script>
+<script src="recursos/arboles-nuevos.js?v=AN14noche"></script>
 <script src="recursos/decorados.js?v=D7"></script>
 <script src="recursos/cielo-motor.js?v=Q1"></script>
 <script src="recursos/aparatos-motor.js?v=B5"></script>
@@ -69,14 +69,14 @@ window.TRAB = { n: {}, max: {}, ult: null };
 <script src="recursos/veh-gen.js?v=VG17"></script>
 <script src="recursos/vehiculos-motor.js?v=T16"></script>
 <script src="recursos/pieles.js?v=P1"></script>
-<script src="recursos/mundo-motor.js?v=M246calles"></script>
+<script src="recursos/mundo-motor.js?v=M247noche"></script>
 <script src="recursos/monumentos.js?v=N6"></script>
 <script src="recursos/metropolitano.js?v=ME4"></script>
-<script src="recursos/bernabeu.js?v=BE1"></script><script src="recursos/iglesias-gemini.js?v=IG1"></script><script src="recursos/cocheras-metro.js?v=CO1"></script><script src="recursos/principe-pio.js?v=PP2"></script><script src="recursos/palacio-real.js?v=PR1"></script><script src="recursos/hitos-tapa.js?v=HT3"></script><script src="recursos/madrid-gemini.js?v=MG2"></script><script src="recursos/cibeles-gemini.js?v=CB2"></script><script src="recursos/granvia-gemini.js?v=GV1"></script>
+<script src="recursos/bernabeu.js?v=BE1"></script><script src="recursos/iglesias-gemini.js?v=IG1"></script><script src="recursos/cocheras-metro.js?v=CO1"></script><script src="recursos/principe-pio.js?v=PP2"></script><script src="recursos/palacio-real.js?v=PR1"></script><script src="recursos/hitos-tapa.js?v=HT3"></script><script src="recursos/madrid-gemini.js?v=MG2"></script><script src="recursos/cibeles-gemini.js?v=CB3"></script><script src="recursos/granvia-gemini.js?v=GV2"></script>
 <script src="recursos/peso-app.js?v=P1"></script>
 <script src="recursos/peso-menu-motor.js?v=PM1"></script>
 <script src="recursos/rodar-motor.js?v=M9b"></script>
-<script src="recursos/gente-motor.js?v=GM10"></script>
+<script src="recursos/gente-motor.js?v=GM11"></script>
 <script src="recursos/tramo-motor.js?v=TR12"></script>
 <script src="recursos/narrador-motor.js?v=N6"></script>
 <script src="recursos/cultivos.js?v=CU4"></script>
@@ -111,7 +111,7 @@ window.TRAB = { n: {}, max: {}, ult: null };
     const h = (window.C5 && C5.sueloVis && C5.sueloVis(P.x, P.y)) || 0; const tx = Math.round(ax_ / 4) * 4, tz = -Math.round(ay_ / 4) * 4;   /* paso de 4 m: la sombra no tiembla */
     sol.target.position.set(tx, h, tz); sol.position.set(tx + SOLDIR.x * 400, h + SOLDIR.y * 400, tz + SOLDIR.z * 400); sol.target.updateMatrixWorld();
   } const hemi = new THREE.HemisphereLight(0xcfe3f5, 0x5a5040, 0.9); esc.add(hemi);
-  /* 6-dic: cielo con hora, estrellas, luna, nubes, niebla y lluvia (recursos/cielo-motor.js) */ try { CIELO.iniciar({ esc, cam, sol, hemi }); } catch (e) { window.errorCielo = String(e); }
+  /* 6-dic: cielo con hora, estrellas, luna, nubes, niebla y lluvia (recursos/cielo-motor.js) */ try { window.CIELO_LUCES = { sol, hemi }; CIELO.iniciar({ esc, cam, sol, hemi }); } catch (e) { window.errorCielo = String(e); }
   addEventListener('resize', () => { r.setSize(innerWidth, innerHeight); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); });
   window.LIMPIA = true; window.capaOn = k => ({ pueblos: true, usos: true, monumentosR: true, pavimento: false, arboles: true })[k] === true;   /* 5-dic: pueblos (por ahora sólo Sigüenza, con la red nueva) y monumentos; el pavimento de las ciudades, cuando tengan edificios */   /* 5-dic: usos del suelo de nuevo, con textura por uso (sin nieve ni flores) */   /* MOTOR: sin usos del suelo ni estaciones (Carlos, 4-dic: «ayer no lo tenía»)   /* MOTOR: sin pueblos ni monumentos (van después, uno a uno) */
   await C5.cargar(); const M = C5.meta();

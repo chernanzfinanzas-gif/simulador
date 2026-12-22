@@ -49,19 +49,20 @@ window.TRAB = { n: {}, max: {}, ult: null };
     return si(function () { const t0 = performance.now(); try { return f.apply(this, arguments); } finally { const d = performance.now() - t0; if (d > 8) { TRAB.n[nm] = (TRAB.n[nm] || 0) + 1; TRAB.max[nm] = Math.max(TRAB.max[nm] || 0, Math.round(d)); TRAB.ult = nm + ' ' + Math.round(d) + ' ms'; } } }, ms, ...r); }; })();
 </script>
 <script src="recursos/sync-motor.js?v=SY1"></script>   <!-- 11-dic: tus salidas al repositorio privado, como el viejo -->
-<script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script>
+<script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script><script src="recursos/noche-motor.js?v=N1"></script>
 <script src="recursos/texturas.js?v=N2"></script>
 <script src="recursos/lugares.js?v=N2"></script>
 <script src="recursos/piezas-elegidas.js?v=N3"></script>
 <script src="recursos/ventosilla.js?v=V3"></script>
-<script src="recursos/madrid-singulares.js?v=S1"></script>
-<script src="recursos/hitos.js?v=R76"></script>
-<script src="recursos/hitos-motor.js?v=H1"></script>
-<script src="recursos/arboles-motor.js?v=A26"></script>
-<script src="recursos/arboles-nuevos.js?v=AN13b"></script>
+<script src="recursos/madrid-singulares.js?v=S2"></script>
+<script src="recursos/hitos.js?v=R76"></script><script src="recursos/hitos-parterres.js?v=2"></script><script src="recursos/calles-unidas.js?v=CU3"></script>
+<script src="recursos/hitos-motor.js?v=H11piso"></script>
+<script src="recursos/sig-monumentos.js?v=S5"></script>
+<script src="recursos/arboles-motor.js?v=A28"></script>
+<script src="recursos/arboles-nuevos.js?v=AN14noche"></script>
 <script src="recursos/decorados.js?v=D7"></script>
 <script src="recursos/cielo-motor.js?v=Q1"></script>
-<script src="recursos/aparatos-motor.js?v=B4"></script>
+<script src="recursos/aparatos-motor.js?v=B5"></script>
 <script src="recursos/aparato-prueba-motor.js?v=AP8"></script>
 <script src="recursos/gltf-sim.js?v=G1"></script>
 <script src="recursos/ciclista-motor.js?v=G6"></script>
@@ -69,17 +70,19 @@ window.TRAB = { n: {}, max: {}, ult: null };
 <script src="recursos/veh-gen.js?v=VG17"></script>
 <script src="recursos/vehiculos-motor.js?v=T16"></script>
 <script src="recursos/pieles.js?v=P1"></script>
-<script src="prueba/mundo-motor.js?v=P1"></script>
+<script src="prueba/mundo-motor.js?v=P74noche"></script>
 <script src="recursos/monumentos.js?v=N6"></script>
+<script src="recursos/metropolitano.js?v=ME4"></script>
+<script src="recursos/bernabeu.js?v=BE1"></script><script src="recursos/iglesias-gemini.js?v=IG1"></script><script src="recursos/cocheras-metro.js?v=CO1"></script><script src="recursos/principe-pio.js?v=PP2"></script><script src="recursos/palacio-real.js?v=PR1"></script><script src="recursos/hitos-tapa.js?v=HT3"></script><script src="recursos/madrid-gemini.js?v=MG2"></script><script src="recursos/cibeles-gemini.js?v=CB3"></script><script src="recursos/granvia-gemini.js?v=GV2"></script>
 <script src="recursos/peso-app.js?v=P1"></script>
 <script src="recursos/peso-menu-motor.js?v=PM1"></script>
 <script src="recursos/rodar-motor.js?v=M9b"></script>
-<script src="recursos/gente-motor.js?v=GM8"></script>
-<script src="recursos/tramo-motor.js?v=TR9"></script>
+<script src="prueba/gente-motor.js?v=GM11"></script>
+<script src="recursos/tramo-motor.js?v=TR12"></script>
 <script src="recursos/narrador-motor.js?v=N6"></script>
 <script src="recursos/cultivos.js?v=CU4"></script>
 <script src="recursos/sitios-gen.js?v=SI1"></script>
-<script src="recursos/singulares-motor.js?v=SG5"></script>
+<script src="recursos/singulares-motor.js?v=SG6"></script>
 <script src="recursos/sitios-cartel-motor.js?v=SC1"></script>
 <script src="recursos/senales-motor.js?v=SE3"></script>
 <script src="recursos/hojas-motor.js?v=HO1"></script>
@@ -109,7 +112,7 @@ window.TRAB = { n: {}, max: {}, ult: null };
     const h = (window.C5 && C5.sueloVis && C5.sueloVis(P.x, P.y)) || 0; const tx = Math.round(ax_ / 4) * 4, tz = -Math.round(ay_ / 4) * 4;   /* paso de 4 m: la sombra no tiembla */
     sol.target.position.set(tx, h, tz); sol.position.set(tx + SOLDIR.x * 400, h + SOLDIR.y * 400, tz + SOLDIR.z * 400); sol.target.updateMatrixWorld();
   } const hemi = new THREE.HemisphereLight(0xcfe3f5, 0x5a5040, 0.9); esc.add(hemi);
-  /* 6-dic: cielo con hora, estrellas, luna, nubes, niebla y lluvia (recursos/cielo-motor.js) */ try { CIELO.iniciar({ esc, cam, sol, hemi }); } catch (e) { window.errorCielo = String(e); }
+  /* 6-dic: cielo con hora, estrellas, luna, nubes, niebla y lluvia (recursos/cielo-motor.js) */ try { window.CIELO_LUCES = { sol, hemi }; CIELO.iniciar({ esc, cam, sol, hemi }); } catch (e) { window.errorCielo = String(e); }
   addEventListener('resize', () => { r.setSize(innerWidth, innerHeight); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); });
   window.LIMPIA = true; window.capaOn = k => ({ pueblos: true, usos: true, monumentosR: true, pavimento: false, arboles: true })[k] === true;   /* 5-dic: pueblos (por ahora sólo Sigüenza, con la red nueva) y monumentos; el pavimento de las ciudades, cuando tengan edificios */   /* 5-dic: usos del suelo de nuevo, con textura por uso (sin nieve ni flores) */   /* MOTOR: sin usos del suelo ni estaciones (Carlos, 4-dic: «ayer no lo tenía»)   /* MOTOR: sin pueblos ni monumentos (van después, uno a uno) */
   await C5.cargar(); const M = C5.meta();
@@ -129,7 +132,7 @@ window.TRAB = { n: {}, max: {}, ult: null };
         sk.update = function () { mi.copy(o.matrixWorld).invert(); for (let i = 0; i < this.bones.length; i++) { t.multiplyMatrices(mi, this.bones[i] ? this.bones[i].matrixWorld : o.matrixWorld).multiply(this.boneInverses[i]); t.toArray(this.boneMatrices, i * 16); } if (this.boneTexture) this.boneTexture.needsUpdate = true; }; }); } catch (e) { window.errorCiclista = String(e && e.stack || e).slice(0, 300); } })();
   /* CARTELES DE DESVÍO (Carlos, 4-dic): en cada cruce de 3 o más salidas, un cartel azul a la derecha 40 m antes, con la flecha, el pueblo al que lleva cada salida y los km (siguiendo la carretera, lo más recto posible). Datos: terreno/desvios.json */
   const DESV = { datos: null, hechos: new Map(), mat: new THREE.MeshLambertMaterial({ color: 0x8a8f96 }) };
-  fetch('terreno/desvios.json?v=15dic-vic10').then(r => r.json()).then(d => { DESV.datos = d; DESV.salida = new Map(); for (const c of d) for (const s of c.s) if (s.dest) DESV.salida.set(s.t + '_' + s.e, s); }).catch(() => {});
+  fetch('terreno/desvios.json?v=22dic-sv2').then(r => r.json()).then(d => { DESV.datos = d; DESV.salida = new Map(); for (const c of d) for (const s of c.s) if (s.dest) DESV.salida.set(s.t + '_' + s.e, s); }).catch(() => {});
   DESV.enCarretera = true;   /* Carlos (4-dic): ventana flotante con las opciones a 150 m y, además, «el cartel no muy grande en el cruce para verlo visualmente» */
   function flecha(g) { const a = g * 180 / Math.PI; return Math.abs(a) < 25 ? '↑' : a > 0 ? (a > 110 ? '↰' : '←') : (a < -110 ? '↱' : '→'); }
   function panelDesvio(lineas) { const F = 'bold 84px system-ui, sans-serif', med = document.createElement('canvas').getContext('2d'); med.font = F; let ancho = 0; for (const l of lineas) ancho = Math.max(ancho, med.measureText(l[1]).width + med.measureText(l[2]).width); const W = Math.min(2048, Math.max(1024, Math.ceil(ancho + 260))), LH = 124, H = LH * lineas.length + 40, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d');
@@ -301,7 +304,7 @@ window.TRAB = { n: {}, max: {}, ult: null };
   window.PU = PU;
   /* ===== VÍAS Y TREN (Carlos, 4-dic: «vías rectas que no se adaptan al terreno… el tren aparezca por detrás y le adelante despacio con gente mirando por la ventana… paso a nivel con barreras… mejorar el tren») ===== */
   const TR = { lineas: null, celdas: new Map(), hechas: new Map(), pn: [], pnHechos: new Map(), tren: null, espera: 20, ultPN: new Set() };
-  Promise.all([fetch('terreno/vias-motor.json?v=7dic80').then(r => r.json()), fetch('terreno/pasos-nivel.json?v=15dic-vic10').then(r => r.json())]).then(([V, PN]) => {
+  Promise.all([fetch('terreno/vias-motor.json?v=22dic').then(r => r.json()), fetch('terreno/pasos-nivel.json?v=22dic-sv2').then(r => r.json())]).then(([V, PN]) => {
     TR.lineas = V.map(L => { const S = [0]; for (let k = 1; k < L.length; k++) S.push(S[k - 1] + Math.hypot(L[k][0] - L[k - 1][0], L[k][1] - L[k - 1][1])); return { P: L, S, L: S[S.length - 1] }; });
     TR.lineas.forEach((ln, li) => { let cel = null, ini = 0; const P = ln.P; const poner = (c, a, b) => { if (!TR.celdas.has(c)) TR.celdas.set(c, []); TR.celdas.get(c).push([li, a, b]); };
       for (let k = 0; k < P.length; k++) { const c = Math.floor(P[k][0] / 1000) + '_' + Math.floor(P[k][1] / 1000); if (c !== cel) { if (cel !== null) poner(cel, ini, k); cel = c; ini = Math.max(0, k - 1); } } if (cel !== null) poner(cel, ini, P.length - 1); });
@@ -325,7 +328,34 @@ window.TRAB = { n: {}, max: {}, ult: null };
     for (let k = a; k <= b; k++) { const p = P[k], q = P[Math.min(P.length - 1, k + 1)], o = P[Math.max(0, k - 1)], tx = q[0] - o[0], ty = q[1] - o[1], l = Math.hypot(tx, ty) || 1, nx = -ty / l, ny = tx / l; if (k > a) s += Math.hypot(p[0] - P[k - 1][0], p[1] - P[k - 1][1]);
       pos.push(p[0] + nx * o0, p[2] + z0, -(p[1] + ny * o0), p[0] + nx * o1, p[2] + z1, -(p[1] + ny * o1)); uv.push(0, s / (uvLargo || 4.8), 1, s / (uvLargo || 4.8)); if (k > a) { const i = (k - a - 1) * 2; idx.push(i, i + 1, i + 2, i + 1, i + 3, i + 2); } }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals(); return new THREE.Mesh(g, mat); }
-  function hacerViaCelda(c) { const M = matsVia(), grupo = new THREE.Group(); grupo.name = 'vía de tren'; grupo.userData.c5v = 'queda';   /* que el motor no la tome por relieve viejo (piezas de más de 300 m) */
+  /* 19-dic (Carlos: «o lo pones debajo, como si pasa por debajo, o pones un paso a nivel; ahora tiene las dos cosas»; medido junto a la salida de Valderrivas: vía en puente 2,2 m por encima
+     de la calle y, en el mismo cruce, un paso a nivel con las barreras 4,7 m bajo tierra). Regla para todos los cruces de vía y calle: si la vía y la calle están a 4 m o menos, PASO A NIVEL
+     (la vía baja en rampa suave hasta la calle, sin puente en el cruce, y las barreras a la altura de la calzada); si están a más de 4 m, cruce a distinto nivel: puente o túnel y sin paso a nivel */
+  function arreglarPN() { if (TR.pnArreglado || !TR.lineas || !TR.pn.length || !window.C5 || !C5.carreteraCerca || !C5.red || !C5.red()) return; TR.pnArreglado = true; const info = { nivel: 0, quitados: 0 }, quitar = new Set();
+    TR.pn.forEach((q, i) => { let c = null; try { c = C5.carreteraCerca(q.x, q.y, true); } catch (e) {} if (!c || c.d > (c.w || 6) / 2 + 3) return; const zc = c.z; let dzMax = 0; const zv = [];
+      for (const [vi, sv] of (q.vias || [[q.via, q.s]])) { const ln = TR.lineas[vi]; if (!ln) continue; let k = 0; while (k < ln.S.length - 1 && ln.S[k + 1] < sv) k++; zv.push([ln, k, sv]); dzMax = Math.max(dzMax, Math.abs(ln.P[k][2] - zc)); }
+      if (dzMax > 4) { quitar.add(i); info.quitados++; return; }
+      for (const [ln, k0, sv] of zv) { const P = ln.P, dz = zc - P[k0][2], L = Math.max(60, Math.abs(dz) / 0.02);
+        for (let k = 0; k < P.length; k++) { const d = Math.abs(ln.S[k] - sv); if (d > L) continue; const u = d / L, w = 1 - u * u * (3 - 2 * u); P[k][2] += dz * w; if (d < 25) P[k][3] &= ~2; } }
+      q.z = zc; info.nivel++; });
+    if (quitar.size && !TR.pnHechos.size) TR.pn = TR.pn.filter((q, i) => !quitar.has(i)); else for (const i of quitar) TR.pn[i].quitado = true;
+    /* y los PUENTES de vía sobre una calle (medido en el mismo cruce: otro par de vías en puente a 2,4 m de la calle, el lateral del puente cortaba la calzada como una pared):
+       4 m o menos sobre la calle → paso a nivel con barreras; de 4 a 6,3 m → la vía sube hasta dejar gálibo (6,3 m: tablero de 1,8 + 4,5 libres); más, como está */
+    const rampa = (ln, k0, dz) => { const P = ln.P, sv = ln.S[k0], L = Math.max(60, Math.abs(dz) / 0.02); for (let k = 0; k < P.length; k++) { const d = Math.abs(ln.S[k] - sv); if (d > L) continue; const u = d / L; P[k][2] += dz * (1 - u * u * (3 - 2 * u)); } };
+    info.puentesANivel = 0; info.puentesAltos = 0;
+    TR.lineas.forEach((ln, li) => { const P = ln.P, cruces = []; for (let k = 0; k < P.length; k++) { if (!(P[k][3] & 2)) continue; let c = null;
+        /* los puntos de la vía van cada ~10 m: se mira cada metro del tramo hasta el siguiente punto (medido: un puente quedaba sin ver con su punto más cercano a 5 m del eje de la calle) */
+        const q2 = P[Math.min(P.length - 1, k + 1)], Ls = Math.max(1, Math.ceil(Math.hypot(q2[0] - P[k][0], q2[1] - P[k][1]))); for (let u = 0; u < Ls; u++) { const x = P[k][0] + (q2[0] - P[k][0]) * u / Ls, y = P[k][1] + (q2[1] - P[k][1]) * u / Ls; let cc = null; try { cc = C5.carreteraCerca(x, y, true); } catch (e) {} if (cc && cc.sup !== 5 && cc.d <= (cc.w || 6) / 2 + 1.5 && (!c || cc.d < c.d)) c = cc; }
+        if (!c) continue;
+        const ult = cruces[cruces.length - 1]; if (ult && k - ult.k < 6 && Math.abs(ult.c.z - c.z) < 1) { if (c.d < ult.c.d) { ult.k = k; ult.c = c; } continue; } cruces.push({ k, c }); }
+      for (const { k, c } of cruces) { const dz = P[k][2] - c.z; if (dz >= 6.3 || dz < -4) continue;
+        if (dz <= 4) { rampa(ln, k, c.z - P[k][2]); const sv = ln.S[k]; for (let q = 0; q < P.length; q++) if (Math.abs(ln.S[q] - sv) < 40) P[q][3] &= ~2;
+          const x = P[k][0], y = P[k][1], g = TR.pn.find(q => !q.quitado && Math.hypot(q.x - x, q.y - y) < 30);
+          if (g) { g.vias = (g.vias || [[g.via, g.s]]).concat([[li, sv]]); g.z = c.z; } else TR.pn.push({ x, y, z: c.z, hr: Math.atan2(c.ty || 0, c.tx || 1), via: li, s: sv, ext: 0, vias: [[li, sv]], miembros: [], nuevo: true });
+          info.puentesANivel++; }
+        else { rampa(ln, k, c.z + 6.3 - P[k][2]); info.puentesAltos++; } } });
+    TR.pnInfo = info; }
+  function hacerViaCelda(c) { arreglarPN(); const M = matsVia(), grupo = new THREE.Group(); grupo.name = 'vía de tren'; grupo.userData.c5v = 'queda';   /* que el motor no la tome por relieve viejo (piezas de más de 300 m) */
     for (const [li, a0, b0] of TR.celdas.get(c) || []) { const P = TR.lineas[li].P; let a = a0;
       const tipo = k => (P[k][3] | P[k + 1][3]) & 3;   /* 7-dic (Carlos: puente del tren entre Sigüenza y Alcuneza): el tramo se corta también en los puentes (antes sólo en los túneles y el terraplén tapaba el río) */
       while (a < b0) { const ti = tipo(a), tun = ti & 1, pu = ti & 2; let b = a + 1; while (b < b0 && tipo(b) === ti) b++;
@@ -342,7 +372,7 @@ window.TRAB = { n: {}, max: {}, ult: null };
     esc.add(grupo); return grupo; }
   /* paso a nivel: barreras rojas y blancas (bajan cuando viene el tren), luces que parpadean y cruz de San Andrés */
   function texBarrera() { if (TR.texBar) return TR.texBar; const c = document.createElement('canvas'); c.width = 256; c.height = 16; const g = c.getContext('2d'); for (let i = 0; i < 8; i++) { g.fillStyle = i % 2 ? '#ffffff' : '#d01818'; g.fillRect(i * 32, 0, 32, 16); } const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return TR.texBar = t; }
-  function hacerPasoNivel(q) { const grupo = new THREE.Group(); grupo.name = 'paso a nivel'; const M = matsVia(), barreras = [], luces = [];
+  function hacerPasoNivel(q) { arreglarPN(); const grupo = new THREE.Group(); grupo.name = 'paso a nivel'; if (q.quitado) { esc.add(grupo); return grupo; } const M = matsVia(), barreras = [], luces = [];
     const ux = Math.cos(q.hr), uy = Math.sin(q.hr), anch = 3.4;   // a lo largo de la carretera
     for (const lado of [1, -1]) {   // a cada lado de la vía, en el borde derecho según se llega
       const dx = -ux * lado, dy = -uy * lado, rx = dy, ry = -dx, d0 = 6.5 + (q.ext || 0), X = q.x + dx * d0 + rx * (anch + 1.0), Y = q.y + dy * d0 + ry * (anch + 1.0);
@@ -574,7 +604,7 @@ window.TRAB = { n: {}, max: {}, ult: null };
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
       grupo.add(new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: COLPISTA[f] || 0xa07a4e, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -6 }))); k = b + 1; }
     esc.add(grupo); return grupo; }
-  fetch('terreno/circuitos-motor.json?v=14dic-cx').then(r => r.json()).then(L => { CIRC.lista = L;
+  fetch('terreno/circuitos-motor.json?v=22dic-sv2').then(r => r.json()).then(L => { CIRC.lista = L;
     }).catch(() => {});
   function trazo(P) { const S = [0]; for (let k = 1; k < P.length; k++) S.push(S[k - 1] + Math.hypot(P[k][0] - P[k - 1][0], P[k][1] - P[k - 1][1])); return { P, S, L: S[S.length - 1] || 0 }; }
   /* 10-dic (Carlos: «la pista del ciclocross de Prádena está debajo del pavimento mucho rato»): la altura guardada del circuito no es la de las calles que se dibujan.
@@ -681,8 +711,11 @@ window.TRAB = { n: {}, max: {}, ult: null };
        (la carrera sigue: llegan los demás); pasado el enfriamiento, al resumen como antes. Esc o 2 s en terminar: antes. Minutos: CARRERA_PLAN.enfria (10) */
     try { const mE = window.CARRERA_PLAN && CARRERA_PLAN.enfria != null ? CARRERA_PLAN.enfria : 10;
       if (CIRC.fase === 1 && mE > 0 && PTD.modo === 'carrera' && window.GRUPO && GRUPO.sesion && GRUPO.sesion.corriendo && GRUPO.sesion.tLlegada && !(GRUPO.espectador && GRUPO.espectador()) && !(window.DLG && DLG.on)) {
-        if (!CIRC.enfFin) { CIRC.enfFin = Date.now() + mE * 60000; CIRC.sMeta = CIRC.s; if (window.GRAB) GRAB.completa = true; avisoVuelta('🏁 ¡Meta! Enfriamiento de ' + mE + ' min: sigue pedaleando y mira cómo llegan los demás (← → cámara) · Esc para terminar'); }
-        if (Date.now() <= CIRC.enfFin) { CIRC.s = CIRC.sMeta; Rodar.v = 0; const rE = Math.max(0, Math.ceil((CIRC.enfFin - Date.now()) / 1000)); let e_ = document.getElementById('cajaEnfria'); if (!e_) { e_ = document.createElement('div'); e_.id = 'cajaEnfria'; e_.style.cssText = 'position:fixed;top:215px;left:50%;transform:translateX(-50%);z-index:60;background:rgba(14,30,48,.88);color:#dfeeff;padding:8px 18px;border-radius:12px;font:700 18px system-ui;pointer-events:none'; document.body.appendChild(e_); } e_.textContent = '🧊 ENFRIAMIENTO · faltan ' + Math.floor(rE / 60) + ':' + String(rE % 60).padStart(2, '0') + ' · Esc para terminar'; }
+        if (!CIRC.enfFin) { CIRC.enfFin = Date.now() + mE * 60000; CIRC.sMeta = CIRC.s; CIRC.vFin = Rodar.v; CIRC.aFin = Math.max(1.5, Rodar.v * Rodar.v / (2 * Math.max(4, CIRC.L - 12 - CIRC.s))); CIRC.tFin = Date.now(); CIRC.extra = false; if (window.GRAB) GRAB.completa = true; avisoVuelta('🏁 ¡Meta! Enfriamiento de ' + mE + ' min: sigue pedaleando y mira cómo llegan los demás (← → cámara) · Esc para terminar'); }
+        /* 22-dic (Carlos: «deberíamos parar detrás de la línea» · «no sé si me dejará seguir rodando cuando acabe el enfriamiento»): pasada la línea se frena hasta parar unos metros detrás; y acabado el
+           enfriamiento, mientras pedalees no se cierra: sigue sumando en la misma actividad. A los 30 s de dejar de pedalear (o Esc), el resumen */
+        if (CIRC.enfFin - Date.now() < 500 && APARATOS.potenciaViva() && APARATOS.vivo.w > 20) CIRC.extra = true; if (CIRC.extra && APARATOS.potenciaViva() && APARATOS.vivo.w > 20) CIRC.enfFin = Date.now() + 30000;
+        if (Date.now() <= CIRC.enfFin) { if (CIRC.vFin > 0) { CIRC.vFin = Math.max(0, CIRC.vFin - CIRC.aFin * dt); CIRC.sMeta = Math.min(CIRC.L - 1, CIRC.sMeta + CIRC.vFin * dt); } CIRC.s = CIRC.sMeta; Rodar.v = CIRC.vFin || 0; const rE = Math.max(0, Math.ceil((CIRC.enfFin - Date.now()) / 1000)); let e_ = document.getElementById('cajaEnfria'); if (!e_) { e_ = document.createElement('div'); e_.id = 'cajaEnfria'; e_.style.cssText = 'position:fixed;top:215px;left:50%;transform:translateX(-50%);z-index:60;background:rgba(14,30,48,.88);color:#dfeeff;padding:8px 18px;border-radius:12px;font:700 18px system-ui;pointer-events:none'; document.body.appendChild(e_); } e_.textContent = CIRC.extra ? (rE < 28 ? '⏸ Sin pedalear: resumen en ' + rE + ' s' : '✅ Enfriamiento hecho · sigue pedaleando y suma en esta actividad · Esc para terminar') : '🧊 ENFRIAMIENTO · faltan ' + Math.floor(rE / 60) + ':' + String(rE % 60).padStart(2, '0') + ' · Esc para terminar'; }
         else CIRC.s = CIRC.L; } } catch (e) { window.ENFRIA_ERROR = String(e).slice(0, 200); }
     if (CIRC.fase !== 1 && CIRC.s >= larg) { CIRC.s -= larg; if (CIRC.fase === 0) { CIRC.fase = 1; avisoVuelta('Vuelta 1 de ' + CIRC.n); } else { volverACarretera(); return Rodar.paso(0); } }
     else if (CIRC.fase === 1 && CIRC.c.lineal && CIRC.s >= CIRC.L) {   /* 6-dic: rutas de ida (las de la app vieja): al llegar, sigues rodando libre desde el final */
@@ -788,10 +821,11 @@ window.TRAB = { n: {}, max: {}, ult: null };
      .fit a Descargas y, si eres tú, a Intervals) o no guardar. Sin la bici es una prueba: solo el .fit, como el viejo con el teclado */
   const GRAB = window.GRAB = { on: false, reg: [], ini: null };
   setInterval(() => { try { const e_ = document.getElementById('cajaEnfria'); if (e_ && (!CIRC.enfFin || (window.DLG && DLG.on) || Date.now() > CIRC.enfFin + 2000)) e_.remove(); } catch (e) {} }, 1000);   /* 16-dic: el recuadro del enfriamiento se quita al terminar */
-  function empezarGrabar() { try { CIRC.enfFin = null; CIRC.sMeta = null; } catch (e) {} GRAB.on = true; GRAB.reg = []; GRAB.diag = []; GRAB.img = []; GRAB.ini = new Date(); GRAB.ruta = CIRC.activo && CIRC.c ? { id: CIRC.c.id, nombre: CIRC.c.nombre } : null; GRAB.completa = false; if (window.SECTORES) SECTORES.hechosHoy = []; }
+  function empezarGrabar() { try { CIRC.enfFin = null; CIRC.sMeta = null; } catch (e) {} GRAB.on = true; GRAB.reg = []; GRAB.diag = []; GRAB.img = []; GRAB.ini = new Date(); GRAB.ruta = CIRC.activo && CIRC.c ? { id: CIRC.c.id, nombre: CIRC.c.nombre } : null; GRAB.completa = false; GRAB.meta = false; if (window.SECTORES) SECTORES.hechosHoy = []; }
   setInterval(() => { if (!GRAB.on || !rodando) return; const A = APARATOS, viva = A.potenciaViva && A.potenciaViva(), auto = window.AUTO_PEDAL && AUTO_PEDAL.on;
     let lat = null, lon = null, alt = null; try { const Me = C5.meta(), o = Me.origen, q = Rodar.pos; if (q) { lon = o[1] + q.x / Me.kx; lat = o[0] + q.y / Me.ky; let z_ = q.z != null ? q.z : null; if (z_ == null) try { z_ = C5.sueloVis(q.x, q.y); } catch (e) {} if (z_ == null) { const c = C5.carreteraCerca(q.x, q.y); z_ = c && c.z != null ? c.z : null; } alt = z_; } } catch (e) {}
-    GRAB.reg.push({ ts: Math.floor(Date.now() / 1000), dist: Rodar.km * 1000, lat, lon, alt, w: viva && !auto ? A.vivo.w : (Rodar.pedalea ? Rodar.W : 0), c: viva ? A.vivo.c : null, p: Date.now() - (A.vivo.tP || 0) < 5000 ? A.vivo.hr : null, v: Rodar.v * 3.6, pausa: !!VISTA.pausa, real: !!(viva && !auto && !A.prueba) }); }, 1000);
+    try { if (CIRC.enfFin || CIRC.sMeta != null) GRAB.meta = true; } catch (e) {}   /* 22-dic: ya has cruzado la meta */
+    GRAB.reg.push({ meta: !!GRAB.meta, ts: Math.floor(Date.now() / 1000), dist: Rodar.km * 1000, lat, lon, alt, w: viva && !auto ? A.vivo.w : (Rodar.pedalea ? Rodar.W : 0), c: viva ? A.vivo.c : null, p: Date.now() - (A.vivo.tP || 0) < 5000 ? A.vivo.hr : null, v: Rodar.v * 3.6, pausa: !!VISTA.pausa, real: !!(viva && !auto && !A.prueba) }); }, 1000);
   /* 10-dic (Carlos: «¿hacer un fichero con todas esas variables?» · «me vuelvo a escapar a 150 vatios» · «va a cortes, tirones»): registro de cada segundo de la salida.
      Al salir (guardando o no) baja a Descargas junto al .fit como «… - registro.json», para leerlo y ver con tus datos qué pasa. No cambia nada de cómo se rueda */
   setInterval(() => { if (!GRAB.on || !rodando) return; const F_ = window.DIAG_F || { n: 0, m: 0 }, A = APARATOS, viva = A.potenciaViva && A.potenciaViva(), auto = !!(window.AUTO_PEDAL && AUTO_PEDAL.on);
@@ -865,6 +899,9 @@ window.TRAB = { n: {}, max: {}, ult: null };
     def(0, 0, [[0, 0x00], [1, 0x84], [2, 0x84], [3, 0x8C], [4, 0x86]]); msg(0, [4, 255, 1, 17112026, ts0]);
     def(1, 21, [[253, 0x86], [0, 0x00], [1, 0x00]]); msg(1, [ts0, 0, 0]);
     def(2, 20, [[253, 0x86], [7, 0x84], [4, 0x02], [3, 0x02], [6, 0x84], [5, 0x86], [0, 0x85], [1, 0x85], [2, 0x84]]);
+    /* 22-dic (Carlos: «cruzo la meta y sigo pedaleando para soltar piernas, el .fit guarda velocidad 0 aunque haya vatios… lo mismo en la espera antes de la salida»): parado con vatios antes de salir (menos de 20 m hechos)
+       o después de la meta, el .fit apunta la velocidad que darían esos vatios en llano y suma esa distancia. Sólo en el fichero: el registro (tiempo, clasificación, récords, fantasma, mapa) no se toca */
+    { const d0 = reg[0].dist || 0; let ant = d0, sale = d0; reg = reg.map(r => { if (r.dist == null || !window.velLlanoSim) return r; const v = r.w > 0 && (r.v || 0) < 1.5 && (r.meta || r.dist - d0 < 20) ? velLlanoSim(r.w) : 0; sale += v || Math.max(0, r.dist - ant); ant = r.dist; return Object.assign({}, r, { dist: sale, v: v ? v * 3.6 : r.v }); }); }
     let dist = 0; const semi = g => g == null ? null : Math.round(g * 2147483648 / 180);
     for (const r of reg) { dist = r.dist != null ? r.dist : dist + (r.v || 0) / 3.6; msg(2, [r.ts - FIT_EPOCH, r.w, r.c, r.p, r.v != null ? r.v / 3.6 * 1000 : null, dist * 100, semi(r.lat), semi(r.lon), r.alt != null ? (r.alt + 500) * 5 : null]); }
     const sub = reg.some(r => r.lat != null) ? 58 : 6; msg(1, [tsN, 0, 4]);
@@ -902,14 +939,20 @@ window.TRAB = { n: {}, max: {}, ult: null };
       const d = $('listoSalida'); if (d) d.remove(); if (!APARATOS.potenciaViva()) Rodar.pedalea = true; try { avisoVuelta('¡Adelante!'); } catch (e) {} };
     /* 16-dic (Carlos: «no ha salido el calentamiento de 10 minutos… debe tener 10 minutos de calentamiento»): como el viejo (v400). En carrera, al salir: la grabación empieza ya (cuenta en la carga),
        pedaleas parado en la línea con los corredores en la parrilla, aviso cada minuto; a falta de 10 s, la cuenta atrás de siempre. B / Enter: a la cuenta atrás. Minutos: CARRERA_PLAN.calent (10) */
+    /* 22-dic (Carlos: «debería salir para hacerme una idea en qué potencia estoy calentando»): vatios (media de 3 s), % del FTP, cadencia y pulso, en el propio cartel */
+    const vatiosCal = () => { const A = APARATOS, v = A.vivo; if (!A.potenciaViva()) return '<div style="font-size:20px;font-weight:700;color:#ff8a8d;margin:2px 0 6px">Sin datos de la bici</div>';
+      const h = LISTO.calW = (LISTO.calW || []).filter(x => Date.now() - x[0] < 3000); h.push([Date.now(), v.w]); const w = Math.round(h.reduce((a, x) => a + x[1], 0) / h.length); let F = 0; try { F = +localStorage.getItem(claveUsu('simulador-ftp')) || 0; } catch (e) {} const hr = Date.now() - (v.tP || 0) < 5000 ? v.hr : null;
+      return '<div style="font:800 40px/1.1 \'Barlow Condensed\',Inter,sans-serif;color:#c6f432;margin:2px 0 6px">' + w + ' W' + (F ? ' <span style="font-size:24px;color:#e9edf1">' + Math.round(w / F * 100) + ' % FTP</span>' : '') + ' <span style="font-size:28px;color:#e9edf1">· ' + Math.round(v.c || 0) + ' rpm' + (hr ? ' · ' + Math.round(hr) + ' ppm' : '') + '</span></div>'; };
     const calMin = () => { const P_ = window.CARRERA_PLAN; return P_ && P_.calent != null ? P_.calent : 10; };
     if (cuenta && PTD.modo === 'carrera' && window.GRUPO && !LISTO.calentHecho && calMin() > 0) { LISTO.calentHecho = true; LISTO.contando = true; LISTO.calentando = true; empezarGrabar(); LISTO.grabaYa = true; arrancarGrupo();
       try { if (GRUPO.sesion && GRUPO.sesion.corriendo) { GRUPO.sesion.pausa = true; GRUPO.aparecer && GRUPO.aparecer(7000); clearInterval(LISTO.dibuja); LISTO.dibuja = setInterval(() => { if (!LISTO.on) { clearInterval(LISTO.dibuja); return; } try { GRUPO.dibujar3D(0.05); } catch (e) {} }, 50); } } catch (e) {}
-      LISTO.calIni = Date.now(); LISTO.calFin = Date.now() + calMin() * 60000; let ultMin = null;   /* el mismo botón que lo empieza no lo acorta (2,5 s) */ const dC = $('listoSalida');
+      LISTO.calB = false; LISTO.calW = []; LISTO.calIni = Date.now(); LISTO.calFin = Date.now() + calMin() * 60000; let ultMin = null;   /* el mismo botón que lo empieza no lo acorta (2,5 s) */ const dC = $('listoSalida');
       avisoVuelta('🔥 Calentamiento de ' + calMin() + ' minutos · ya cuenta en la carga · B o Enter para salir antes');
       clearInterval(LISTO.calTic); LISTO.calTic = setInterval(() => { const r = Math.ceil((LISTO.calFin - Date.now()) / 1000); const mm = Math.floor(Math.max(0, r) / 60), ss = Math.max(0, r) % 60;
-        if (dC) dC.innerHTML = '<div style="font-size:15px;letter-spacing:.12em;font-weight:800;color:#ffb347">🔥 CALENTAMIENTO</div><div style="font-size:44px;font-weight:800;margin:4px 0">faltan ' + mm + ':' + String(ss).padStart(2, '0') + '</div><div style="font-size:15px;color:#c9d2db">Pedalea suave: ya cuenta en la carga · B o Enter para ir a la salida</div>';
+        if (dC) dC.style.bottom = '195px';   /* 22-dic: por encima del comentarista, que tapaba los vatios */
+        if (dC) dC.innerHTML = '<div style="font-size:15px;letter-spacing:.12em;font-weight:800;color:#ffb347">🔥 CALENTAMIENTO</div><div style="font-size:44px;font-weight:800;margin:4px 0">faltan ' + mm + ':' + String(ss).padStart(2, '0') + '</div>' + vatiosCal() + '<div style="font-size:15px;color:#c9d2db">Pedalea suave: ya cuenta en la carga · B o Enter para ir a la salida</div>';
         if (r > 60 && r % 60 < 1 && ultMin !== mm) { ultMin = mm; avisoVuelta('🔥 Faltan ' + mm + ' minutos para la salida'); } else if ((r === 60 || r === 30) && ultMin !== 'r' + r) { ultMin = 'r' + r; avisoVuelta('🔥 Faltan ' + (r === 60 ? '1 minuto' : '30 segundos') + ' para la salida'); }
+        if (r <= 10 && window.faltaBici && faltaBici() && !LISTO.calB) { LISTO.calFin = Date.now() + 15000; return; }   /* 22-dic: sin datos de la bici no se da la salida (se corría a 150 W fijos); B o Enter sale igual */
         if (r <= 10) { clearInterval(LISTO.calTic); LISTO.calentando = false; LISTO.contando = false; salirYa(true); } }, 250);
       return; }
     if (!cuenta) { vamos(); return; } LISTO.contando = true; let n = 3; const d = $('listoSalida');
@@ -917,7 +960,7 @@ window.TRAB = { n: {}, max: {}, ult: null };
     const tic = () => { if (n === 0) { vamos(); return; } if (d) d.innerHTML = `<div style="font:800 150px/1 'Barlow Condensed',Inter,sans-serif;color:#c6f432;padding:10px 60px">${n}</div>`; n--; setTimeout(tic, conGrupo() ? 1000 : 800); }; tic(); }
   window.salirYa = salirYa;
   addEventListener('keydown', ev => { if (!LISTO.on) return; const k = ev.key;
-    if (k === 'Enter' || k === 'b' || k === 'B') { ev.preventDefault(); ev.stopImmediatePropagation(); if (LISTO.calentando) { if (Date.now() - (LISTO.calIni || 0) > 2500) LISTO.calFin = Math.min(LISTO.calFin, Date.now() + 10500); return; } salirYa(true); }
+    if (k === 'Enter' || k === 'b' || k === 'B') { ev.preventDefault(); ev.stopImmediatePropagation(); if (LISTO.calentando) { if (Date.now() - (LISTO.calIni || 0) > 2500) { LISTO.calB = true; LISTO.calFin = Math.min(LISTO.calFin, Date.now() + 10500); } return; } salirYa(true); }
     else if (k === 'r' || k === 'R') { ev.preventDefault(); ev.stopImmediatePropagation(); if (window.AUTO_PEDAL) { AUTO_PEDAL.on = true; AUTO_PEDAL.w = AUTO_PEDAL.w || 150; } salirYa(false);   /* 10-dic (Carlos: «que pueda simular el pedaleo con R y +/-»): con bici o sin ella */ } }, true);
   function empezar() {
     if (!SEGUIR) pantallaCarga(true, (CIRC.activo && CIRC.c ? CIRC.c.nombre : Rodar.tramo) || 'Rodar libre');
@@ -1355,17 +1398,19 @@ header .sz-logo{white-space:nowrap}.sz-volver{white-space:nowrap}.sz-logo{font:8
      Cada toque (maneta o tecla <) quita 5 km/h; mantenerla pulsada conserva esa velocidad (no sigue frenando hasta 0); al soltar, a los 1,2 s se recupera con los vatios.
      Una pulsación que no se suelta (señal perdida) deja de contar a los 20 s. window.FRENO_TOQUES = false: el freno de antes (frena mientras se pulsa) */
   const FRENO = { tec: false, bici: {}, v: 0, obj: null, ult: 0 }; window.FRENANDO_SIM = () => window.FRENO_TOQUES === false ? (FRENO.tec || Object.values(FRENO.bici).some(t => t && Date.now() - t > 250)) : FRENO.obj != null;
-  const toqueFreno = () => { const base = FRENO.obj != null ? FRENO.obj : (Rodar.v || 0); FRENO.obj = Math.max(0, base - 5 / 3.6); FRENO.ult = Date.now(); };   /* 10-dic noche: para el modelo del viejo con grupo */
+  window.FRENO_OBJ = () => window.FRENO_TOQUES === false ? null : FRENO.obj;
+  /* 22-dic: cada toque, 5 km/h; yendo a más de 33, el 15 % (a 70, unos 10). Si hay una curva peligrosa delante, la velocidad se queda ahí hasta pasarla; si no, se suelta a 1,2 s del último toque */
+  const toqueFreno = () => { const base = FRENO.obj != null ? FRENO.obj : (Rodar.v || 0); FRENO.obj = Math.max(0, base - Math.min(base * 0.35, Math.max(5 / 3.6, base * 0.15))); FRENO.ult = Date.now(); };   /* 10-dic noche: para el modelo del viejo con grupo */
   addEventListener('keyup', ev => { if (ev.key === '<') { FRENO.tec = false; FRENO.ult = Date.now(); } });
   /* 11-dic (Carlos: «la Z no limpia la pantalla… ha de quitar todas las ventanas»): la lista fija dejaba fuera las ventanas añadidas después
      (grupo, sectores, Seguir a…, ERG, señales…). Ahora Z esconde TODO lo que haya encima del paisaje, también lo que aparezca mientras está limpia;
      solo se libran el paisaje, el menú, el diálogo de salir y los avisos. Otra Z lo devuelve todo como estaba. */
-  const LIBRES_Z = new Set(['menuRodar', 'dlgSalir', 'avisoVuelta', 'ayudaMandos', 'salida', 'aparatoPrueba']);
+  const LIBRES_Z = new Set(['c5carteles', 'menuRodar', 'dlgSalir', 'avisoVuelta', 'ayudaMandos', 'salida', 'aparatoPrueba']);
   function esconderTodo() { if (!LIMPIA) return; const cv = r && r.domElement; for (const e of document.body.children) { if (e === cv || e.contains(cv) || LIBRES_Z.has(e.id) || e.tagName === 'SCRIPT' || e.tagName === 'STYLE') continue;
       if (e.dataset.limpiaZ !== undefined) continue; const cs = getComputedStyle(e); if (cs.display === 'none' || cs.visibility === 'hidden') continue; e.dataset.limpiaZ = e.style.visibility || ''; e.style.visibility = 'hidden'; } }
   function devolverTodo() { for (const e of document.querySelectorAll('[data-limpia-z]')) { e.style.visibility = e.dataset.limpiaZ; delete e.dataset.limpiaZ; } }
   setInterval(esconderTodo, 300);
-  let LIMPIA = false; function pantallaLimpia() { LIMPIA = !LIMPIA; if (LIMPIA) esconderTodo(); else devolverTodo(); for (const id of ['marcador', 'calle', 'ayuda', 'rivales3d', 'clasifPanel', 'ordenes3d']) { const e = $(id); if (e) e.style.visibility = LIMPIA ? 'hidden' : ''; }   /* 10-dic: como el viejo (body.limpia), también la clasificación y las órdenes */ if (MAPA.cv && !MAPA.embebido) MAPA.cv.style.visibility = LIMPIA ? 'hidden' : '';   /* 10-dic (Carlos: «doy Z y tengo que dar cuatro veces K»): como el viejo, Z limpia también el mapa y el panel de carrera */ if ($('marcador')) $('marcador').dataset.limpia = LIMPIA ? '1' : ''; aviso(LIMPIA ? 'Pantalla limpia · Z para volver' : 'Datos a la vista'); }
+  let LIMPIA = false, LIMPIA_N = 0; function pantallaLimpia() { LIMPIA_N = (LIMPIA_N + 1) % 3; if (window.C5) C5.LIMPIA = LIMPIA_N; if (LIMPIA_N === 2) { aviso('Paisaje sin nombres · Z para volver'); return; } LIMPIA = LIMPIA_N === 1;   /* 18-dic noche (Carlos): 1.ª Z limpia con las cimas de 1.700 m, 2.ª Z sin nombres, 3.ª Z los datos */ if (LIMPIA) esconderTodo(); else devolverTodo(); for (const id of ['marcador', 'calle', 'ayuda', 'rivales3d', 'clasifPanel', 'ordenes3d']) { const e = $(id); if (e) e.style.visibility = LIMPIA ? 'hidden' : ''; }   /* 10-dic: como el viejo (body.limpia), también la clasificación y las órdenes */ if (MAPA.cv && !MAPA.embebido) MAPA.cv.style.visibility = LIMPIA ? 'hidden' : '';   /* 10-dic (Carlos: «doy Z y tengo que dar cuatro veces K»): como el viejo, Z limpia también el mapa y el panel de carrera */ if ($('marcador')) $('marcador').dataset.limpia = LIMPIA ? '1' : ''; aviso(LIMPIA ? 'Pantalla limpia con las cimas · Z: sin nombres' : 'Datos a la vista'); }
   /* menú rodando (Y): cámara, hora, tiempo y época; se maneja con las flechas y A (o el ratón) */
   const MENU = { abierto: false, f: 0 }; window.MENU_RODAR = MENU;
   /* 14-dic: calidad. Las dos palancas medidas en el PC de Carlos: resolución y sombras (7-dic: con sombras 30 imágenes/s, sin ellas 60). Se cambia solo al elegirla (cambiar la resolución para la imagen ~0,2 s) y se recuerda */
@@ -1570,7 +1615,7 @@ header .sz-logo{white-space:nowrap}.sz-volver{white-space:nowrap}.sz-logo{font:8
   const LARGO = {};
   function largo(clave, pulsado, corto, de2s) { if (pulsado) { LARGO[clave] = { t: Date.now(), hecho: false, to: setTimeout(() => { LARGO[clave].hecho = true; de2s(); }, 2000) }; } else if (LARGO[clave]) { clearTimeout(LARGO[clave].to); if (!LARGO[clave].hecho) corto(); delete LARGO[clave]; } }
   APARATOS.alPulsar = (acc, pulsado, origen) => {
-    if (window.LISTO_SALIDA && LISTO_SALIDA.on && pulsado && (acc === 'B' || acc === 'A' || acc === 'saltar' || acc === 'pausa')) { if (LISTO_SALIDA.calentando) { if (Date.now() - (LISTO_SALIDA.calIni || 0) > 2500) LISTO_SALIDA.calFin = Math.min(LISTO_SALIDA.calFin, Date.now() + 10500); return; } salirYa(true); return; }
+    if (window.LISTO_SALIDA && LISTO_SALIDA.on && pulsado && (acc === 'B' || acc === 'A' || acc === 'saltar' || acc === 'pausa')) { if (LISTO_SALIDA.calentando) { if (Date.now() - (LISTO_SALIDA.calIni || 0) > 2500) { LISTO_SALIDA.calB = true; LISTO_SALIDA.calFin = Math.min(LISTO_SALIDA.calFin, Date.now() + 10500); } return; } salirYa(true); return; }
     if (acc === 'Y' && origen === 'play') { clearTimeout(window._ayudaY); if (pulsado) window._ayudaY = setTimeout(() => { try { cerrarMenu(); } catch (e) {} if (!document.getElementById('ayudaMandos')) alternarAyuda(); }, 2000); }   /* 12-dic: Y mantenido 2 s = el dibujo de los mandos (el toque corto sigue abriendo el menú) */
     if (acc === 'saltar' && window.SESION_ERG && !SESION_ERG.fin && !(window.ENTRENAR && ENTRENAR.abierta())) {   /* 12-dic: en ruta con sesión, el 1A derecho mantenido 2 s salta el bloque (v189 del viejo) */
       if (pulsado) MANTENER.ini('⏭ Saltar bloque · mantén 2 s', 2000, saltarBloqueErg); else if (MANTENER.soltar() === 'corto' && window.GRABAR_SIM) GRABAR_SIM.grabar(false); return; }   /* 12-dic: como el viejo (v189): toque corto = grabar / parar */
@@ -1615,7 +1660,7 @@ header .sz-logo{white-space:nowrap}.sz-volver{white-space:nowrap}.sz-logo{font:8
     if (AUTO.on) { if (!(L_ && L_.on)) { Rodar.W = AUTO.w; Rodar.pedalea = true; } }
     else if (A.potenciaViva()) { if (L_ && L_.on) { Rodar.W = 0; Rodar.pedalea = false; Rodar.v = 0; } else { Rodar.W = A.vivo.w; Rodar.pedalea = A.vivo.w > 0; } }   /* 11-dic: en la salida se calienta parado */
     if (window.FRENO_TOQUES === false) { const fr = FRENO.tec || Object.values(FRENO.bici).some(t => t && Date.now() - t > 250); if (fr && rodando) Rodar.v = Math.max(0, Rodar.v - 4 * dt); }
-    else if (FRENO.obj != null) { const ah = Date.now(), sujeta = FRENO.tec || Object.values(FRENO.bici).some(t => t && ah - t < 20000); if (!sujeta && ah - FRENO.ult > 1200) FRENO.obj = null; else if (rodando && Rodar.v > FRENO.obj) Rodar.v = Math.max(FRENO.obj, Rodar.v - 6 * dt); }
+    else if (FRENO.obj != null) { const ah = Date.now(), sujeta = FRENO.tec || Object.values(FRENO.bici).some(t => t && ah - t < 20000); if (!sujeta && ah - FRENO.ult > 1200 && !(ah - FRENO.ult < 20000 && window.GRUPO && GRUPO.curvaCerca && GRUPO.curvaCerca())) FRENO.obj = null; else if (rodando && Rodar.v > FRENO.obj) Rodar.v = Math.max(FRENO.obj, Rodar.v - 6 * dt); }
     if (A.pala.I || A.pala.D) { VISTA.dist = Math.max(0.3, Math.min(8, VISTA.dist * (1 + (A.pala.I - A.pala.D) * dt * 1.2))); A._zoomT = Date.now(); } else if (A._zoomT && Date.now() - A._zoomT > 400) { A._zoomT = 0; guardarCam(); } }
   /* la pendiente, a la bici, cada medio segundo (en pausa, llano) */
   /* 10-dic (Carlos: «ir con ERG a un recorrido»): sesión de «Mi semana» en ruta: la bici pone los vatios de cada bloque (ERG), como el zwoRuta del viejo (v187-v189).
@@ -1642,7 +1687,7 @@ header .sz-logo{white-space:nowrap}.sz-volver{white-space:nowrap}.sz-logo{font:8
   window.ergAhoraSim = () => ergAhora();
   setInterval(() => { const E_ = window.SESION_ERG, ahora_ = Date.now(), dtE = ERG.ult ? Math.min(2, (ahora_ - ERG.ult) / 1000) : 0; ERG.ult = ahora_;
     if (E_ && !E_.fin && rodando && !VISTA.pausa && !(window.LISTO_SALIDA && LISTO_SALIDA.on)) { E_.t = (E_.t || 0) + dtE; { const sg = Math.floor(E_.t); if (E_.ultSeg !== sg) { E_.ultSeg = sg; const v_ = APARATOS.vivo || {}; (E_.pot = E_.pot || []).push([E_.t, APARATOS.potenciaViva() ? v_.w : (Rodar.pedalea ? Rodar.W : null)]); if (v_.hr && Date.now() - (v_.tP || 0) < 5000) (E_.pul = E_.pul || []).push([E_.t, v_.hr]); } }   /* 11-dic: para la gráfica del panel */ const A_ = ergAhora(); if (!A_) { E_.fin = true; ergPanel(null); avisoVuelta('✓ Sesión terminada · la bici vuelve a la pendiente y sigues rodando'); }
-      else { ergPanel(A_); if (AUTO.on && A_.w) AUTO.w = A_.w; if (APARATOS.biciLista() && A_.w != null && (ERG.enviado !== A_.w || ahora_ - ERG.tEnv > 5000)) { ERG.enviado = A_.w; ERG.tEnv = ahora_; APARATOS.vatiosFijos(A_.w); } if (A_.w != null) return; } }
+      else { ergPanel(A_); try { if (window.CAD_SES) CAD_SES.tick('ruta' + (E_.cod || '') + E_.nombre + (E_.t0Cad || (E_.t0Cad = Date.now())), E_.bloques, E_.t); } catch (e) {}   /* 21-dic (Carlos): avisos de cadencia y mensajes de la sesión también en ruta */ if (AUTO.on && A_.w) AUTO.w = A_.w; if (APARATOS.biciLista() && A_.w != null && (ERG.enviado !== A_.w || ahora_ - ERG.tEnv > 5000)) { ERG.enviado = A_.w; ERG.tEnv = ahora_; APARATOS.vatiosFijos(A_.w); } if (A_.w != null) return; } }
     else if (!E_ || E_.fin || !rodando) ergPanel(null);
     if (!APARATOS.biciLista()) return; if (window.ENTRENAR && ENTRENAR.abierta()) return;   /* 11-dic (Carlos: «no funciona el ERG»): con Entrenar abierta, este bucle mandaba «pendiente 0 %» cada medio segundo y pisaba los vatios fijos que manda Entrenar */
     const conG = rodando && !VISTA.pausa && window.GRUPO && GRUPO.sesion.corriendo && CIRC.fase === 1, B = conG ? GRUPO.bici() : null;   /* 10-dic (Carlos: «¿el rebufo funciona?»): con bots, como el viejo: a rueda menos aire en la bici y la bajada a la mitad */
@@ -1960,7 +2005,7 @@ header .sz-logo{white-space:nowrap}.sz-volver{white-space:nowrap}.sz-logo{font:8
 </script>
 <script src="recursos/catalogo.js?v=C2"></script>
 <script src="recursos/sectores-motor.js?v=SM4"></script>
-<script src="recursos/hud-motor.js?v=H26a"></script>
+<script src="recursos/hud-motor.js?v=H27cad"></script><script src="recursos/bici-aviso-motor.js?v=BA1"></script>
 <script src="recursos/grabar-motor.js?v=GB2"></script>
 <script src="recursos/resumen-motor.js?v=RS6"></script>
 <style>
@@ -2011,7 +2056,7 @@ header .sz-logo{white-space:nowrap}.sz-volver{white-space:nowrap}.sz-logo{font:8
 </style>
 <div id="rivales3d"></div>
 <script src="recursos/bots.js"></script>
-<script src="recursos/grupo-motor.js?v=GR46"></script>
+<script src="recursos/grupo-motor.js?v=GR49"></script>
 <script src="recursos/ficha-ajustes-motor.js?v=FA14"></script>
 <script src="recursos/ecg-motor.js?v=EC1"></script>
 <script src="recursos/menus-motor.js?v=ME12u"></script>
@@ -2019,5 +2064,5 @@ header .sz-logo{white-space:nowrap}.sz-volver{white-space:nowrap}.sz-logo{font:8
 <script src="recursos/diseno-motor.js?v=DR1"></script>
 <script src="recursos/garaje-motor.js?v=GA2"></script>
 <script src="recursos/semana-motor.js?v=S4"></script>
-<script src="recursos/entrenar-motor.js?v=E5"></script>
+<script src="recursos/entrenar-motor.js?v=EN22fit"></script>
 </body></html>
