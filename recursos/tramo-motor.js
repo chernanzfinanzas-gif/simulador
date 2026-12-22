@@ -143,11 +143,11 @@
       const sube = T.P[T.P.length - 1][2] - T.P[0][2], V2 = [], P2 = [], PUNTOS = [], conAnuncio = (a, b, f) => { for (let i = a; i < b; i++) V2[i][4] = f; };
       const quien = (() => { try { return (window.CICLISTA && CICLISTA.usuario && CICLISTA.usuario()) || 'Carlos'; } catch (e) { return 'Carlos'; } })().toUpperCase();
       const FRASES = ['VAMOS ' + quien, 'VAMOS ' + quien, 'KhB', 'A TOPE', 'AÚPA', '¡VENGA!', 'NO TE RINDAS', 'ALLEZ ' + quien, 'ÁNIMO', 'PEDALEA'];
-      if (tipo === 'ruta') {
-        arco(T, 8, 'SALIDA'); arco(T, T.L - 2, 'META', sube > 150 ? 'PREMIO DE MONTAÑA' : null);
-        if (T.L > 1300) cartel(T, T.L - 1000, '1 km', '#ffffff', '#b3141b', true); if (T.L > 700) cartel(T, T.L - 500, '500 m', '#ffffff', '#b3141b'); if (T.L > 400) cartel(T, T.L - 200, '200 m', '#ffffff', '#b3141b');
+      if (tipo === 'ruta') { const F = T.L > 2500 ? T.L - (window.META_FIN != null ? +window.META_FIN : 60) : T.L - 2;   /* 22-dic: la línea de meta, con sitio para parar detrás */
+        arco(T, 8, 'SALIDA'); arco(T, F, 'META', sube > 150 ? 'PREMIO DE MONTAÑA' : null);
+        if (T.L > 1300) cartel(T, F - 1000, '1 km', '#ffffff', '#b3141b', true); if (T.L > 700) cartel(T, F - 500, '500 m', '#ffffff', '#b3141b'); if (T.L > 400) cartel(T, F - 200, '200 m', '#ffffff', '#b3141b');
         let n0 = V2.length; vallasYPublico(T, Math.max(0, T.L - 300), T.L + 15, 0.55, rnd, V2, P2); vallasYPublico(T, 0, 40, 0.45, rnd, V2, P2); conAnuncio(n0, V2.length, 0.55);
-        if (T.L > 1500) vallasYPublico(T, T.L - 1000 - 30, T.L - 1000 + 30, 0.25, rnd, [], P2);   /* un corrillo bajo el triángulo del último km */
+        if (T.L > 1500) vallasYPublico(T, F - 1000 - 30, F - 1000 + 30, 0.25, rnd, [], P2);   /* un corrillo bajo el triángulo del último km */
         /* premios de montaña en cada cima de más de 100 m (no la de la meta, que ya tiene arco) y metas volantes en llano */
         const PF = perfil(T); for (const c of PF.cimas) { const cat = c.sube >= 600 ? '1ª' : c.sube >= 350 ? '2ª' : c.sube >= 200 ? '3ª' : '4ª'; PUNTOS.push({ tipo: 'montaña', s: c.s, cat, sube: Math.round(c.sube) });
           if (c.s > T.L - 300) { if (c.s - c.desde > 1500) { const nom = nombreCima(T, c.s) || 'PUERTO'; for (let km = Math.floor((c.s - c.desde) / 1000); km >= 1; km--) { const sk = c.s - km * 1000; if (sk < 50) continue; const pct = Math.round((en(T, Math.min(T.L, sk + 1000)).z - en(T, sk).z) / 10 * 10) / 10; cartelPuerto(T, sk, nom, km, Math.max(0, pct)); } } continue; }

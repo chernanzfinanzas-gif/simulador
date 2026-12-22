@@ -35,7 +35,9 @@ window.APARATOS = (function () {
   function leerMarcha(dv) { const b = new Uint8Array(dv.buffer, dv.byteOffset, dv.byteLength); if (b.length < 6 || (b[0] !== 0x01 && b[0] !== 0x07)) return; A.marcha = { plato: b[2], pinon: b[3], n: b[5], t: Date.now() }; }
   async function conectarBici(previo) { try { estado('bici', previo ? 'reconectando…' : 'buscando…');
       const dev = previo || await navigator.bluetooth.requestDevice({ filters: [{ services: [S.FTMS] }, { namePrefix: 'KICKR' }], optionalServices: [S.FTMS, S.CPS, S.DIS, BOT_SVC, 0x181C, 'battery_service'] }); recordar('bici', dev);
-      if (!dev._oye) { dev._oye = true; dev.addEventListener('gattserverdisconnected', () => { control = null; delete A.bateria.bici; estado('bici', 'se desconectó'); A.log('La bici se ha desconectado.'); }); }
+      if (!dev._oye) { dev._oye = true; dev.addEventListener('gattserverdisconnected', async () => { control = null; delete A.bateria.bici; estado('bici', 'se desconectó'); A.log('La bici se ha desconectado.');
+        /* 22-dic: si se cae, se vuelve a conectar sola (como ya hacían los Play) */ if (dev._reco) return; dev._reco = true;
+        for (let n = 0; n < 400; n++) { await new Promise(r => setTimeout(r, 3000)); if (control || dev.gatt.connected) break; try { await conectarBici(dev); break; } catch (e) { estado('bici', 'esperando que se encienda…'); } } dev._reco = false; }); }
       const srv = await dev.gatt.connect(), ftms = await srv.getPrimaryService(S.FTMS), datos = await ftms.getCharacteristic(C.BIKE_DATA);
       await datos.startNotifications(); datos.addEventListener('characteristicvaluechanged', e => leerBikeData(e.target.value));
       control = await ftms.getCharacteristic(C.FTMS_CP); await control.startNotifications();
@@ -76,7 +78,7 @@ window.APARATOS = (function () {
   async function reconectar() { if (!navigator.bluetooth || !navigator.bluetooth.getDevices) return; let devs = []; try { devs = await navigator.bluetooth.getDevices(); } catch (e) { return; }
     for (const [papel, fn] of [['bici', d => conectarBici(d)], ['pulso', d => conectarPulso(d)], ['playI', d => conectarPlay('I', d)], ['playD', d => conectarPlay('D', d)]]) {
       let id = null; try { id = localStorage.getItem('simulador-aparato-' + papel); } catch (e) {} const dev = id && devs.find(d => d.id === id); if (!dev) continue;
-      (async () => { for (let i = 1; i <= 24; i++) { try { await fn(dev); return; } catch (e) { estado(papel, 'esperando que se encienda…'); await new Promise(r => setTimeout(r, 5000)); } } estado(papel, 'sin conectar'); })(); } }
+      (async () => { for (let i = 1; i <= 400; i++) { if (i > 1 && (dev.gatt.connected || dev._reco || (papel === 'bici' && control))) return; /* 22-dic: insiste media hora (antes, 2 minutos) */ try { await fn(dev); return; } catch (e) { estado(papel, 'esperando que se encienda…'); await new Promise(r => setTimeout(r, 5000)); } } estado(papel, 'sin conectar'); })(); } }
   /* pendiente (en %) con viento 0, rodadura 0,0040 y aire 0,51 kg/m, como el viejo; o vatios fijos */
   function pendiente(g, forzar, vientoMs, cw) { if (!control) return; const gg = Math.round(Math.max(-15, Math.min(20, g)) * 100), vto = Math.round(Math.round((vientoMs || 0) * 4) / 4 * 1000), cwB = Math.max(10, Math.min(255, Math.round(cw || 51)));   /* 10-dic: cw (aire) como el viejo: 51 sin rebufo, menos a rueda */   /* 9-dic: viento en mm/s (FTMS: + de cara), como el viejo */
     if (!forzar && A.ultPend != null && Math.abs(gg - A.ultPend) < 10 && vto === (A.ultViento || 0) && Math.abs(cwB - (A.ultCw || 51)) < 3 && Date.now() - A.tPend < 5000) return;
