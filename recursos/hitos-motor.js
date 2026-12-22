@@ -443,7 +443,7 @@ function geoCasetas(P, hR, sem){ const M = obraMadrid(), E = ejeP(P), ca = Math.
 function geoLago(P, hR){ const M = obraMadrid(), hs = P.map(([x, z]) => hR(x, z)).filter(Number.isFinite).sort((a, b) => a - b); if (hs.length < 3) return null; const hMin = hs[0], hMax = hs[hs.length - 1], nv = hs[Math.floor(hs.length / 4)];
   let ar = 0; for (let i = 0; i < P.length; i++) { const a = P[i], b = P[(i + 1) % P.length]; ar += a[0] * b[1] - b[0] * a[1]; } if (hMax - hMin > 4 && Math.abs(ar) / 2 < 3000) return null;
   M.pretil(P, hMin - 1.2, nv + 0.12, 0.35, tono(0x9a9282)); M.lamina(P, nv - 0.08, MAD.agua()); return geoFin(M.out); }
-function geoEstanque(agua, mon, hR){ const M = obraMadrid(); let hMax = -Infinity, hMin = Infinity; for (const [x, z] of agua) { const h = hR(x, z); hMax = Math.max(hMax, h); hMin = Math.min(hMin, h); } const y0 = hMax + 0.1;
+function geoEstanque(agua, mon, hR){ const M = obraMadrid(); let hMax = -Infinity, hMin = Infinity; for (const [x, z] of agua) { const h = hR(x, z); hMax = Math.max(hMax, h); hMin = Math.min(hMin, h); } const y0 = hMax + 0.1; hMin += 1.3;   /* 22-dic: medido, el terreno sube 0,8-1,4 m en los últimos metros de la orilla y tapaba el agua junto a la valla */
   /* v276 (Carlos: «el lago del Retiro está un poco elevado, debería estar hundido»): el agua a ras de la orilla más baja y el pretil, poco más alto */
   M.pretil(agua, hMin - 1.5, hMin + 0.45, 0.7, MAD.piedra()); M.lamina(agua, hMin - 0.05, MAD.agua());
   // barcas de remo (las del Retiro, de madera con el número a proa), cada una en su sitio
@@ -814,6 +814,9 @@ function matToledano(){ if (TEX_EDIF._tol) return TEX_EDIF._tol;   /* v323 (Carl
    los «hitos» del simulador viejo (recursos/hitos.js: castillos, puentes, puertas, murallas, plazas, verjas, suelos de parques, estanques, singulares)
    y el acueducto de Segovia y el castillo de Medinaceli. Los modelos son los mismos (funciones geo* copiadas arriba); la colocación es nueva:
    cada uno es una entrada «abs» de la lista de monumentos del motor (mundo-motor.js, listaMon). */
+/* 22-dic: dentro de los estanques de los hitos no se plantan árboles (en los 4 m de la orilla sí: los cipreses del Palacio de Cristal) */
+window.EN_ESTANQUE = (function () { let L = null; const F = []; return (x, y) => { if (!L) { const H = window.RECURSOS_SIM && RECURSOS_SIM.hitos; if (!H) return false; L = []; for (const h of H) { const p = h.tipo === 'lago' ? h.planta : h.tipo === 'estanque' || h.tipo === 'cristal' ? h.agua : null; if (!p || p.length < 4) continue; const P = p.map(([a, o]) => [(o + 4.236414) * 84437.60506571448, (a - 40.016034) * 110574]); let a0 = 1e9, a1 = -1e9, b0 = 1e9, b1 = -1e9; for (const q of P) { a0 = Math.min(a0, q[0]); a1 = Math.max(a1, q[0]); b0 = Math.min(b0, q[1]); b1 = Math.max(b1, q[1]); } L.push([a0, a1, b0, b1, P]); } }
+    for (const [a0, a1, b0, b1, P] of L) { if (x < a0 || x > a1 || y < b0 || y > b1) continue; let d = false, m = 1e9; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const a = P[i], b = P[j]; if ((a[1] > y) !== (b[1] > y) && x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0]) d = !d; const ux = b[0] - a[0], uy = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * ux + (y - a[1]) * uy) / (ux * ux + uy * uy || 1))); m = Math.min(m, Math.hypot(x - a[0] - ux * t, y - a[1] - uy * t)); } if (d && m > 4) return true; } return false; }; })();
 window.hitosMotor = (function () {
   const sombra = { sombra: true }; window.calidad = window.calidad || (() => sombra);
   let MAT = null, MATPAV = null, MATSUE = null;
