@@ -9,7 +9,7 @@
   "origen": "revisión del domingo",
   "sesiones": [
     "KHB-1.zwo",
-    "KHB-2.zwo",
+    "KHB-3.zwo",
     "KHB-4.zwo",
     "KHB-5.zwo"
   ],
@@ -30,19 +30,6 @@
     {
       "hueco": 2,
       "dia": "2026-12-22",
-      "t": "Suave",
-      "min": 55,
-      "pts": 34,
-      "tipo": "zwo",
-      "largo": false,
-      "pulso": "por debajo de 120 ppm",
-      "nota": "El dia antes de la carrera: muy suave, sin apretar nada. Solo soltar piernas.",
-      "fichero": "KHB-2.zwo",
-      "w": 123
-    },
-    {
-      "hueco": 3,
-      "dia": "2026-12-23",
       "t": "Carrera Amateur · Los Sanleonardos",
       "min": 60,
       "pts": 75,
@@ -55,6 +42,19 @@
         "cat": 5,
         "n": 24
       }
+    },
+    {
+      "hueco": 3,
+      "dia": "2026-12-23",
+      "t": "Suave",
+      "min": 55,
+      "pts": 34,
+      "tipo": "zwo",
+      "largo": false,
+      "pulso": "por debajo de 120 ppm",
+      "nota": "El dia despues de la carrera: muy suave, sin apretar nada. Solo soltar piernas.",
+      "fichero": "KHB-3.zwo",
+      "w": 123
     },
     {
       "hueco": 4,

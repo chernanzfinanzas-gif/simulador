@@ -1,13 +1,13 @@
 /* 21-dic-2026 (Carlos: «el palacio episcopal parece no estar vestido» · fotos y láminas de Gemini del Palacio Episcopal y de las Ursulinas de Sigüenza).
    Dos monumentos hechos a mano sobre su planta del Catastro (pieza 134_116): el motor deja de dibujar esos dos edificios (SIGMON.tapa) y pone estos (SIGMON.lista).
    Medidas en metros sobre la planta del Catastro; claustro, linterna, nave y tapia de las Ursulinas, de la foto aérea encajada sobre ella.
-   Palacio: las alturas y la posición de las dos puertas salen de las fotos del 18-dic; los patios interiores NO se han podido ver (supuestos).
+   Palacio: las alturas y la posición de las dos puertas salen de las fotos del 18-dic; los patios, de su foto aérea del 22-dic.
    Textura: recursos/monumentos-sig/hoja-siguenza.png (celdas en HOJA) y recursos/tejados/arabe-vieja.jpg. Se apaga con window.SIGMON_OFF = true antes de cargar. */
 window.SIGMON = (function () {
-  const HOJA = {"uI": [4, 4, 446, 660], "ppor": [458, 4, 329, 558], "orP": [795, 4, 296, 246], "orL": [1099, 4, 223, 223], "orR": [1330, 4, 223, 223], "orB": [1561, 4, 223, 223], "paV": [1792, 4, 217, 217], "paB": [4, 672, 217, 217], "paJ": [229, 672, 217, 217], "paL": [454, 672, 190, 217], "paS": [652, 672, 217, 217], "uM": [877, 672, 192, 193], "uE": [1077, 672, 66, 193], "uV": [1151, 672, 193, 192], "uK": [1352, 672, 193, 192], "uP": [1553, 672, 192, 192], "uH": [1753, 672, 193, 192], "uL": [4, 897, 193, 191], "uT": [205, 897, 193, 191], "uEsp": [406, 897, 199, 189], "uJ": [613, 897, 241, 180], "uJp": [862, 897, 52, 180], "pbL": [922, 897, 217, 170], "pbR": [1147, 897, 217, 170], "pbC": [1372, 897, 217, 170], "pat": [1597, 897, 128, 128], "uJg": [1733, 897, 192, 103], "uB": [4, 1096, 108, 80], "pC": [120, 1096, 217, 27], "uC": [345, 1096, 319, 17]}, TW = 2048, TH = 1280;
+  const HOJA = {"jI": [4, 4, 450, 671], "uI": [462, 4, 446, 660], "ppor": [916, 4, 329, 558], "orP": [1253, 4, 296, 246], "orL": [1557, 4, 223, 223], "orR": [1788, 4, 223, 223], "orB": [4, 683, 223, 223], "paV": [235, 683, 217, 217], "paB": [460, 683, 217, 217], "paJ": [685, 683, 217, 217], "paL": [910, 683, 190, 217], "paS": [1108, 683, 217, 217], "uM": [1333, 683, 192, 193], "uE": [1533, 683, 66, 193], "uV": [1607, 683, 193, 192], "uK": [1808, 683, 193, 192], "uP": [4, 914, 192, 192], "uH": [204, 914, 193, 192], "uL": [405, 914, 193, 191], "uT": [606, 914, 193, 191], "uEsp": [807, 914, 199, 189], "uJ": [1014, 914, 241, 180], "uJp": [1263, 914, 52, 180], "pbL": [1323, 914, 217, 170], "pbR": [1548, 914, 217, 170], "pbC": [1773, 914, 217, 170], "pat": [4, 1114, 128, 128], "ces": [140, 1114, 128, 128], "uJg": [276, 1114, 192, 103], "uB": [476, 1114, 108, 80], "pC": [592, 1114, 217, 27], "uC": [817, 1114, 319, 17]}, TW = 2048, TH = 1536;
   const SITIOS = [{ id: 'palacioSig', c: [134350.8, 116185.1], x: 134355, y: 116195, r: 95 }, { id: 'ursulinasSig', c: [134805.3, 116635.1], x: 134806, y: 116625, r: 75 }];
   let MATH = null, MATT = null;
-  function mats() { if (MATH) return; const TL = new THREE.TextureLoader(), a = TL.load('recursos/monumentos-sig/hoja-siguenza.png?v=2'); a.colorSpace = THREE.SRGBColorSpace; a.anisotropy = 8;
+  function mats() { if (MATH) return; const TL = new THREE.TextureLoader(), a = TL.load('recursos/monumentos-sig/hoja-siguenza.png?v=4'); a.colorSpace = THREE.SRGBColorSpace; a.anisotropy = 8;
     MATH = new THREE.MeshLambertMaterial({ map: a, alphaTest: 0.5, side: THREE.DoubleSide });
     const t = TL.load('recursos/tejados/arabe-vieja.jpg'); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; MATT = new THREE.MeshLambertMaterial({ map: t, side: THREE.DoubleSide }); }
   /* taller: origen A, eje e (u) y eje n (v) en el plano del motor (x este, y norte); la malla va relativa al sitio S */
@@ -49,8 +49,8 @@ window.SIGMON = (function () {
     /* rectángulo entero: lados que se dibujan (s: 'v0 v1 u0 u1') */
     const cuerpo = (u0, v0, u1, v1, lados, zB, zS, PL, vano, kL, cor) => { const L = lados.split(' '); if (L.includes('v0')) pared([u0, v0], [u1, v0], 0, -1, zB, zS, PL, vano, kL, cor); if (L.includes('v1')) pared([u0, v1], [u1, v1], 0, 1, zB, zS, PL, vano, kL, cor);
       if (L.includes('u0')) pared([u0, v0], [u0, v1], -1, 0, zB, zS, PL, vano, kL, cor); if (L.includes('u1')) pared([u1, v0], [u1, v1], 1, 0, zB, zS, PL, vano, kL, cor); };
-    const patio = (I, zB, zS, PL, vano, kL, cor, suelo) => { pared([I[0], I[1]], [I[2], I[1]], 0, 1, zB, zS, PL, vano, kL, cor); pared([I[0], I[3]], [I[2], I[3]], 0, -1, zB, zS, PL, vano, kL, cor); pared([I[0], I[1]], [I[0], I[3]], 1, 0, zB, zS, PL, vano, kL, cor); pared([I[2], I[1]], [I[2], I[3]], -1, 0, zB, zS, PL, vano, kL, cor);
-      const nx = Math.ceil((I[2] - I[0]) / 5), ny = Math.ceil((I[3] - I[1]) / 5); for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) { const a = I[0] + (I[2] - I[0]) * i / nx, b = I[0] + (I[2] - I[0]) * (i + 1) / nx, c = I[1] + (I[3] - I[1]) * j / ny, d = I[1] + (I[3] - I[1]) * (j + 1) / ny; plano([[a, c], [b, c], [b, d], [a, d]], suelo, 'pat'); } };
+    const patio = (I, zB, zS, PL, vano, kL, cor, suelo, kS) => { pared([I[0], I[1]], [I[2], I[1]], 0, 1, zB, zS, PL, vano, kL, cor); pared([I[0], I[3]], [I[2], I[3]], 0, -1, zB, zS, PL, vano, kL, cor); pared([I[0], I[1]], [I[0], I[3]], 1, 0, zB, zS, PL, vano, kL, cor); pared([I[2], I[1]], [I[2], I[3]], -1, 0, zB, zS, PL, vano, kL, cor);
+      const nx = Math.ceil((I[2] - I[0]) / 5), ny = Math.ceil((I[3] - I[1]) / 5); for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) { const a = I[0] + (I[2] - I[0]) * i / nx, b = I[0] + (I[2] - I[0]) * (i + 1) / nx, c = I[1] + (I[3] - I[1]) * j / ny, d = I[1] + (I[3] - I[1]) * (j + 1) / ny; plano([[a, c], [b, c], [b, d], [a, d]], suelo, kS || 'pat'); } };
     /* cadena de sillares en una esquina: dos tiras de 0,75 m */
     const cadena = (u, v, su, sv, zB, zT) => { const d = 0.03, w = 0.75; for (let z = zB; z < zT - 0.01; z += 3) { const h = Math.min(3, zT - z); let [a, b] = orden([u + su * d, v + sv * d], [u + su * d - su * w, v + sv * d], 0, sv); cuadro(a, b, z, z + h, 'uE', 0, 1, 0, h / 3); [a, b] = orden([u + su * d, v + sv * d], [u + su * d, v + sv * d - sv * w], su, 0); cuadro(a, b, z, z + h, 'uE', 0, 1, 0, h / 3); } };
     /* caja (peldaños, pilares) */
@@ -65,16 +65,21 @@ window.SIGMON = (function () {
     const vent = (k, l) => (i, n, m) => (i % 5 === 4 ? 'paJ' : k), bajo = afuera => (i, n, m) => { if (i % 5 === 4) return 'pbL'; const z = afuera ? frente(m[0]) : null; return z != null && z > zS + 0.9 ? 'pbL' : 'pbR'; };
     const R3 = f => [{ h: 4.1, k: bajo(f), l: 'pbL' }, { h: 4.2, k: vent('paV'), l: 'paL' }, { h: 3.2, k: vent('paS'), l: 'paL' }], hR = 11.5, zT = zS + hR, VA = 4.1;
     /* la portada ocupa el centro: se parte la fachada en dos */
-    const aP = 7.2; Q.pared([0, 0], [PU - aP / 2, 0], 0, -1, zB, zS, R3(true), VA, 'pbL', 'pC'); Q.pared([PU + aP / 2, 0], [94, 0], 0, -1, zB, zS, R3(true), VA, 'pbL', 'pC');
+    const aP = 7.2; Q.pared([14.8, 0], [PU - aP / 2, 0], 0, -1, zB, zS, R3(true), VA, 'pbL', 'pC'); Q.pared([PU + aP / 2, 0], [94, 0], 0, -1, zB, zS, R3(true), VA, 'pbL', 'pC');
     { const d = 0.35, [a, b] = Q.orden([PU - aP / 2, -d], [PU + aP / 2, -d], 0, -1); Q.cuadro(a, b, zS - 0.02, zT + 0.35, 'ppor'); Q.cuadro(a, b, zB, zS, 'pbL', 0, 1, 0, 1);
       for (const s of [-1, 1]) { const u = PU + s * aP / 2, [p, q] = Q.orden([u, -d], [u, 0.2], s, 0); Q.cuadro(p, q, zB, zT + 0.35, 'orL', 0, 0.1); } Q.plano([[PU - aP / 2, -d], [PU + aP / 2, -d], [PU + aP / 2, 0.4], [PU - aP / 2, 0.4]], zT + 0.35, 'pat'); }
     const escalera = (u, w, z1, k) => { const z0 = frente(u), n = Math.max(0, Math.min(14, Math.round((z1 - z0) / 0.17))); for (let i = 0; i < n; i++) Q.caja(u - w / 2 - i * 0.12, -0.35 - 0.9 - i * 0.32, u + w / 2 + i * 0.12, -0.3, z0 - 0.6, z1 - i * (z1 - z0) / n, k); };
     escalera(PU, 4.2, zS, 'orL');
-    Q.pared([0, 0], [0, 12.3], -1, 0, zB, zS, R3(), VA, 'pbL', 'pC'); Q.pared([0, 12.3], [6.4, 12.3], 0, 1, zB, zS, R3(), VA, 'pbL', 'pC'); Q.pared([51, 12.3], [67.7, 12.3], 0, 1, zB, zS, R3(), VA, 'pbL', 'pC'); Q.pared([79, 12.3], [94, 12.3], 0, 1, zB, zS, R3(), VA, 'pbL', 'pC');
+    /* 22-dic (Carlos, foto de la calle): la iglesia de los Jerónimos, en la esquina suroeste: fachada a la calle, más alta que el edificio largo, y su nave detrás (fondo, a ojo) */
+    { const u0 = -0.3, u1 = 14.8, d = 0.7, zf = zS - 0.3, H = 23.4, zN = zf + H * 0.545, SI = [{ h: (zN - zf) / 3, l: 'orL', k: () => 'orL' }, { h: (zN - zf) / 3, l: 'orL', k: () => 'orL' }, { h: (zN - zf) / 3, l: 'orL', k: i => i % 2 ? 'orR' : 'orL' }];
+      const [a, b] = Q.orden([u0, -d], [u1, -d], 0, -1); Q.cuadro(a, b, zf, zf + H, 'jI'); for (let z = zf; z > zB + 0.01; z -= 4) { const h = Math.min(4, z - zB); for (let i = 0; i < 3; i++) { const e = s => [a[0] + (b[0] - a[0]) * (0.04 + 0.92 * s / 3), -d + 0.05]; Q.cuadro(e(i), e(i + 1), z - h, z, 'orL', 0, 1, 1 - h / 4, 1); } }
+      Q.cuerpo(0.3, -0.5, 14.3, 30, 'u0 u1 v1', zB, zf, SI, 4.6, 'orL', 'uC'); Q.tejado(0.3, 0.2, 14.3, 30, zN, 0.42, [0, 1]);
+      { const [p, q] = Q.orden([0.3, -0.45], [14.3, -0.45], 0, 1); Q.cuadro(p, q, zf, zN + 0.6, 'orL'); } escalera((u0 + u1) / 2, 4.6, zf, 'orL'); }
+    Q.pared([51, 12.3], [67.7, 12.3], 0, 1, zB, zS, R3(), VA, 'pbL', 'pC'); Q.pared([79, 12.3], [94, 12.3], 0, 1, zB, zS, R3(), VA, 'pbL', 'pC');
     Q.tejado(0, 0, 93.5, 12.3, zT, 0.4, [1, 0]);
     /* manzana del suroeste, con patio */
-    const O = [6.4, 12.3, 51, 71.2], I = [19, 25, 38.5, 58.5]; Q.pared([51, 12.3], [51, 71.2], 1, 0, zB, zS, R3(), VA, 'pbL', 'pC'); Q.pared([6.4, 71.2], [51, 71.2], 0, 1, zB, zS, R3(), VA, 'pbL', 'pC'); Q.pared([6.4, 12.3], [6.4, 71.2], -1, 0, zB, zS, R3(), VA, 'pbL', 'pC');
-    Q.patio(I, zB, zS, R3(), VA, 'pbL', 'pC', zS - 0.1); Q.anillo([6.4, 11.8, 51, 71.2], I, zT, 0.4);
+    /* 22-dic: patios medidos en la foto aérea de Carlos (dos claustros en los Jerónimos y uno en el palacio) */ const I1 = [21, 14, 36.5, 28.7], I2 = [20.4, 41.7, 40, 57]; Q.pared([51, 12.3], [51, 71.2], 1, 0, zB, zS, R3(), VA, 'pbL', 'pC'); Q.pared([6.4, 71.2], [51, 71.2], 0, 1, zB, zS, R3(), VA, 'pbL', 'pC'); Q.pared([6.4, 12.3], [6.4, 71.2], -1, 0, zB, zS, R3(), VA, 'pbL', 'pC');
+    Q.patio(I1, zB, zS, R3(), VA, 'pbL', 'pC', zS - 0.1, 'ces'); Q.patio(I2, zB, zS, R3(), VA, 'pbL', 'pC', zS - 0.1, 'pat'); Q.anillo([6.4, 0, 51, 41.7], I1, zT - 0.15, 0.4); Q.anillo([6.4, 28.7, 51, 71.2], I2, zT - 0.3, 0.4);
     /* ala del medio */
     Q.pared([67.7, 12.3], [67.7, 44.6], -1, 0, zB, zS, R3(), VA, 'pbL', 'pC'); Q.pared([79, 12.3], [79, 44.6], 1, 0, zB, zS, R3(), VA, 'pbL', 'pC'); Q.pared([67.7, 44.6], [79, 44.6], 0, 1, zB, zS, R3(), VA, 'pbL', 'pC'); Q.tejado(67.7, 6, 79, 44.6, zT, 0.4, [0, 1]);
     /* cuerpos bajos del oeste */
@@ -88,7 +93,7 @@ window.SIGMON = (function () {
       const [a, b] = Q.orden([L0, -0.22], [137.6, -0.22], 0, -1); for (let i = 0; i < 7; i++) { const p = [a[0] + (b[0] - a[0]) * i / 7, -0.22], q = [a[0] + (b[0] - a[0]) * (i + 1) / 7, -0.22]; Q.cuadro(p, q, zDT - 0.5, zDT + 0.02, 'uC'); } }
     escalera(94 + 43.6 / 2, 3.6, zD, 'orL');
     Q.pared([137.6, 0], [137.6, 43.7], 1, 0, zB, zD, RD(), 4.9, 'orL', 'uC'); Q.pared([94, 0], [94, 43.7], -1, 0, zB, zD, RD(), 4.9, 'orL', 'uC'); Q.pared([94, 43.7], [137.6, 43.7], 0, 1, zB, zD, RD(), 4.9, 'orL', 'uC');
-    const ID = [107, 13.5, 125, 30.5]; Q.patio(ID, zB, zD, RD(), 4.9, 'orL', 'uC', zD - 0.1); Q.anillo([94, 0, 137.6, 43.7], ID, zDT, 0.4);
+    const ID = [102.4, 13.5, 119.7, 27.8]; Q.patio(ID, zB, zD, RD(), 4.9, 'orL', 'uC', zD - 0.1, 'ces'); Q.anillo([94, 0, 137.6, 43.7], ID, zDT, 0.4);
     Q.cuerpo(103.7, 43.7, 131.2, 47.4, 'v1 u0 u1', zB, zD, [{ h: 3.6, k: i => i % 2 ? 'orL' : 'orR', l: 'orL' }], 4.6, 'orL', null); Q.tj([103.2, 47.9, zD + 3.5], [131.7, 47.9, zD + 3.5], [131.7, 43.7, zD + 4.9], [103.2, 43.7, zD + 4.9]);
     return Q.fin(); }
 
