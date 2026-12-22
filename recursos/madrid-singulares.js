@@ -41,7 +41,7 @@ function torreMadrid(aFrente, hL){ const g = new THREE.Group(), M = obraMadrid()
   const T2 = Ch(-8.5, 8.5, -14, 16, 3.6); cuerpo(T2, nivel(31) - 0.4, nivel(33)); M.lamina(Ch(-10.8, 10.8, -16.8, 18.8, 4.6), nivel(31) - 0.6, piedra); M.lamina(Ch(-10.8, 10.8, -16.8, 18.8, 4.6), nivel(31) - 0.3, piedra);   /* cornisa volada y primer remate */
   const T3 = Ch(-6, 6, -10, 12, 2.6); cuerpo(T3, nivel(33) - 0.4, nivel(35) + 1); M.lamina(Ch(-9.2, 9.2, -14.8, 16.8, 3.8), nivel(33) - 0.3, piedra);
   { const [x, z] = U(0, 1); M.cil(x, z, 0.35, 0.12, nivel(35) + 1, nivel(35) + 13, tono(0x9aa0a6), 6, true); const [x2, z2] = U(3, -4); M.cil(x2, z2, 0.2, 0.08, nivel(35) + 1, nivel(35) + 7, tono(0x9aa0a6), 6, true); }   /* antenas */
-  const me = new THREE.Mesh(texturizarObra(M.out), matsObra()); me.castShadow = me.receiveShadow = true; g.add(me); return g; }
+  const me = new THREE.Mesh(texturizarObra(M.out), matsObra()); me.castShadow = me.receiveShadow = true; g.add(me); g.scale.set(0.85, 1, 0.85); return g; }
 function edificioCapitol(aFrente, s, hL){ const g = new THREE.Group(), M = obraMadrid(), ca = Math.cos(aFrente), sa = Math.sin(aFrente), U = (du, dv) => [du * ca - dv * s * sa, du * sa + dv * s * ca];
   const arco = (cu, cv, r, a0, a1, n) => Array.from({ length: n + 1 }, (_, i) => { const a = (a0 + (a1 - a0) * i / n) * Math.PI / 180; return [cu + r * Math.cos(a), cv + r * Math.sin(a)]; });
   const sent = P => { let ar = 0; for (let i = 0; i < P.length; i++) { const a = P[i], b = P[(i + 1) % P.length]; ar += a[0] * b[1] - b[0] * a[1]; } return ar > 0 ? P.slice().reverse() : P; };
@@ -121,7 +121,7 @@ function palacioLinares(aFrente, hL){ const g = new THREE.Group(), M = obraMadri
     const [fx, fz] = U(A + 0.3, 0); M.caja(fx, fz, aFrente, 0.6, 5.5, H - 1.5, H + 2.6, piedra); M.caja(fx, fz, aFrente, 0.7, 4.2, H + 2.6, H + 3.6, piedra); M.caja(fx, fz, aFrente, 0.7, 2.4, H + 3.6, H + 4.5, piedra); }   /* frontón */
   const me = new THREE.Mesh(texturizarObra(M.out), matsObra()); me.castShadow = me.receiveShadow = true; g.add(me); return g; }
 const ED_ESPANA = { lat: 40.424122, lon: -3.710975, plaza: [40.4234, -3.7122] };
-const TORRE_MADRID = { lat: 40.42444, lon: -3.71222, plaza: [40.4234, -3.7122] };
+const TORRE_MADRID = { lat: 40.424450, lon: -3.712432, plaza: [40.424975, -3.711473] };   /* 22-dic (Carlos: «el edificio alto de Plaza de España sale girado y tapando la carretera hacia Moncloa»): solar del Catastro; «plaza» es sólo el punto que da el giro (fachada a lo largo de la calle) */
 const CAPITOL = { lat: 40.420371, lon: -3.706498, callao: [40.42015, -3.70580] };
 const TELEFONICA = { lat: 40.420292, lon: -3.701878 };
 const LINARES = { lat: 40.419821, lon: -3.692245, giro: 0.17 };
