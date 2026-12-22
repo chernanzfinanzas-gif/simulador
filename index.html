@@ -55,7 +55,7 @@ window.TRAB = { n: {}, max: {}, ult: null };
 <script src="recursos/ventosilla.js?v=V3"></script>
 <script src="recursos/madrid-singulares.js?v=S1"></script>
 <script src="recursos/hitos.js?v=R76"></script>
-<script src="recursos/hitos-motor.js?v=H2fuera"></script>
+<script src="recursos/hitos-motor.js?v=H3suelo"></script>
 <script src="recursos/sig-monumentos.js?v=S5"></script>
 <script src="recursos/arboles-motor.js?v=A26"></script>
 <script src="recursos/arboles-nuevos.js?v=AN13b"></script>
@@ -69,10 +69,10 @@ window.TRAB = { n: {}, max: {}, ult: null };
 <script src="recursos/veh-gen.js?v=VG17"></script>
 <script src="recursos/vehiculos-motor.js?v=T16"></script>
 <script src="recursos/pieles.js?v=P1"></script>
-<script src="recursos/mundo-motor.js?v=M238rep"></script>
+<script src="recursos/mundo-motor.js?v=M239vis"></script>
 <script src="recursos/monumentos.js?v=N6"></script>
 <script src="recursos/metropolitano.js?v=ME4"></script>
-<script src="recursos/bernabeu.js?v=BE1"></script>
+<script src="recursos/bernabeu.js?v=BE1"></script><script src="recursos/iglesias-gemini.js?v=IG1"></script><script src="recursos/cocheras-metro.js?v=CO1"></script><script src="recursos/principe-pio.js?v=PP1"></script><script src="recursos/palacio-real.js?v=PR1"></script>
 <script src="recursos/peso-app.js?v=P1"></script>
 <script src="recursos/peso-menu-motor.js?v=PM1"></script>
 <script src="recursos/rodar-motor.js?v=M9b"></script>
@@ -131,7 +131,7 @@ window.TRAB = { n: {}, max: {}, ult: null };
         sk.update = function () { mi.copy(o.matrixWorld).invert(); for (let i = 0; i < this.bones.length; i++) { t.multiplyMatrices(mi, this.bones[i] ? this.bones[i].matrixWorld : o.matrixWorld).multiply(this.boneInverses[i]); t.toArray(this.boneMatrices, i * 16); } if (this.boneTexture) this.boneTexture.needsUpdate = true; }; }); } catch (e) { window.errorCiclista = String(e && e.stack || e).slice(0, 300); } })();
   /* CARTELES DE DESVÍO (Carlos, 4-dic): en cada cruce de 3 o más salidas, un cartel azul a la derecha 40 m antes, con la flecha, el pueblo al que lleva cada salida y los km (siguiendo la carretera, lo más recto posible). Datos: terreno/desvios.json */
   const DESV = { datos: null, hechos: new Map(), mat: new THREE.MeshLambertMaterial({ color: 0x8a8f96 }) };
-  fetch('terreno/desvios.json?v=15dic-vic10').then(r => r.json()).then(d => { DESV.datos = d; DESV.salida = new Map(); for (const c of d) for (const s of c.s) if (s.dest) DESV.salida.set(s.t + '_' + s.e, s); }).catch(() => {});
+  fetch('terreno/desvios.json?v=22dic-sv').then(r => r.json()).then(d => { DESV.datos = d; DESV.salida = new Map(); for (const c of d) for (const s of c.s) if (s.dest) DESV.salida.set(s.t + '_' + s.e, s); }).catch(() => {});
   DESV.enCarretera = true;   /* Carlos (4-dic): ventana flotante con las opciones a 150 m y, además, «el cartel no muy grande en el cruce para verlo visualmente» */
   function flecha(g) { const a = g * 180 / Math.PI; return Math.abs(a) < 25 ? '↑' : a > 0 ? (a > 110 ? '↰' : '←') : (a < -110 ? '↱' : '→'); }
   function panelDesvio(lineas) { const F = 'bold 84px system-ui, sans-serif', med = document.createElement('canvas').getContext('2d'); med.font = F; let ancho = 0; for (const l of lineas) ancho = Math.max(ancho, med.measureText(l[1]).width + med.measureText(l[2]).width); const W = Math.min(2048, Math.max(1024, Math.ceil(ancho + 260))), LH = 124, H = LH * lineas.length + 40, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d');
@@ -303,7 +303,7 @@ window.TRAB = { n: {}, max: {}, ult: null };
   window.PU = PU;
   /* ===== VÍAS Y TREN (Carlos, 4-dic: «vías rectas que no se adaptan al terreno… el tren aparezca por detrás y le adelante despacio con gente mirando por la ventana… paso a nivel con barreras… mejorar el tren») ===== */
   const TR = { lineas: null, celdas: new Map(), hechas: new Map(), pn: [], pnHechos: new Map(), tren: null, espera: 20, ultPN: new Set() };
-  Promise.all([fetch('terreno/vias-motor.json?v=7dic80').then(r => r.json()), fetch('terreno/pasos-nivel.json?v=15dic-vic10').then(r => r.json())]).then(([V, PN]) => {
+  Promise.all([fetch('terreno/vias-motor.json?v=22dic').then(r => r.json()), fetch('terreno/pasos-nivel.json?v=22dic-sv').then(r => r.json())]).then(([V, PN]) => {
     TR.lineas = V.map(L => { const S = [0]; for (let k = 1; k < L.length; k++) S.push(S[k - 1] + Math.hypot(L[k][0] - L[k - 1][0], L[k][1] - L[k - 1][1])); return { P: L, S, L: S[S.length - 1] }; });
     TR.lineas.forEach((ln, li) => { let cel = null, ini = 0; const P = ln.P; const poner = (c, a, b) => { if (!TR.celdas.has(c)) TR.celdas.set(c, []); TR.celdas.get(c).push([li, a, b]); };
       for (let k = 0; k < P.length; k++) { const c = Math.floor(P[k][0] / 1000) + '_' + Math.floor(P[k][1] / 1000); if (c !== cel) { if (cel !== null) poner(cel, ini, k); cel = c; ini = Math.max(0, k - 1); } } if (cel !== null) poner(cel, ini, P.length - 1); });
@@ -603,7 +603,7 @@ window.TRAB = { n: {}, max: {}, ult: null };
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
       grupo.add(new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: COLPISTA[f] || 0xa07a4e, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -6 }))); k = b + 1; }
     esc.add(grupo); return grupo; }
-  fetch('terreno/circuitos-motor.json?v=14dic-cx').then(r => r.json()).then(L => { CIRC.lista = L;
+  fetch('terreno/circuitos-motor.json?v=22dic-sv').then(r => r.json()).then(L => { CIRC.lista = L;
     }).catch(() => {});
   function trazo(P) { const S = [0]; for (let k = 1; k < P.length; k++) S.push(S[k - 1] + Math.hypot(P[k][0] - P[k - 1][0], P[k][1] - P[k - 1][1])); return { P, S, L: S[S.length - 1] || 0 }; }
   /* 10-dic (Carlos: «la pista del ciclocross de Prádena está debajo del pavimento mucho rato»): la altura guardada del circuito no es la de las calles que se dibujan.
@@ -820,10 +820,11 @@ window.TRAB = { n: {}, max: {}, ult: null };
      .fit a Descargas y, si eres tú, a Intervals) o no guardar. Sin la bici es una prueba: solo el .fit, como el viejo con el teclado */
   const GRAB = window.GRAB = { on: false, reg: [], ini: null };
   setInterval(() => { try { const e_ = document.getElementById('cajaEnfria'); if (e_ && (!CIRC.enfFin || (window.DLG && DLG.on) || Date.now() > CIRC.enfFin + 2000)) e_.remove(); } catch (e) {} }, 1000);   /* 16-dic: el recuadro del enfriamiento se quita al terminar */
-  function empezarGrabar() { try { CIRC.enfFin = null; CIRC.sMeta = null; } catch (e) {} GRAB.on = true; GRAB.reg = []; GRAB.diag = []; GRAB.img = []; GRAB.ini = new Date(); GRAB.ruta = CIRC.activo && CIRC.c ? { id: CIRC.c.id, nombre: CIRC.c.nombre } : null; GRAB.completa = false; if (window.SECTORES) SECTORES.hechosHoy = []; }
+  function empezarGrabar() { try { CIRC.enfFin = null; CIRC.sMeta = null; } catch (e) {} GRAB.on = true; GRAB.reg = []; GRAB.diag = []; GRAB.img = []; GRAB.ini = new Date(); GRAB.ruta = CIRC.activo && CIRC.c ? { id: CIRC.c.id, nombre: CIRC.c.nombre } : null; GRAB.completa = false; GRAB.meta = false; if (window.SECTORES) SECTORES.hechosHoy = []; }
   setInterval(() => { if (!GRAB.on || !rodando) return; const A = APARATOS, viva = A.potenciaViva && A.potenciaViva(), auto = window.AUTO_PEDAL && AUTO_PEDAL.on;
     let lat = null, lon = null, alt = null; try { const Me = C5.meta(), o = Me.origen, q = Rodar.pos; if (q) { lon = o[1] + q.x / Me.kx; lat = o[0] + q.y / Me.ky; let z_ = q.z != null ? q.z : null; if (z_ == null) try { z_ = C5.sueloVis(q.x, q.y); } catch (e) {} if (z_ == null) { const c = C5.carreteraCerca(q.x, q.y); z_ = c && c.z != null ? c.z : null; } alt = z_; } } catch (e) {}
-    GRAB.reg.push({ ts: Math.floor(Date.now() / 1000), dist: Rodar.km * 1000, lat, lon, alt, w: viva && !auto ? A.vivo.w : (Rodar.pedalea ? Rodar.W : 0), c: viva ? A.vivo.c : null, p: Date.now() - (A.vivo.tP || 0) < 5000 ? A.vivo.hr : null, v: Rodar.v * 3.6, pausa: !!VISTA.pausa, real: !!(viva && !auto && !A.prueba) }); }, 1000);
+    try { if (CIRC.enfFin || CIRC.sMeta != null) GRAB.meta = true; } catch (e) {}   /* 22-dic: ya has cruzado la meta */
+    GRAB.reg.push({ meta: !!GRAB.meta, ts: Math.floor(Date.now() / 1000), dist: Rodar.km * 1000, lat, lon, alt, w: viva && !auto ? A.vivo.w : (Rodar.pedalea ? Rodar.W : 0), c: viva ? A.vivo.c : null, p: Date.now() - (A.vivo.tP || 0) < 5000 ? A.vivo.hr : null, v: Rodar.v * 3.6, pausa: !!VISTA.pausa, real: !!(viva && !auto && !A.prueba) }); }, 1000);
   /* 10-dic (Carlos: «¿hacer un fichero con todas esas variables?» · «me vuelvo a escapar a 150 vatios» · «va a cortes, tirones»): registro de cada segundo de la salida.
      Al salir (guardando o no) baja a Descargas junto al .fit como «… - registro.json», para leerlo y ver con tus datos qué pasa. No cambia nada de cómo se rueda */
   setInterval(() => { if (!GRAB.on || !rodando) return; const F_ = window.DIAG_F || { n: 0, m: 0 }, A = APARATOS, viva = A.potenciaViva && A.potenciaViva(), auto = !!(window.AUTO_PEDAL && AUTO_PEDAL.on);
@@ -897,6 +898,9 @@ window.TRAB = { n: {}, max: {}, ult: null };
     def(0, 0, [[0, 0x00], [1, 0x84], [2, 0x84], [3, 0x8C], [4, 0x86]]); msg(0, [4, 255, 1, 17112026, ts0]);
     def(1, 21, [[253, 0x86], [0, 0x00], [1, 0x00]]); msg(1, [ts0, 0, 0]);
     def(2, 20, [[253, 0x86], [7, 0x84], [4, 0x02], [3, 0x02], [6, 0x84], [5, 0x86], [0, 0x85], [1, 0x85], [2, 0x84]]);
+    /* 22-dic (Carlos: «cruzo la meta y sigo pedaleando para soltar piernas, el .fit guarda velocidad 0 aunque haya vatios… lo mismo en la espera antes de la salida»): parado con vatios antes de salir (menos de 20 m hechos)
+       o después de la meta, el .fit apunta la velocidad que darían esos vatios en llano y suma esa distancia. Sólo en el fichero: el registro (tiempo, clasificación, récords, fantasma, mapa) no se toca */
+    { const d0 = reg[0].dist || 0; let ant = d0, sale = d0; reg = reg.map(r => { if (r.dist == null || !window.velLlanoSim) return r; const v = r.w > 0 && (r.v || 0) < 1.5 && (r.meta || r.dist - d0 < 20) ? velLlanoSim(r.w) : 0; sale += v || Math.max(0, r.dist - ant); ant = r.dist; return Object.assign({}, r, { dist: sale, v: v ? v * 3.6 : r.v }); }); }
     let dist = 0; const semi = g => g == null ? null : Math.round(g * 2147483648 / 180);
     for (const r of reg) { dist = r.dist != null ? r.dist : dist + (r.v || 0) / 3.6; msg(2, [r.ts - FIT_EPOCH, r.w, r.c, r.p, r.v != null ? r.v / 3.6 * 1000 : null, dist * 100, semi(r.lat), semi(r.lon), r.alt != null ? (r.alt + 500) * 5 : null]); }
     const sub = reg.some(r => r.lat != null) ? 58 : 6; msg(1, [tsN, 0, 4]);
@@ -2059,5 +2063,5 @@ header .sz-logo{white-space:nowrap}.sz-volver{white-space:nowrap}.sz-logo{font:8
 <script src="recursos/diseno-motor.js?v=DR1"></script>
 <script src="recursos/garaje-motor.js?v=GA2"></script>
 <script src="recursos/semana-motor.js?v=S4"></script>
-<script src="recursos/entrenar-motor.js?v=E6cad2"></script>
+<script src="recursos/entrenar-motor.js?v=EN22fit"></script>
 </body></html>

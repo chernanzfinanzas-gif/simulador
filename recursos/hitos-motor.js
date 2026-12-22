@@ -296,11 +296,14 @@ function geoCocheras(Rc, V, Nv, drop){ const out = { P: [], N: [], C: [] }, flat
       geoCaja(cx, cz, 16.5, 1.6, 3.35, 3.55, ang, tono(0xb8bcc0), out);   /* techo con los equipos */
       if (k === 0 || k === 5) { const e = k === 0 ? A : B; geoCaja(e[0] * 0.97 + cx * 0.03, e[1] * 0.97 + cz * 0.03, 0.4, 2.0, 1.9, 2.95, ang, tono(0x1c2229), out); } } }
   return geoFin(out); }
+/* 22-dic (Carlos: «veo problemas en el suelo de Madrid Río»): praderas y asfaltos de los hitos con textura (foto del césped del jardín y grano de asfalto con parches), en vez de color plano */
+let MSUE22 = {}; function matSuelo22(ces) { if (MSUE22[ces]) return MSUE22[ces]; let t; if (ces) t = new THREE.TextureLoader().load('recursos/jardin/cesped.jpg'); else { const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'); g.fillStyle = '#5f6063'; g.fillRect(0, 0, 256, 256); let s = 7; const r = () => (s = (s * 16807) % 2147483647) / 2147483647; for (let i = 0; i < 5200; i++) { const v = 62 + r() * 62; g.fillStyle = `rgb(${v},${v},${v + 3})`; g.fillRect(r() * 256, r() * 256, 1.6, 1.6); } g.strokeStyle = 'rgba(30,30,32,.5)'; g.lineWidth = 1.2; for (let k = 0; k < 5; k++) { let x = r() * 256, y = r() * 256; g.beginPath(); g.moveTo(x, y); for (let j = 0; j < 9; j++) { x += (r() - 0.5) * 50; y += (r() - 0.5) * 50; g.lineTo(x, y); } g.stroke(); } t = new THREE.CanvasTexture(c); }
+  t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; return MSUE22[ces] = new THREE.MeshLambertMaterial({ map: t, vertexColors: true, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }); }
 function geoSuelo(P, hR, sub, libre, huecos){ const M = obraMadrid(), off = sub === 'pavimento' ? 0.09 : (sub === 'asfalto' || sub === 'glorieta') ? 0.08 : 0.07;
   const densa = R => { const o = []; for (let i = 0; i < R.length; i++) { const a = R[i], b = R[(i + 1) % R.length], L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.ceil(L / 6)); for (let k = 0; k < n; k++) o.push([a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n]); } return o; };
   const C0 = densa(P), HO = (huecos || []).filter(h => h.length > 2).map(densa), V = C0.concat(...HO);
   let tr; try { tr = THREE.ShapeUtils.triangulateShape(C0.map(([x, z]) => new THREE.Vector2(x, z)), HO.map(h => h.map(([x, z]) => new THREE.Vector2(x, z)))); } catch (e) { return null; }
-  const base = sub === 'pavimento' ? [0.80, 0.78, 0.72] : (sub === 'asfalto' || sub === 'glorieta') ? [0.2, 0.205, 0.215] : [0.36, 0.54, 0.23];
+  const base = sub === 'pavimento' ? [0.80, 0.78, 0.72] : (sub === 'asfalto' || sub === 'glorieta') ? [0.62, 0.62, 0.64] : [0.86, 0.92, 0.80];   /* 22-dic: el césped lleva textura (antes, un verde plano) */
   const hp = new Map(), H = (x, z) => { const k = Math.round(x * 4) + ',' + Math.round(z * 4); if (!hp.has(k)) hp.set(k, hR(x, z) + off); return hp.get(k); };
   const pon = (a, b, c, n) => { const L = Math.max(Math.hypot(a[0] - b[0], a[1] - b[1]), Math.hypot(b[0] - c[0], b[1] - c[1]), Math.hypot(c[0] - a[0], c[1] - a[1]));
     if (L > 7 && n < 7) { const ab = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], bc = [(b[0] + c[0]) / 2, (b[1] + c[1]) / 2], ca = [(c[0] + a[0]) / 2, (c[1] + a[1]) / 2]; pon(a, ab, ca, n + 1); pon(ab, b, bc, n + 1); pon(ca, bc, c, n + 1); pon(ab, bc, ca, n + 1); return; }
@@ -824,9 +827,9 @@ window.hitosMotor = (function () {
           const g = h.tipo === 'suelo' ? geoSuelo(P, hR, h.sub, libre, h.huecos ? h.huecos.map(hh => loc(hh)) : null) : h.tipo === 'singular' ? geoSingular(h.sub, P, hR, loc([h.foco])[0]) : h.tipo === 'alcala' ? geoAlcala(P)
             : h.tipo === 'casetas' ? geoCasetas(P, hR, Math.round(Math.abs(h.lat * 1e6))) : h.tipo === 'lago' ? geoLago(P, hR) : h.tipo === 'estanque' ? geoEstanque(A, TAP.has('Monumento a Alfonso XII') ? null : Mo, hR) : h.tipo === 'cristal' ? geoCristal(P, A, hR)
             : h.tipo === 'verja' ? geoVerja(Ls, hR, null, puerta, apartar) : geoFuente(P, h.tipo, hR);
-          if (!g) return new THREE.Group(); const pav = h.tipo === 'suelo' && h.sub === 'pavimento'; if (pav) uvMundo(g, qx, qz, 1.2);
+          if (!g) return new THREE.Group(); const pav = h.tipo === 'suelo' && h.sub === 'pavimento'; if (pav) uvMundo(g, qx, qz, 1.2); else if (h.tipo === 'suelo') uvMundo(g, qx, qz, h.sub === 'cesped' ? 13 : 6);
           const m = pav ? (MATPAV = MATPAV || new THREE.MeshLambertMaterial({ map: texGranito(), side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }))
-            : h.tipo === 'suelo' ? (MATSUE = MATSUE || new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 })) : g.userData.obra ? matsObra() : mat();
+            : h.tipo === 'suelo' ? matSuelo22(h.sub === 'cesped') : g.userData.obra ? matsObra() : mat();
           return malla(g, m, base); };
       if (gen) out.push({ id: 'hito' + i + ':' + (h.nombre || h.tipo), x: X, y: Y, giro: 0, escala: 1, desp: 0, sonda: 20, abs: true, r, gen, tipo: h.tipo }); });
     if (api.soloMadrid) return out;

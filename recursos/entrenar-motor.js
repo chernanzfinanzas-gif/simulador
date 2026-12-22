@@ -43,6 +43,7 @@
   addEventListener('resize', () => { if (S.abierta) escalar(); });
   /* velocidad en llano para la distancia del .fit (la vieja no daba km en bloques: así el resumen tiene algo razonable) */
   function velLlano(w) { const m = ((window.Rodar && Rodar.kg) || 80) + 9.8, cda = (window.Rodar && Rodar.cda) || 0.4; let v = 8; for (let i = 0; i < 20; i++) { const f = 0.5 * 1.225 * cda * v * v * v + 0.004 * m * 9.81 * v - (w || 0), d = 1.5 * 1.225 * cda * v * v + 0.004 * m * 9.81; v = Math.max(0, v - f / d); } return w > 0 ? v : 0; }
+  window.velLlanoSim = velLlano;   /* 22-dic: la usa también el .fit de las carreras (crearFit) */
   function abrir(ses, vuelta) { const B = (ses.z && ses.z.bloques) || ses.bloques || []; if (!B.length) { aviso('La sesión no tiene bloques'); return; }
     Object.assign(S, { abierta: true, nombre: ses.titulo || ses.nombre || 'Sesión', cod: ses.cod || '', plan: ses.plan || null, bloques: B.map(b => Object.assign({}, b, { msgs: (b.msgs || []).map(m => Object.assign({}, m, { visto: false })) })), idx: 0, tBloque: 0, tTotal: 0,
       duracion: B.reduce((a, b) => a + b.dur, 0), sesgo: 100, pausa: false, pausaAuto: false, quieto: null, corriendo: true, reg: [], pot: [], pulso: [], tUlt: -1, G: null, ult: Date.now(), enviado: null, tEnv: 0, auto: false, ini: new Date(), vuelta: vuelta || null, escDesc: 0, dist: 0 });
