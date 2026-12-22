@@ -54,8 +54,8 @@ window.TRAB = { n: {}, max: {}, ult: null };
 <script src="recursos/piezas-elegidas.js?v=N3"></script>
 <script src="recursos/ventosilla.js?v=V3"></script>
 <script src="recursos/madrid-singulares.js?v=S1"></script>
-<script src="recursos/hitos.js?v=R76"></script>
-<script src="recursos/hitos-motor.js?v=H3suelo"></script>
+<script src="recursos/hitos.js?v=R76"></script><script src="recursos/hitos-parterres.js?v=2"></script>
+<script src="recursos/hitos-motor.js?v=H7celda"></script>
 <script src="recursos/sig-monumentos.js?v=S5"></script>
 <script src="recursos/arboles-motor.js?v=A26"></script>
 <script src="recursos/arboles-nuevos.js?v=AN13b"></script>
@@ -69,10 +69,10 @@ window.TRAB = { n: {}, max: {}, ult: null };
 <script src="recursos/veh-gen.js?v=VG17"></script>
 <script src="recursos/vehiculos-motor.js?v=T16"></script>
 <script src="recursos/pieles.js?v=P1"></script>
-<script src="recursos/mundo-motor.js?v=M239vis"></script>
+<script src="recursos/mundo-motor.js?v=M244"></script>
 <script src="recursos/monumentos.js?v=N6"></script>
 <script src="recursos/metropolitano.js?v=ME4"></script>
-<script src="recursos/bernabeu.js?v=BE1"></script><script src="recursos/iglesias-gemini.js?v=IG1"></script><script src="recursos/cocheras-metro.js?v=CO1"></script><script src="recursos/principe-pio.js?v=PP1"></script><script src="recursos/palacio-real.js?v=PR1"></script>
+<script src="recursos/bernabeu.js?v=BE1"></script><script src="recursos/iglesias-gemini.js?v=IG1"></script><script src="recursos/cocheras-metro.js?v=CO1"></script><script src="recursos/principe-pio.js?v=PP2"></script><script src="recursos/palacio-real.js?v=PR1"></script><script src="recursos/hitos-tapa.js?v=HT2"></script><script src="recursos/madrid-gemini.js?v=MG1"></script>
 <script src="recursos/peso-app.js?v=P1"></script>
 <script src="recursos/peso-menu-motor.js?v=PM1"></script>
 <script src="recursos/rodar-motor.js?v=M9b"></script>
@@ -131,7 +131,7 @@ window.TRAB = { n: {}, max: {}, ult: null };
         sk.update = function () { mi.copy(o.matrixWorld).invert(); for (let i = 0; i < this.bones.length; i++) { t.multiplyMatrices(mi, this.bones[i] ? this.bones[i].matrixWorld : o.matrixWorld).multiply(this.boneInverses[i]); t.toArray(this.boneMatrices, i * 16); } if (this.boneTexture) this.boneTexture.needsUpdate = true; }; }); } catch (e) { window.errorCiclista = String(e && e.stack || e).slice(0, 300); } })();
   /* CARTELES DE DESVÍO (Carlos, 4-dic): en cada cruce de 3 o más salidas, un cartel azul a la derecha 40 m antes, con la flecha, el pueblo al que lleva cada salida y los km (siguiendo la carretera, lo más recto posible). Datos: terreno/desvios.json */
   const DESV = { datos: null, hechos: new Map(), mat: new THREE.MeshLambertMaterial({ color: 0x8a8f96 }) };
-  fetch('terreno/desvios.json?v=22dic-sv').then(r => r.json()).then(d => { DESV.datos = d; DESV.salida = new Map(); for (const c of d) for (const s of c.s) if (s.dest) DESV.salida.set(s.t + '_' + s.e, s); }).catch(() => {});
+  fetch('terreno/desvios.json?v=22dic-sv2').then(r => r.json()).then(d => { DESV.datos = d; DESV.salida = new Map(); for (const c of d) for (const s of c.s) if (s.dest) DESV.salida.set(s.t + '_' + s.e, s); }).catch(() => {});
   DESV.enCarretera = true;   /* Carlos (4-dic): ventana flotante con las opciones a 150 m y, además, «el cartel no muy grande en el cruce para verlo visualmente» */
   function flecha(g) { const a = g * 180 / Math.PI; return Math.abs(a) < 25 ? '↑' : a > 0 ? (a > 110 ? '↰' : '←') : (a < -110 ? '↱' : '→'); }
   function panelDesvio(lineas) { const F = 'bold 84px system-ui, sans-serif', med = document.createElement('canvas').getContext('2d'); med.font = F; let ancho = 0; for (const l of lineas) ancho = Math.max(ancho, med.measureText(l[1]).width + med.measureText(l[2]).width); const W = Math.min(2048, Math.max(1024, Math.ceil(ancho + 260))), LH = 124, H = LH * lineas.length + 40, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d');
@@ -303,7 +303,7 @@ window.TRAB = { n: {}, max: {}, ult: null };
   window.PU = PU;
   /* ===== VÍAS Y TREN (Carlos, 4-dic: «vías rectas que no se adaptan al terreno… el tren aparezca por detrás y le adelante despacio con gente mirando por la ventana… paso a nivel con barreras… mejorar el tren») ===== */
   const TR = { lineas: null, celdas: new Map(), hechas: new Map(), pn: [], pnHechos: new Map(), tren: null, espera: 20, ultPN: new Set() };
-  Promise.all([fetch('terreno/vias-motor.json?v=22dic').then(r => r.json()), fetch('terreno/pasos-nivel.json?v=22dic-sv').then(r => r.json())]).then(([V, PN]) => {
+  Promise.all([fetch('terreno/vias-motor.json?v=22dic').then(r => r.json()), fetch('terreno/pasos-nivel.json?v=22dic-sv2').then(r => r.json())]).then(([V, PN]) => {
     TR.lineas = V.map(L => { const S = [0]; for (let k = 1; k < L.length; k++) S.push(S[k - 1] + Math.hypot(L[k][0] - L[k - 1][0], L[k][1] - L[k - 1][1])); return { P: L, S, L: S[S.length - 1] }; });
     TR.lineas.forEach((ln, li) => { let cel = null, ini = 0; const P = ln.P; const poner = (c, a, b) => { if (!TR.celdas.has(c)) TR.celdas.set(c, []); TR.celdas.get(c).push([li, a, b]); };
       for (let k = 0; k < P.length; k++) { const c = Math.floor(P[k][0] / 1000) + '_' + Math.floor(P[k][1] / 1000); if (c !== cel) { if (cel !== null) poner(cel, ini, k); cel = c; ini = Math.max(0, k - 1); } } if (cel !== null) poner(cel, ini, P.length - 1); });
@@ -603,7 +603,7 @@ window.TRAB = { n: {}, max: {}, ult: null };
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
       grupo.add(new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: COLPISTA[f] || 0xa07a4e, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -6 }))); k = b + 1; }
     esc.add(grupo); return grupo; }
-  fetch('terreno/circuitos-motor.json?v=22dic-sv').then(r => r.json()).then(L => { CIRC.lista = L;
+  fetch('terreno/circuitos-motor.json?v=22dic-sv2').then(r => r.json()).then(L => { CIRC.lista = L;
     }).catch(() => {});
   function trazo(P) { const S = [0]; for (let k = 1; k < P.length; k++) S.push(S[k - 1] + Math.hypot(P[k][0] - P[k - 1][0], P[k][1] - P[k - 1][1])); return { P, S, L: S[S.length - 1] || 0 }; }
   /* 10-dic (Carlos: «la pista del ciclocross de Prádena está debajo del pavimento mucho rato»): la altura guardada del circuito no es la de las calles que se dibujan.

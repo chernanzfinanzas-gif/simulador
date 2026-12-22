@@ -39,6 +39,8 @@
     const cuerpo = (u0, v0, u1, v1, h) => { pared('bla', [u0, v0], [u1, v0], z0, h, 5.5); pared('bla', [u1, v0], [u1, v1], z0, h, 5.5); pared('bla', [u1, v1], [u0, v1], z0, h, 5.5); pared('bla', [u0, v1], [u0, v0], z0, h, 5.5); };
     cuerpo(U0 - 3, e0, U1 + 3, e1, HE); tej(U0 - 3.4, e0 - 0.4, U1 + 3.4, e1 + 0.2, z0 + HE, 3.2, 4); for (const u of [U0 + 5, UC, U1 - 5]) { cuerpo(u - 9, e0 - 1.8, u + 9, e1, HE + 4.5); tej(u - 9.4, e0 - 2.2, u + 9.4, e1 + 0.2, z0 + HE + 4.5, 5.5, 3.2); }
     quad('rel', W(UC - 1.7, e0 - 1.9, z0 + HE + 0.6), W(UC + 1.7, e0 - 1.9, z0 + HE + 0.6), W(UC + 1.7, e0 - 1.9, z0 + HE + 4), W(UC - 1.7, e0 - 1.9, z0 + HE + 4));
+    /* explanada delante de la estación, pegada al terreno */
+    { const v1 = e0 + 0.5, v0 = e0 - 30, n = 5, h = (u, v) => { const z = zv(u, v); return (z == null ? z0 : z) + 0.07; }; for (let u = U0 - 10; u < U1 + 12; u += n) for (let v = v0; v < v1; v += n) { const w = Math.min(v1, v + n); quad('and', W(u, v, h(u, v)), W(u + n, v, h(u + n, v)), W(u + n, w, h(u + n, w)), W(u, w, h(u, w)), 0, 2, 0, 2); } }
     for (const k in B) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(B[k].p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(B[k].u, 2)); g.computeVertexNormals(); const me = new THREE.Mesh(g, m[k]); me.name = 'principe pio ' + k; me.receiveShadow = true; me.castShadow = k !== 'vid'; if (k === 'vid') me.renderOrder = 3; if (k === 'luz') me.onBeforeRender = () => { const f = window.v3 && v3.focoNoche; m.luz.emissiveIntensity = f > 0 ? 1.2 * f : 0; }; G.add(me); }
     return G; }
   const lista0 = SIGMON.lista, tapa0 = SIGMON.tapa, ZON = [-120, -85, -50, -15, 10].map(u => [...mundo(u, 20), 38]);
