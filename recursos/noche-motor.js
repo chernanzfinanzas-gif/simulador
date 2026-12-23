@@ -10,17 +10,23 @@
   const LUZ = `
   if (uNoc > 0.01) { vec3 wN = cameraPosition - transpose(mat3(viewMatrix)) * vViewPosition; vec2 uN = (wN.xz - uLO.xy) / ${(N * M).toFixed(1)}; vec3 cal = vec3(1.0, 0.70, 0.38); float nI = 0.0, dh = 0.0;
     if (uN.x > 0.0 && uN.x < 1.0 && uN.y > 0.0 && uN.y < 1.0) { vec4 tN = texture2D(uLam, uN); dh = wN.y - (tN.g * 255.0 + uLO.z); vec2 bN = min(uN, 1.0 - uN); nI = tN.r * smoothstep(0.0, 0.06, min(bN.x, bN.y)) * exp(-max(dh - 4.0, 0.0) / 4.5); }
+    /* 23-dic (Carlos, Segovia: una bola blanca en la pared): el foco de la bici y las farolas, a dos metros de una fachada, la quemaban; la luz sobre cada cosa tiene un tope suave */
+    { vec3 rL = outgoingLight / max(diffuseColor.rgb, vec3(0.02)); float mL = max(rL.r, max(rL.g, rL.b)); if (mL > 0.8) outgoingLight *= mix(1.0, (0.8 + (mL - 0.8) / (1.0 + (mL - 0.8) * 1.6)) / mL, uNoc); }
     outgoingLight += diffuseColor.rgb * cal * uNoc * (nI * 2.3 + uCiu);
     #ifdef NOCHE_FACHADA
       vec3 gN = transpose(mat3(viewMatrix)) * normalize(vNormal); if (abs(gN.y) < 0.3) { float lN = dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1)); vec2 tg = floor(normalize(vec2(-gN.z, gN.x) + 1e-5) * 64.0 + 0.5) / 64.0; vec2 cN = vec2(floor(dot(wN.xz, tg) / 2.9), floor(wN.y / 3.3)); float hN = fract(sin(dot(cN + floor(tg * 7.0 + 0.37), vec2(127.1, 311.7))) * 43758.5453);
-        float vN = (1.0 - smoothstep(0.05, 0.13, lN)) * step(hN, 0.34); outgoingLight += vN * uNoc * mix(vec3(1.0, 0.62, 0.27), vec3(1.0, 0.86, 0.62), fract(hN * 37.0)) * (0.30 + 0.5 * fract(hN * 91.0)); }
+        float vN = (1.0 - smoothstep(0.05, 0.13, lN)) * step(hN, 0.34);
+        #ifdef NOCHE_HUECO
+        if (gHueco > -0.5) vN = gHueco * (0.35 + 0.65 * (1.0 - smoothstep(0.06, 0.30, lN))) * step(hN, 0.34);   /* 23-dic: solo los huecos de la foto (zonas oscuras de medio metro), no las juntas del ladrillo ni la forja */
+        #endif
+        outgoingLight += vN * uNoc * mix(vec3(1.0, 0.62, 0.27), vec3(1.0, 0.86, 0.62), fract(hN * 37.0)) * (0.30 + 0.5 * fract(hN * 91.0)); }
     #endif
   }
 `;
-  const parche = (m, sh) => { const f = sh.fragmentShader; if (!f || f.indexOf('uNoc') >= 0 || f.indexOf('#include <opaque_fragment>') < 0) return;
+  const parche = (m, sh) => { const f = sh.fragmentShader; if (!f || f.indexOf('uniform float uNoc') >= 0 || f.indexOf('#include <opaque_fragment>') < 0) return;
     if (m.name === 'postal-arbol') { sh.uniforms.uNoc = U.uNoc; sh.uniforms.uLP = U.uLP; sh.fragmentShader = 'uniform vec3 uLP; uniform float uNoc;\n' + f.replace('#include <opaque_fragment>', 'outgoingLight *= uLP;\n#include <opaque_fragment>'); return; }
     if (!/lights_(lambert|phong|physical)_pars_fragment/.test(f)) return; for (const k of ['uLam', 'uLO', 'uNoc', 'uCiu']) sh.uniforms[k] = U[k];
-    sh.fragmentShader = (m.name === 'fachada' ? '#define NOCHE_FACHADA\n' : '') + CAB + f.replace('#include <opaque_fragment>', LUZ + '#include <opaque_fragment>'); };
+    sh.fragmentShader = (m.name === 'fachada' ? '#define NOCHE_FACHADA\n' + (f.indexOf('gHueco') >= 0 ? '#define NOCHE_HUECO\n' : '') : '') + CAB + f.replace('#include <opaque_fragment>', LUZ + '#include <opaque_fragment>'); };
   const PR = THREE.Material.prototype, W = new WeakMap(), hacer = (m, fn) => { const w = function (sh, r) { if (fn) fn.call(m, sh, r); parche(m, sh); }; w._o = fn; W.set(m, w); return w; };
   Object.defineProperty(PR, 'onBeforeCompile', { configurable: true, get() { return W.get(this) || hacer(this, null); }, set(fn) { hacer(this, fn && fn._o !== undefined ? fn._o : fn); } });
   PR.customProgramCacheKey = function () { const w = W.get(this), n = this.name; return (w && w._o ? w._o.toString() : '') + (n === 'fachada' || n === 'postal-arbol' ? n : ''); };
@@ -36,7 +42,7 @@
     const cv = document.createElement('canvas'); cv.width = cv.height = 64; const c = cv.getContext('2d'), g = c.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(255,240,205,1)'); g.addColorStop(.12, 'rgba(255,214,140,.75)'); g.addColorStop(.4, 'rgba(255,170,80,.18)'); g.addColorStop(1, 'rgba(255,150,60,0)'); c.fillStyle = g; c.fillRect(0, 0, 64, 64); const t = new THREE.CanvasTexture(cv);
     HAL = new THREE.PointsMaterial({ map: t, size: 5, sizeAttenuation: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0, fog: true }); }
   const alt = (x, y) => { let z = null; try { z = window.ALTO_PISO ? ALTO_PISO(x, y) : null; if (z == null) z = C5.sueloVis(x, y); } catch (e) {} return z; };
-  function rehacer(X, Y) { if (!GEO) modelo(); const L = cercaDe(X, Y, 520).map(q => [q[0], q[1], alt(q[0], q[1]), 0]).filter(q => q[2] != null), pro = L.length; if (C5._FAR) for (const F of C5._FAR.values()) for (const q of F) if (Math.hypot(q[0] - X, q[1] - Y) < 520) L.push([q[0] - Math.cos(q[3]) * 1.05, q[1] - Math.sin(q[3]) * 1.05, q[2], 1]);
+  function rehacer(X, Y) { if (!GEO) modelo(); if (window.FAROLAS_EXTRA && !FAROLAS_EXTRA.hecho) { const E = FAROLAS_EXTRA; E.hecho = true; for (let i = 0; i + 1 < E.length; i += 2) { const x = E[i] / 2, y = E[i + 1] / 2, k = Math.floor(x / CG) + '_' + Math.floor(y / CG); (GR.get(k) || GR.set(k, []).get(k)).push([x, y]); } }   /* 23-dic: las de Segovia (calles-segovia.js) */ const L = cercaDe(X, Y, 520).map(q => [q[0], q[1], alt(q[0], q[1]), 0]).filter(q => q[2] != null), pro = L.length; if (C5._FAR) for (const F of C5._FAR.values()) for (const q of F) if (Math.hypot(q[0] - X, q[1] - Y) < 520) L.push([q[0] - Math.cos(q[3]) * 1.05, q[1] - Math.sin(q[3]) * 1.05, q[2], 1]);
     if (G) { v3.escena.remove(G); G.traverse(o => { if (o.isInstancedMesh) o.dispose(); }); } G = new THREE.Group(); G.name = 'farolas de Madrid'; const m4 = new THREE.Matrix4();
     if (pro) for (const [g, m] of [[GEO[0], MF], [GEO[1], MC]]) { const im = new THREE.InstancedMesh(g, m, pro); for (let i = 0; i < pro; i++) im.setMatrixAt(i, m4.makeTranslation(L[i][0], L[i][2], -L[i][1])); im.computeBoundingSphere(); im.castShadow = false; G.add(im); }
     /* halos: los de cerca y los de Madrid hasta 2,6 km */

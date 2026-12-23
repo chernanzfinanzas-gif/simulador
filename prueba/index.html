@@ -49,18 +49,18 @@ window.TRAB = { n: {}, max: {}, ult: null };
     return si(function () { const t0 = performance.now(); try { return f.apply(this, arguments); } finally { const d = performance.now() - t0; if (d > 8) { TRAB.n[nm] = (TRAB.n[nm] || 0) + 1; TRAB.max[nm] = Math.max(TRAB.max[nm] || 0, Math.round(d)); TRAB.ult = nm + ' ' + Math.round(d) + ' ms'; } } }, ms, ...r); }; })();
 </script>
 <script src="recursos/sync-motor.js?v=SY1"></script>   <!-- 11-dic: tus salidas al repositorio privado, como el viejo -->
-<script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script><script src="recursos/red-prueba.js?v=1"></script><script src="recursos/noche-motor.js?v=N1"></script>
+<script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script><script src="recursos/noche-motor.js?v=N3"></script>
 <script src="recursos/texturas.js?v=N2"></script>
 <script src="recursos/lugares.js?v=N2"></script>
 <script src="recursos/piezas-elegidas.js?v=N3"></script>
 <script src="recursos/ventosilla.js?v=V3"></script>
 <script src="recursos/madrid-singulares.js?v=S2"></script>
-<script src="recursos/hitos.js?v=R76"></script><script src="recursos/hitos-parterres.js?v=2"></script><script src="recursos/calles-unidas.js?v=CU3"></script>
-<script src="recursos/hitos-motor.js?v=H13toros"></script>
+<script src="recursos/hitos.js?v=R76"></script><script src="recursos/hitos-parterres.js?v=2"></script><script src="recursos/calles-unidas.js?v=CU3"></script><script src="recursos/calles-segovia.js?v=CS3"></script>
+<script src="recursos/hitos-motor.js?v=H14seg"></script>
 <script src="recursos/sig-monumentos.js?v=S5"></script>
 <script src="recursos/arboles-motor.js?v=A28"></script>
 <script src="recursos/arboles-nuevos.js?v=AN14noche"></script>
-<script src="recursos/decorados.js?v=D7"></script>
+<script src="recursos/decorados.js?v=D8"></script>
 <script src="recursos/cielo-motor.js?v=Q1"></script>
 <script src="recursos/aparatos-motor.js?v=B5"></script>
 <script src="recursos/aparato-prueba-motor.js?v=AP8"></script>
@@ -70,21 +70,21 @@ window.TRAB = { n: {}, max: {}, ult: null };
 <script src="recursos/veh-gen.js?v=VG17"></script>
 <script src="recursos/vehiculos-motor.js?v=T16"></script>
 <script src="recursos/pieles.js?v=P1"></script>
-<script src="prueba/mundo-motor.js?v=P78casco"></script>
+<script src="prueba/mundo-motor.js?v=P87segovia"></script>
 <script src="recursos/monumentos.js?v=N6"></script>
 <script src="recursos/metropolitano.js?v=ME4"></script>
-<script src="recursos/bernabeu.js?v=BE1"></script><script src="recursos/iglesias-gemini.js?v=IG1"></script><script src="recursos/cocheras-metro.js?v=CO1"></script><script src="recursos/principe-pio.js?v=PP2"></script><script src="recursos/palacio-real.js?v=PR1"></script><script src="recursos/hitos-tapa.js?v=HT3"></script><script src="recursos/madrid-gemini.js?v=MG2"></script><script src="recursos/cibeles-gemini.js?v=CB3"></script><script src="recursos/granvia-gemini.js?v=GV2"></script><script src="recursos/retiro-gemini.js?v=RT1"></script><script src="recursos/playa-vias.js?v=PV1"></script><script src="recursos/segovia.js?v=SG2"></script>
+<script src="recursos/bernabeu.js?v=BE1"></script><script src="recursos/iglesias-gemini.js?v=IG1"></script><script src="recursos/cocheras-metro.js?v=CO1"></script><script src="recursos/principe-pio.js?v=PP2"></script><script src="recursos/palacio-real.js?v=PR1"></script><script src="recursos/hitos-tapa.js?v=HT3"></script><script src="recursos/madrid-gemini.js?v=MG2"></script><script src="recursos/cibeles-gemini.js?v=CB3"></script><script src="recursos/granvia-gemini.js?v=GV2"></script><script src="recursos/retiro-gemini.js?v=RT1"></script><script src="recursos/segovia.js?v=SG2"></script><script src="recursos/segovia-gemini.js?v=SE3"></script><script src="recursos/segovia-iglesias.js?v=SI2"></script><script src="recursos/segovia-acueducto.js?v=SA2"></script><script src="recursos/segovia-conventos.js?v=SN1"></script><script src="recursos/segovia-estacion.js?v=ES2"></script><script src="recursos/relleno-recorte.js?v=RR1"></script><script src="recursos/segovia-plazamayor.js?v=PM1"></script><script src="recursos/segovia-plazas.js?v=PZ2"></script>
 <script src="recursos/peso-app.js?v=P1"></script>
 <script src="recursos/peso-menu-motor.js?v=PM1"></script>
 <script src="recursos/rodar-motor.js?v=RM23dic"></script>
-<script src="prueba/gente-motor.js?v=GM11"></script>
+<script src="prueba/gente-motor.js?v=GM12"></script>
 <script src="recursos/tramo-motor.js?v=TR12"></script>
 <script src="recursos/narrador-motor.js?v=N6"></script>
 <script src="recursos/cultivos.js?v=CU4"></script>
 <script src="recursos/sitios-gen.js?v=SI1"></script>
 <script src="recursos/singulares-motor.js?v=SG6"></script>
 <script src="recursos/sitios-cartel-motor.js?v=SC1"></script>
-<script src="recursos/senales-motor.js?v=SE3"></script>
+<script src="recursos/senales-motor.js?v=SE5"></script>
 <script src="recursos/hojas-motor.js?v=HO1"></script>
 <script src="recursos/viento-motor.js?v=VI1"></script>
 </head><body>
@@ -114,7 +114,7 @@ window.TRAB = { n: {}, max: {}, ult: null };
   } const hemi = new THREE.HemisphereLight(0xcfe3f5, 0x5a5040, 0.9); esc.add(hemi);
   /* 6-dic: cielo con hora, estrellas, luna, nubes, niebla y lluvia (recursos/cielo-motor.js) */ try { window.CIELO_LUCES = { sol, hemi }; CIELO.iniciar({ esc, cam, sol, hemi }); } catch (e) { window.errorCielo = String(e); }
   addEventListener('resize', () => { r.setSize(innerWidth, innerHeight); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); });
-  window.LIMPIA = true; window.capaOn = k => ({ pueblos: true, usos: true, monumentosR: true, pavimento: false, arboles: true })[k] === true;   /* 5-dic: pueblos (por ahora sólo Sigüenza, con la red nueva) y monumentos; el pavimento de las ciudades, cuando tengan edificios */   /* 5-dic: usos del suelo de nuevo, con textura por uso (sin nieve ni flores) */   /* MOTOR: sin usos del suelo ni estaciones (Carlos, 4-dic: «ayer no lo tenía»)   /* MOTOR: sin pueblos ni monumentos (van después, uno a uno) */
+  window.LIMPIA = true; window.CAPAS_ON = { pueblos: true, usos: true, monumentosR: true, pavimento: false, arboles: true }; window.capaOn = k => CAPAS_ON[k] === true;   /* 5-dic: pueblos (por ahora sólo Sigüenza, con la red nueva) y monumentos; el pavimento de las ciudades, cuando tengan edificios */   /* 5-dic: usos del suelo de nuevo, con textura por uso (sin nieve ni flores) */   /* MOTOR: sin usos del suelo ni estaciones (Carlos, 4-dic: «ayer no lo tenía»)   /* MOTOR: sin pueblos ni monumentos (van después, uno a uno) */
   await C5.cargar(); const M = C5.meta();
   const aXZ = (la, lo) => ({ x: (lo - M.origen[1]) * M.kx, z: -(la - M.origen[0]) * M.ky });
   window.v3 = { escena: esc, cam, r, aXZ, activo: true, c5: true, siluetas: [] };
@@ -164,7 +164,7 @@ window.TRAB = { n: {}, max: {}, ult: null };
   const MAPA = { modo: 0, cv: null, fondo: null, bb: null, tes: new Map() };
   MAPA.alternar = () => { if (MAPA.cv) MAPA.cv.style.visibility = ''; if (MAPA.modo >= 4 && !MAPA.elegir && MAPA.cv && MAPA.cv.style.display === 'block') { MAPA.cerrar(); return; }   /* 6-dic (Carlos: «el mapa cuando sale no se oculta»): después del mapa entero, K lo esconde */ MAPA.ancho = null; if (!MAPA.elegir) MAPA.centro = null; MAPA.modo = MAPA.modo >= 4 ? 1 : MAPA.modo + 1;   /* K: 1 km · 3 km · 8 km · mapa entero (rutas libres); con recorrido fijado serán 3 niveles */ if (!MAPA.cv) { const c = document.createElement('canvas'); c.width = c.height = 440; c.style.cssText = 'position:fixed;left:12px;bottom:56px;width:440px;height:440px;border-radius:12px;border:2px solid #fff;background:#0d1117e8;z-index:11;box-shadow:0 4px 18px #0007'; document.body.appendChild(c); MAPA.cv = c; } MAPA.cv.style.display = 'block'; MAPA.pintar(); };
   MAPA.cerrar = () => { MAPA.modo = 0; if (MAPA.cv) MAPA.cv.style.display = 'none'; };
-  const COLMAPA = { 0: '#e0302a', 1: '#1d5fd6', 2: '#c07a10', 4: '#a0520f' };   /* sobre el mapa del IGN: asfalto azul, tierra marrón, bici rojo */
+  const COLMAPA = { 0: '#e0302a', 1: '#1d5fd6', 2: '#c07a10', 4: '#a0520f', 6: '#8a2be2' };   /* sobre el mapa del IGN: asfalto azul, tierra marrón, bici rojo, adoquín violeta (23-dic: salía gris claro y no se veía) */
   MAPA.pintar = () => { if (!MAPA.modo || !MAPA.cv || !C5.red) return; const R = C5.red().aristas, g = MAPA.cv.getContext('2d'), N = 440; g.clearRect(0, 0, N, N);
     if (!MAPA.bb) { let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const a of R) for (const p of a.p) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); } MAPA.bb = [x0, y0, x1, y1]; }
     if (!MAPA.elegir && !MAPA.sel && Rodar.pos && Date.now() - (MAPA.tToque || 0) > 10000) MAPA.centro = null;   /* 6-dic (Carlos: «el mapa ahora no marca por dónde voy» / «no me deja desplazar el mapa»): rodando, a los 10 s sin tocar el mapa vuelve a seguirte; mientras lo mueves o eliges, no */
@@ -181,7 +181,7 @@ window.TRAB = { n: {}, max: {}, ult: null };
         if (im.complete && im.naturalWidth) { const xa = X((txLo(i) - o[1]) * Me.kx), xb = X((txLo(i + 1) - o[1]) * Me.kx), ya = Y((tyLa(j) - o[0]) * Me.ky), yb = Y((tyLa(j + 1) - o[0]) * Me.ky); g.globalAlpha = 0.95; g.filter = 'grayscale(1) contrast(0.85) brightness(1.08)'; g.drawImage(im, xa, ya, xb - xa + 0.5, yb - ya + 0.5); g.filter = 'none'; g.globalAlpha = 1;   /* el mapa del IGN en grises: las rutas destacan */ } } } catch (e) { MAPA.errorIGN = String(e).slice(0, 160); }
     g.lineCap = g.lineJoin = 'round';
     for (const a of R) { const P = a.p; if (MM <= 3) { let cerca = false; for (let k = 0; k < P.length; k += 8) if (Math.abs(P[k][0] - cx) < lim && Math.abs(P[k][1] - cy) < lim) { cerca = true; break; } if (!cerca) continue; }
-      g.globalAlpha = 0.85; g.strokeStyle = COLMAPA[P[0][3]] || '#d6dbe1'; g.lineWidth = MM <= 2 ? (P[0][3] === 1 ? 5 : 3.5) : MM === 3 ? 2.6 : 1.6; g.beginPath(); const paso = MM <= 3 ? 1 : 4; for (let k = 0; k < P.length; k += paso) { const x = X(P[k][0]), y = Y(P[k][1]); k ? g.lineTo(x, y) : g.moveTo(x, y); } const u = P[P.length - 1]; g.lineTo(X(u[0]), Y(u[1])); g.stroke(); }
+      g.globalAlpha = 0.85; g.strokeStyle = COLMAPA[P[P.length >> 1][3]] || '#d6dbe1'; g.lineWidth = MM <= 2 ? (P[0][3] === 1 || P[0][3] === 6 ? 5 : 3.5) : MM === 3 ? 2.6 : 1.6; g.beginPath(); const paso = MM <= 3 ? 1 : 4; for (let k = 0; k < P.length; k += paso) { const x = X(P[k][0]), y = Y(P[k][1]); k ? g.lineTo(x, y) : g.moveTo(x, y); } const u = P[P.length - 1]; g.lineTo(X(u[0]), Y(u[1])); g.stroke(); }
     /* 5-dic (Carlos: «el de Prádena no se ve en el mapa»): pistas de los circuitos a trazos, entradas en azul y el circuito que ruedas en naranja */
     if (window.CIRC && CIRC.lista) { const lim2 = MM <= 3 ? [0, 1000, 3000, 8000][MM] * 0.75 : 1e9;
       if (CIRC.activo && CIRC.P) { g.globalAlpha = 0.9; g.strokeStyle = '#ff8a00'; g.lineWidth = MM <= 2 ? 6 : 3.5; g.setLineDash([]); g.beginPath(); CIRC.P.forEach((q, k) => { const x = X(q[0]), y = Y(q[1]); k ? g.lineTo(x, y) : g.moveTo(x, y); }); if (!(CIRC.c && CIRC.c.lineal)) g.closePath(); g.stroke(); }   /* 9-dic (Carlos, Canencia Sur: «no sé qué es esa raya recta»): una ruta de ida no se cierra: unía la meta con la salida en línea recta */
@@ -1145,7 +1145,7 @@ window.TRAB = { n: {}, max: {}, ult: null };
     fondoIGN(g, W, H, cx, cy, esc, () => { if (cv.isConnected) miniMapa(cv); });
     const X = x => W / 2 + (x - cx) * esc, Y = y => H / 2 - (y - cy) * esc;
     try { for (const a of C5.red().aristas) { const q = a.p; if (!q.length) continue; let dentro = false; for (let i = 0; i < q.length; i += 8) if (Math.abs(q[i][0] - cx) < lado / 2 && Math.abs(q[i][1] - cy) < lado / 2) { dentro = true; break; } if (!dentro) continue;
-        g.beginPath(); q.forEach((pt, i) => i ? g.lineTo(X(pt[0]), Y(pt[1])) : g.moveTo(X(pt[0]), Y(pt[1]))); g.globalAlpha = 0.85; g.strokeStyle = q[0][3] === 1 ? '#1d5fd6' : q[0][3] === 2 || q[0][3] === 4 ? '#c07a10' : '#e0302a'; g.lineWidth = 2.5; g.stroke(); g.globalAlpha = 1; } } catch (e) {}
+        g.beginPath(); q.forEach((pt, i) => i ? g.lineTo(X(pt[0]), Y(pt[1])) : g.moveTo(X(pt[0]), Y(pt[1]))); g.globalAlpha = 0.85; g.strokeStyle = q[0][3] === 1 ? '#1d5fd6' : q[0][3] === 6 ? '#8a2be2' : q[0][3] === 2 || q[0][3] === 4 ? '#c07a10' : '#e0302a'; g.lineWidth = 2.5; g.stroke(); g.globalAlpha = 1; } } catch (e) {}
     g.beginPath(); P.forEach((pt, i) => i ? g.lineTo(X(pt[0]), Y(pt[1])) : g.moveTo(X(pt[0]), Y(pt[1]))); g.strokeStyle = '#0d1014'; g.lineWidth = 12; g.lineJoin = 'round'; g.stroke(); g.strokeStyle = hasta != null ? '#6f7d33' : '#c6f432'; g.lineWidth = 6; g.stroke();
     if (hasta != null) recorridoHasta(g, P, hasta, X, Y, 8, 14);   /* 9-dic: lo recorrido hasta donde está el ratón en el perfil */
     const a0 = P[0], a1 = P[P.length - 1]; g.beginPath(); g.arc(X(a0[0]), Y(a0[1]), 12, 0, 7); g.fillStyle = '#3ddc6b'; g.fill(); g.lineWidth = 3; g.strokeStyle = '#0d1014'; g.stroke();

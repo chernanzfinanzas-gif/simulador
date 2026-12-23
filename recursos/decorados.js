@@ -23,21 +23,22 @@ window.DECORADOS = (function () {
       im.getMatrixAt(i, M); M.decompose(p, q, s); p.y += zs - z0; M.compose(p, q, s); im.setMatrixAt(i, M); n++; } im.instanceMatrix.needsUpdate = true; }); return n; }
   function instanciar(G, lista, nombre) { const out = new (T().Group)(); out.name = nombre; if (!lista.length) return out; const M = new (T().Matrix4)(), Q = new (T().Quaternion)(), V = new (T().Vector3)(), S = new (T().Vector3)(1, 1, 1), E = new (T().Vector3)(0, 1, 0);
     for (const me of G.children) { const im = new (T().InstancedMesh)(me.geometry, me.material, lista.length); me.updateMatrix(); lista.forEach(([x, z, y, ry], i) => { Q.setFromAxisAngle(E, ry || 0); V.set(x, z, -y); M.compose(V, Q, S).multiply(me.matrix); im.setMatrixAt(i, M); }); im.userData.base = lista.map(([x, z, y]) => [x, y, z]); im.castShadow = true; im.receiveShadow = true; out.add(im); } return out; }
-  function pueblo(P, alt) { if (!P.patio || P.decorado) return null; P.decorado = true; const nx = P.nx, ny = P.ny, N = nx * ny, casa = new Uint8Array(N);
-    /* 15-dic (km 1,4 de Vicálvaro: árboles y bancos de plaza dentro de un bloque): el suelo de patio que pisa un bloque del relleno de Madrid no se decora */ try { if (window.C5 && C5.enEdificioL) { let nQ = 0; for (let k = 0; k < N; k++) if (P.patio[k] && C5.enEdificioL(P.x0 + (k % nx) + 0.5, P.y0 + Math.floor(k / nx) + 0.5)) { P.patio[k] = 0; nQ++; } P.patioBajoBloque = nQ; } } catch (e) {}
+  /* 23-dic: por partes (cada yield puede ceder el paso al dibujo; mundo-motor.js) */ function pueblo(P, alt) { let q; const it = puebloG(P, alt); while (!(q = it.next()).done); return q.value; }
+  function* puebloG(P, alt) { if (!P.patio || P.decorado) return null; P.decorado = true; const nx = P.nx, ny = P.ny, N = nx * ny, casa = new Uint8Array(N);
+    /* 15-dic (km 1,4 de Vicálvaro: árboles y bancos de plaza dentro de un bloque): el suelo de patio que pisa un bloque del relleno de Madrid no se decora */ try { if (window.C5 && C5.enEdificioL) { let nQ = 0; for (let k0 = 0; k0 < N; k0 += 4096) { yield; for (let k = k0, k1 = Math.min(N, k0 + 4096); k < k1; k++) if (P.patio[k] && C5.enEdificioL(P.x0 + (k % nx) + 0.5, P.y0 + Math.floor(k / nx) + 0.5)) { P.patio[k] = 0; nQ++; } } P.patioBajoBloque = nQ; } } catch (e) {}
     /* casas (con 2 m de margen) */
-    for (const c of (P.casas || [])) { const p = c.p; if (!p || p.length < 3) continue; let a0 = 1e9, a1 = -1e9, b0 = 1e9, b1 = -1e9; for (const q of p) { a0 = Math.min(a0, q[0]); a1 = Math.max(a1, q[0]); b0 = Math.min(b0, q[1]); b1 = Math.max(b1, q[1]); }
+    for (const c of (P.casas || [])) { yield; const p = c.p; if (!p || p.length < 3) continue; let a0 = 1e9, a1 = -1e9, b0 = 1e9, b1 = -1e9; for (const q of p) { a0 = Math.min(a0, q[0]); a1 = Math.max(a1, q[0]); b0 = Math.min(b0, q[1]); b1 = Math.max(b1, q[1]); }
       const i0 = Math.max(0, Math.floor(a0 - P.x0) - 2), i1 = Math.min(nx - 1, Math.ceil(a1 - P.x0) + 2), j0 = Math.max(0, Math.floor(b0 - P.y0) - 2), j1 = Math.min(ny - 1, Math.ceil(b1 - P.y0) + 2);
       for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const x = P.x0 + i + 0.5, y = P.y0 + j + 0.5; let dentro = false; for (let a = 0, b = p.length - 1; a < p.length; b = a++) { const [xa, ya] = p[a], [xb, yb] = p[b]; if ((ya > y) !== (yb > y) && x < (xb - xa) * (y - ya) / (yb - ya) + xa) dentro = !dentro; }
         if (dentro) for (let dj = -2; dj <= 2; dj++) for (let di = -2; di <= 2; di++) { const ii = i + di, jj = j + dj; if (ii >= 0 && jj >= 0 && ii < nx && jj < ny) casa[jj * nx + ii] = 1; } } }
     /* manchas de patio libre */
-    const lab = new Int32Array(N).fill(-1), manchas = []; for (let k = 0; k < N; k++) { if (lab[k] >= 0 || P.patio[k] !== 1 || casa[k] || P.h[k] < 0) continue; const id = manchas.length, cel = [k]; lab[k] = id;
+    const lab = new Int32Array(N).fill(-1), manchas = []; for (let k0 = 0; k0 < N; k0 += 8192, yield) for (let k = k0, k1 = Math.min(N, k0 + 8192); k < k1; k++) { if (lab[k] >= 0 || P.patio[k] !== 1 || casa[k] || P.h[k] < 0) continue; const id = manchas.length, cel = [k]; lab[k] = id;
       let calle = false; for (let q = 0; q < cel.length; q++) { const c = cel[q], i = c % nx, j = (c - i) / nx; for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const ii = i + di, jj = j + dj; if (ii < 0 || jj < 0 || ii >= nx || jj >= ny) continue; const r = jj * nx + ii; if (P.tp[r]) calle = true; if (lab[r] < 0 && P.patio[r] === 1 && !casa[r] && P.h[r] >= 0) { lab[r] = id; cel.push(r); } } }
       cel.calle = calle; manchas.push(cel); }   /* 7-dic: si la mancha no toca ninguna calle es un patio interior de manzana: jardín, sin fuente ni bancos */
     const arboles = [], fuentes = [], bancos = [], farolas = []; let nPl = 0, nPq = 0;
     const libreEn = (i, j, id) => i >= 0 && j >= 0 && i < nx && j < ny && lab[j * nx + i] === id;
     const holgura = (i, j, id, r) => { for (let dj = -r; dj <= r; dj++) for (let di = -r; di <= r; di++) if (!libreEn(i + di, j + dj, id)) return false; return true; };
-    manchas.forEach((cel, id) => { const A = cel.length; if (A < 150) return; let si = 0, sj = 0; for (const k of cel) { si += k % nx; sj += Math.floor(k / nx); } let ci = Math.round(si / A), cj = Math.round(sj / A);
+    const una = (cel, id) => { const A = cel.length; if (A < 150) return; let si = 0, sj = 0; for (const k of cel) { si += k % nx; sj += Math.floor(k / nx); } let ci = Math.round(si / A), cj = Math.round(sj / A);
       if (!libreEn(ci, cj, id)) { let best = null, bd = 1e9; for (const k of cel) { const i = k % nx, j = (k - i) / nx, d = (i - ci) ** 2 + (j - cj) ** 2; if (d < bd && holgura(i, j, id, 3)) { bd = d; best = [i, j]; } } if (!best) return; [ci, cj] = best; }
       const W = (i, j) => [P.x0 + i + 0.5, P.y0 + j + 0.5], s = id * 7919 + P.x0;
       if (!cel.calle) { /* JARDÍN interior: césped y 1–3 árboles */ (P.decorJardin = (P.decorJardin || 0) + 1); for (const k of cel) P.patio[k] = 3; const nA = Math.min(3, Math.floor(A / 200) + 1);
@@ -56,7 +57,7 @@ window.DECORADOS = (function () {
           let u = hsh(ti, tj, s + 5), esp = 'platano'; for (const [e, p] of MEZ) { if (u < p) { esp = e; break; } u -= p; }
           const [tx, ty] = W(ti, tj); arboles.push([tx, ty, alt(tj * nx + ti), esp, Math.floor(hsh(ti, tj, s + 6) * 6), 0.85 + hsh(ti, tj, s + 7) * 0.3, hsh(ti, tj, s + 8) * 6.283, Math.floor(hsh(ti, tj, s + 9) * 97)]); }
         for (const [di, dj, ry] of [[1, 0, 0], [-1, 0, 0], [0, 1, Math.PI / 2], [0, -1, Math.PI / 2]]) for (let r = 8; r < 200; r += 15) { const bi = ci + di * r + (dj ? 3 : 0), bj = cj + dj * r + (di ? 3 : 0); if (!libreEn(bi, bj, id)) break; const [bx, by] = W(bi, bj); bancos.push([bx, alt(bj * nx + bi), by, ry + Math.PI]); if (r % 30 === 8) { const [lx, ly] = W(ci + di * r - (dj ? 3 : 0), cj + dj * r - (di ? 3 : 0)); farolas.push([lx, alt(bj * nx + bi), ly, 0]); } }
-        if (holgura(ci, cj, id, 3)) fuentes.push([...(([x, y]) => [x, alt(cj * nx + ci), y])(W(ci, cj)), 0]); } });
+        if (holgura(ci, cj, id, 3)) fuentes.push([...(([x, y]) => [x, alt(cj * nx + ci), y])(W(ci, cj)), 0]); } }; for (let q = 0; q < manchas.length; q++) { yield; una(manchas[q], q); } yield;
     const Pz = piezas(), G = new (T().Group)(); G.name = 'decorados';
     /* 7-dic noche (Carlos: «esa farola en medio de la carretera»): nada de mobiliario ni árboles sobre la calzada ni a menos de 1,5 m de su borde */
     { const cc = window.C5 && C5.carreteraCerca, fuera = (x, y) => { if (!cc) return true; const c = cc(x, y); return !c || c.d > c.w + 1.5; }; let q = 0;
@@ -65,5 +66,5 @@ window.DECORADOS = (function () {
     G.add(instanciar(Pz.fuente, fuentes.map(([x, z, y, r]) => [x, z, y, r]), 'fuentes')); G.add(instanciar(Pz.banco, bancos.map(([x, z, y, r]) => [x, z, y, r]), 'bancos')); G.add(instanciar(Pz.farola, farolas.map(([x, z, y]) => [x, z, y, 0]), 'farolas'));
     if (P.grupo) P.grupo.add(G); setTimeout(() => { try { P.decorReaj = reajustar(G); } catch (e) {} }, 4000); P.decorArb = arboles; P.decor = { plazas: nPl, parques: nPq, jardines: P.decorJardin || 0, arboles: arboles.length, fuentes: fuentes.length, bancos: bancos.length, farolas: farolas.length };
     return { arboles, grupo: G, resumen: P.decor }; }
-  return { pueblo };
+  return { pueblo, puebloG };
 })();

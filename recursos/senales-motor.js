@@ -59,7 +59,7 @@ window.SENALES = (function () {
     const im = new THREE.InstancedMesh(geos().postB, M.postB, postes.length), M4 = new THREE.Matrix4(); postes.forEach(([x, y, z], i) => { M4.makeScale(1, 0.95, 1).setPosition(x, z - 0.1, -y); im.setMatrixAt(i, M4); }); im.computeBoundingSphere(); G.add(im); }
 
   function rehacer(X, Y) { const C5 = window.C5; if (!C5 || !C5.red || !C5.sueloVis) return; const RA = C5.red().aristas, G = new THREE.Group(); G.name = 'señales y quitamiedos'; CURVAS.length = 0; let nS = 0, nB = 0;
-    const enPue = (x, y) => { try { return !!(C5.enPueblo && C5.enPueblo(x, y)); } catch (e) { return false; } };
+    const enPue = (x, y) => { try { { const c6 = C5.carreteraCerca && C5.carreteraCerca(x, y); if (c6 && c6.sup === 6 && c6.d < 9) return true; } /* 23-dic: en las calles adoquinadas del casco, sin señales */ if (C5.enPueblo && C5.enPueblo(x, y)) return true; const k = C5.claseEn ? C5.claseEn(x, y) : -1; if (k === 1 || k === 2) return true; if (window.ALTO_PISO) for (const [u, v] of [[0, 0], [2, 0], [-2, 0], [0, 2], [0, -2]]) if (ALTO_PISO(x + u, y + v) != null) return true; return false; /* 23-dic: tampoco en suelo urbano (plaza del Azoguejo) */ } catch (e) { return false; } };
     for (let e = 0; e < RA.length; e++) { const Pp = RA[e].p; if (!Pp || Pp.length < 2) continue; let cerca = false; for (const q of Pp) if (Math.abs(q[0] - X) < R0 + 300 && Math.abs(q[1] - Y) < R0 + 300) { cerca = true; break; } if (!cerca) continue;
       /* remuestreo cada 5 m */ const S = []; { let acc = 0; S.push([Pp[0][0], Pp[0][1], Pp[0][2], Pp[0][3], 0]); let k = 1, a = Pp[0], resto = PASO; while (k < Pp.length) { const b = Pp[k], d = Math.hypot(b[0] - a[0], b[1] - a[1]); if (d >= resto) { const u = resto / d; a = [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u, b[3]]; acc += resto; S.push([a[0], a[1], a[2], a[3], acc]); resto = PASO; } else { resto -= d; acc += d; a = b; k++; } } }
       const n = S.length; if (n < 10) continue; const asf = S.filter(q => q[3] !== 2 && q[3] !== 4 && q[3] !== 5).length > n * 0.6; if (!asf) continue;
@@ -93,6 +93,7 @@ window.SENALES = (function () {
     if (MUN.g) { MUN.g.parent && MUN.g.parent.remove(MUN.g); MUN.g.traverse(o => { if (o.geometry && o.geometry !== GEO.poste && o.geometry !== GEO.placa && o.geometry !== GEO.postB && o.geometry !== GEO_P) o.geometry.dispose(); }); }
     MUN.g = G; v3.escena.add(G); MUN.x = X; MUN.y = Y; SENALES.estado = { senales: nS, quitamiedos: nB, curvas: CURVAS.length }; }
   setInterval(() => { try { if (window.SENALES_OFF || !window.v3 || !v3.escena || !window.Rodar || !Rodar.pos) return; const X = Rodar.pos.x, Y = Rodar.pos.y;
-      if (MUN.x == null || Math.hypot(X - MUN.x, Y - MUN.y) > REHACER) rehacer(X, Y); } catch (e) { SENALES.error = String(e).slice(0, 200); } }, 1500);
+      /* 23-dic: se ponían antes de que llegara el mapa de usos (qué es ciudad) y ya no se rehacían: se repasan cuando llega */ const C5 = window.C5, sab = (C5 && C5.claseEn && C5.claseEn(X, Y) >= 0 ? 1 : 0) + (C5 && C5.enPueblo && C5.enPueblo(X, Y) ? 2 : 0) + (window.ALTO_PISO ? 4 : 0);
+      if (MUN.x == null || Math.hypot(X - MUN.x, Y - MUN.y) > REHACER || (sab > (MUN.sab || 0))) { MUN.sab = sab; rehacer(X, Y); } } catch (e) { SENALES.error = String(e).slice(0, 200); } }, 1500);
   return { estado: null, error: null, curvaEn: (x, y) => { let m = null, dm = 1e9; for (const c of CURVAS) { const d = Math.hypot(c.x - x, c.y - y); if (d < dm) { dm = d; m = c; } } return m; } };
 })();
