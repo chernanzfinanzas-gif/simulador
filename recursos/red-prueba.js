@@ -1,0 +1,3 @@
+/* 22-dic-2026: sólo en la versión de PRUEBA. La red con la vuelta nueva de Segovia (Acueducto, Vía Roma, Vera Cruz, Alcázar, Cuesta de los Hoyos) vive en terreno/segovia-red/ y la normal no se toca.
+   Carlos la rueda aquí primero; cuando la dé por buena, esos ficheros pasan a terreno/ */
+(function () { const F = window.fetch, R = /terreno\/(red-definitiva|puentes|pasos-nivel|desvios|meta)\.json(\?.*)?$/; window.fetch = function (u, o) { if (typeof u === 'string' && R.test(u)) u = u.replace(R, 'terreno/segovia-red/$1.json?v=sgv1'); return F.call(this, u, o); }; window.RED_PRUEBA = 'segovia'; })();

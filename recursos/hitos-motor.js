@@ -835,7 +835,7 @@ window.hitosMotor = (function () {
       const malla = (g, m, y) => { const me = new THREE.Mesh(g, m || mat()); me.position.y = y || 0; me.castShadow = h.tipo !== 'suelo'; me.receiveShadow = true; const G = new THREE.Group(); G.add(me); G.userData.hito = h.nombre; return G; };
       const extremos = (L) => { let lo_ = Infinity, hi = -Infinity; for (const [x, z] of L.concat([[0, 0]])) { const hh = hR0(x, z); lo_ = Math.min(lo_, hh); hi = Math.max(hi, hh); } return [lo_, hi]; };
       let gen = null;
-      if (h.tipo === 'toros' && P.length) gen = () => { const [lo_, hi] = extremos(P); return malla(geoPlazaToros(P, hi - lo_ + 1), null, hi - 0.2); };
+      if (h.tipo === 'toros' && P.length) gen = () => { const [lo_, hi] = extremos(P.concat(...[0.25, 0.5, 0.75].map(k => P.map(q => [q[0] * k, q[1] * k])))); return malla(geoPlazaToros(P, hi - lo_ + 1), null, hi + 0.05); };   /* 22-dic (Segovia): el terreno de dentro asomaba por la arena */
       else if ((h.tipo === 'castillo' || h.tipo === 'estadio') && P.length) gen = () => { const [lo_, hi] = extremos(P), pa = loc(h.patio); return malla(h.tipo === 'castillo' ? geoCastillo(P, pa, hi - lo_ + 1) : geoEstadio(P, hi - lo_ + 1), null, hi); };
       else if ((h.tipo === 'puente' || h.tipo === 'puerta') && P.length) gen = () => { const [lo_, hi] = extremos(P); let g, mT = null;
           if (h.tipo === 'puerta') { if (/Medinaceli/.test(h.nombre || '')) { g = uvPlanar(geoArcoMedinaceli(P), 4); mT = matArenisca(); } else if (/San Vicente/.test(h.nombre || '')) { g = geoPuertaSanVicente(P); mT = matsObra(); } else g = geoPuerta(P); return malla(g, mT, hR0(0, 0)); }
