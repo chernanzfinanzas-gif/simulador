@@ -54,7 +54,7 @@
       "pulso": "por debajo de 120 ppm",
       "nota": "El dia despues de la carrera: muy suave, sin apretar nada. Solo soltar piernas.",
       "fichero": "KHB-3.zwo",
-      "w": 123
+      "w": 130
     },
     {
       "hueco": 4,
@@ -67,7 +67,7 @@
       "pulso": "el pulso manda hasta 128",
       "nota": "Por la mañana, antes de Nochebuena. Comodo, de soltar la carrera de ayer. Lleva 20' mas porque el 25 y el 26 son libres.",
       "fichero": "KHB-4.zwo",
-      "w": 133
+      "w": 141
     },
     {
       "hueco": 5,
@@ -80,7 +80,7 @@
       "pulso": "por debajo de 135 ppm",
       "nota": "Tras dos dias libres (25 y 26). El largo variado que esta pendiente desde la semana 13: bloques distintos, minutos a 100 y a 70 rpm, unos minutos fuertes en el centro y dos bloques de control iguales; la deriva se mide entre los dos controles. No pases de 150'. Bebe cada 15'. Si llegas muy cansado, cortalo tras el segundo control.",
       "fichero": "KHB-5.zwo",
-      "w": 129
+      "w": 137
     }
   ]
 }
