@@ -69,7 +69,7 @@ window.TRAB = { n: {}, max: {}, ult: null };
 <script src="recursos/veh-gen.js?v=VG17"></script>
 <script src="recursos/vehiculos-motor.js?v=T16"></script>
 <script src="recursos/pieles.js?v=P1"></script>
-<script src="recursos/mundo-motor.js?v=M249puentes"></script>
+<script src="recursos/mundo-motor.js?v=M251casco"></script>
 <script src="recursos/monumentos.js?v=N6"></script>
 <script src="recursos/metropolitano.js?v=ME4"></script>
 <script src="recursos/bernabeu.js?v=BE1"></script><script src="recursos/iglesias-gemini.js?v=IG1"></script><script src="recursos/cocheras-metro.js?v=CO1"></script><script src="recursos/principe-pio.js?v=PP2"></script><script src="recursos/palacio-real.js?v=PR1"></script><script src="recursos/hitos-tapa.js?v=HT3"></script><script src="recursos/madrid-gemini.js?v=MG2"></script><script src="recursos/cibeles-gemini.js?v=CB3"></script><script src="recursos/granvia-gemini.js?v=GV2"></script><script src="recursos/retiro-gemini.js?v=RT1"></script><script src="recursos/playa-vias.js?v=PV1"></script><script src="recursos/segovia.js?v=SG2"></script>
@@ -259,7 +259,23 @@ window.TRAB = { n: {}, max: {}, ult: null };
     const banda = (v0a, v0b, v1a, v1b) => { const sh = new THREE.Shape(); sh.moveTo(0, v0a); sh.lineTo(Lb, v0b); sh.lineTo(Lb, v1b); sh.lineTo(0, v1a); sh.closePath(); return sh; };
     const ext = (sh, prof) => new THREE.ExtrudeGeometry(sh, { depth: prof, bevelEnabled: false, curveSegments: 14 });
     const Hmin = Math.min(Ha, Hb);
-    if (q.tipo === 'piedra') {
+    if (q.tipo === 'piedra' && q.cur) {   /* 23-dic: puente de piedra EN CURVA: muros, arcos, tablero y pretiles siguiendo la carretera punto a punto */
+      const T = q.cur, NT = T.length - 1, LT = q.cL, MP = M.piedraD || (M.piedraD = (() => { const m = M.piedra.clone(); m.side = THREE.DoubleSide; return m; })()), bz = Math.min(zAgua, Math.min(...T.map(p => p[2])) - 1.5) - 3.0;
+      const nor = T.map((p, k) => { const a = T[Math.max(0, k - 1)], b = T[Math.min(NT, k + 1)], tx = b[0] - a[0], ty = b[1] - a[1], l = Math.hypot(tx, ty) || 1; return [-ty / l, tx / l]; });
+      const en = (u, o) => { const f = Math.max(0, Math.min(NT, u / LT * NT)), k = Math.min(NT - 1, Math.floor(f)), t = f - k, A = T[k], B = T[k + 1], n0 = nor[k], n1 = nor[k + 1]; return [A[0] + (B[0] - A[0]) * t + (n0[0] + (n1[0] - n0[0]) * t) * o, A[1] + (B[1] - A[1]) * t + (n0[1] + (n1[1] - n0[1]) * t) * o, A[2] + (B[2] - A[2]) * t]; };
+      const La = q.cB - q.cA, Hm = Math.min(...T.map(p => p[2])) - bz, n = Math.max(1, Math.round(La / 10)); let sp = La / n * 0.72; if (Hm - 1.0 < sp / 2) sp = Math.max(0, 2 * (Hm - 1.0)); const r = sp / 2, arr = Math.max(0.2, Hm - 0.7 - r);
+      const us = []; for (let k = 0; k <= NT; k++) us.push([LT * k / NT, 0]); const arcos = [];
+      if (sp >= 1.2) for (let i = 0; i < n; i++) { const c = q.cA + La * (i + 0.5) / n; arcos.push(c); for (let j = 0; j <= 14; j++) us.push([c - r * Math.cos(Math.PI * j / 14), 0]); us.push([c - r - 0.001, 0], [c + r + 0.001, 0]); }
+      us.sort((x, y) => x[0] - y[0]); const bajo = u => { for (const c of arcos) if (Math.abs(u - c) <= r + 1e-6) return bz + arr + Math.sqrt(Math.max(0, r * r - (u - c) * (u - c))); return bz; };
+      const pos = [], uv = [], cu = (a, b, c, d, ua, ub, uc, ud) => { for (const [p, t] of [[a, ua], [b, ub], [c, uc], [a, ua], [c, uc], [d, ud]]) { pos.push(p[0], p[2], -p[1]); uv.push(t[0], t[1]); } }, z = (p, h) => [p[0], p[1], h], wo = w + 0.5, wi = w + 0.1;
+      for (let k = 1; k < us.length; k++) { const u0 = us[k - 1][0], u1 = us[k][0]; if (u1 - u0 < 1e-5) continue; const h0 = bajo(u0), h1 = bajo(u1);
+        for (const s of [-1, 1]) { const e0 = en(u0, s * wo), e1 = en(u1, s * wo), i0 = en(u0, s * wi), i1 = en(u1, s * wi), t0 = e0[2] + 0.9, t1 = e1[2] + 0.9;
+          cu(z(e0, h0), z(e1, h1), z(e1, t1), z(e0, t0), [u0, h0], [u1, h1], [u1, t1], [u0, t0]); cu(z(i0, i0[2] - 0.2), z(i1, i1[2] - 0.2), z(i1, t1), z(i0, t0), [u0, i0[2]], [u1, i1[2]], [u1, t1], [u0, t0]); cu(z(e0, t0), z(e1, t1), z(i1, t1), z(i0, t0), [u0, 0], [u1, 0], [u1, 0.4], [u0, 0.4]); }
+        const L0 = en(u0, wo), L1 = en(u1, wo), R0 = en(u0, -wo), R1 = en(u1, -wo);
+        cu(z(L0, L0[2] - 0.08), z(L1, L1[2] - 0.08), z(R1, R1[2] - 0.08), z(R0, R0[2] - 0.08), [u0, 0], [u1, 0], [u1, 2 * wo], [u0, 2 * wo]); if (h0 > bz || h1 > bz) cu(z(L0, h0), z(L1, h1), z(R1, h1), z(R0, h0), [h0 + u0, 0], [h1 + u1, 0], [h1 + u1, 2 * wo], [h0 + u0, 2 * wo]); }
+      for (const u of [0, LT]) { const l = en(u, wo), d = en(u, -wo); cu(z(l, bz), z(d, bz), z(d, d[2] - 0.08), z(l, l[2] - 0.08), [0, bz], [2 * wo, bz], [2 * wo, d[2]], [0, l[2]]); }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.computeVertexNormals(); grupo.add(new THREE.Mesh(g, MP));
+    } else if (q.tipo === 'piedra') {
       const Wb = 2 * w + 1.0; let n = Math.max(1, Math.round(Lb / 10)), sp = Lb / n * 0.72; if (Hmin - 1.0 < sp / 2) sp = Math.max(0, 2 * (Hmin - 1.0));
       const sh = new THREE.Shape(); sh.moveTo(0, 0);   // contorno con los arcos recortados desde abajo (sin franja de suelo entre ellos)
       if (sp >= 1.2) for (let i = 0; i < n; i++) { const c = Lb * (i + 0.5) / n, r = sp / 2, arr = Math.max(0.2, Hmin - 0.7 - r); sh.lineTo(c - r, 0); sh.lineTo(c - r, arr); sh.absarc(c, arr, r, Math.PI, 0, true); sh.lineTo(c + r, 0); }
