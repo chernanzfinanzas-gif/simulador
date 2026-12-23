@@ -47,7 +47,7 @@ window.Rodar = (function () {
      en el cruce los dos tramos dan la altura real del nudo, la misma. Se apaga con Rodar.JUNTAS = false */
   const claveZ = base => (R.JUNTAS === false ? base : base + 'S'), mediaZ = (zb, k, m) => { const n = zb.length, h = R.JUNTAS === false ? m : Math.min(m, k, n - 1 - k); let a = 0, c = 0; for (let q = Math.max(0, k - h); q <= Math.min(n - 1, k + h); q++) { a += zb[q]; c++; } return a / c; };
   function pendVieja(t, s0, d0) { const kz = claveZ('_zv'); let Z = t[kz]; if (!Z) { const L = Math.max(10, t.L || 10), n = Math.floor(L / 10) + 1, zb = []; for (let k = 0; k < n; k++) zb.push(punto(t, Math.min(L, k * 10)).z);
-      Z = []; for (let k = 0; k < n; k++) Z.push(mediaZ(zb, k, 30)); t[kz] = Z; }
+      Z = []; for (let k = 0; k < n; k++) Z.push(mediaZ(zb, k, window.PEND_M || 10)); t[kz] = Z; }   /* 23-dic: ±100 m en vez de ±300 (el signo salía al revés al cambiar de bajada a subida) */
     const n = Z.length, i = Math.max(0, Math.min(n - 1, Math.round(s0 / 10))), a = Math.max(0, i - 5), b = Math.min(n - 1, i + 5); if (b <= a) return 0;
     return Math.max(-0.15, Math.min(0.20, (Z[b] - Z[a]) / ((b - a) * 10) * d0)); }
   /* un paso de física y avance; devuelve el estado */

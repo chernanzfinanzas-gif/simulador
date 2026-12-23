@@ -70,13 +70,13 @@ window.TRAB = { n: {}, max: {}, ult: null };
 <script src="recursos/veh-gen.js?v=VG17"></script>
 <script src="recursos/vehiculos-motor.js?v=T16"></script>
 <script src="recursos/pieles.js?v=P1"></script>
-<script src="prueba/mundo-motor.js?v=P75zanja"></script>
+<script src="prueba/mundo-motor.js?v=P76puentes"></script>
 <script src="recursos/monumentos.js?v=N6"></script>
 <script src="recursos/metropolitano.js?v=ME4"></script>
 <script src="recursos/bernabeu.js?v=BE1"></script><script src="recursos/iglesias-gemini.js?v=IG1"></script><script src="recursos/cocheras-metro.js?v=CO1"></script><script src="recursos/principe-pio.js?v=PP2"></script><script src="recursos/palacio-real.js?v=PR1"></script><script src="recursos/hitos-tapa.js?v=HT3"></script><script src="recursos/madrid-gemini.js?v=MG2"></script><script src="recursos/cibeles-gemini.js?v=CB3"></script><script src="recursos/granvia-gemini.js?v=GV2"></script><script src="recursos/retiro-gemini.js?v=RT1"></script><script src="recursos/playa-vias.js?v=PV1"></script><script src="recursos/segovia.js?v=SG2"></script>
 <script src="recursos/peso-app.js?v=P1"></script>
 <script src="recursos/peso-menu-motor.js?v=PM1"></script>
-<script src="recursos/rodar-motor.js?v=M9b"></script>
+<script src="recursos/rodar-motor.js?v=RM23dic"></script>
 <script src="prueba/gente-motor.js?v=GM11"></script>
 <script src="recursos/tramo-motor.js?v=TR12"></script>
 <script src="recursos/narrador-motor.js?v=N6"></script>
@@ -267,6 +267,12 @@ window.TRAB = { n: {}, max: {}, ult: null };
       sh.lineTo(Lb, 0); sh.lineTo(Lb, Hb - 0.06); sh.lineTo(0, Ha - 0.06); sh.closePath();
       colocar(ext(sh, Wb), -Wb / 2, M.piedra);
       for (const l of [-1, 1]) colocar(ext(banda(Ha - 0.1, Hb - 0.1, Ha + 0.9, Hb + 0.9), 0.4), l > 0 ? w + 0.1 : -w - 0.5, M.piedra);   // pretiles
+      /* 23-dic: estribos de piedra siguiendo la carretera, desde el puente hasta el talud (puentes que han subido con ella) */
+      if (q.est) for (const T of q.est) { const MP = M.piedraD || (M.piedraD = (() => { const m = M.piedra.clone(); m.side = THREE.DoubleSide; return m; })()), pun = (k, o) => { const a = T[Math.max(0, k - 1)], b = T[Math.min(T.length - 1, k + 1)], tx = b[0] - a[0], ty = b[1] - a[1], l = Math.hypot(tx, ty) || 1; return [T[k][0] - ty / l * o, T[k][1] + tx / l * o, T[k][2]]; }, pos = [], uv = [], cara = (p, r, z0, z1, r0, r1, u0, u1) => { const V4 = [[p, z0, u0], [r, r0, u1], [r, r1, u1], [p, z1, u0]]; for (const i of [0, 1, 2, 0, 2, 3]) { const [c, z, u] = V4[i]; pos.push(c[0], z, -c[1]); uv.push(u, z); } }; let acu = 0;
+        for (let k = 1; k < T.length; k++) { const d = Math.hypot(T[k][0] - T[k - 1][0], T[k][1] - T[k - 1][1]), u1 = acu + d; for (const s of [-1, 1]) { const e0 = pun(k - 1, s * (w + 0.5)), e1 = pun(k, s * (w + 0.5)), i0 = pun(k - 1, s * (w + 0.1)), i1 = pun(k, s * (w + 0.1)); cara(e0, e1, base, e0[2] + 0.9, base, e1[2] + 0.9, acu, u1); cara(i0, i1, i0[2] - 0.2, i0[2] + 0.9, i1[2] - 0.2, i1[2] + 0.9, acu, u1);
+            for (const [c, z] of [[e0, e0[2] + 0.9], [e1, e1[2] + 0.9], [i1, i1[2] + 0.9], [e0, e0[2] + 0.9], [i1, i1[2] + 0.9], [i0, i0[2] + 0.9]]) { pos.push(c[0], z, -c[1]); uv.push(c[0], c[1]); } } acu = u1; }
+        for (const k of [0, T.length - 1]) { const l = pun(k, w + 0.5), r = pun(k, -w - 0.5); cara(l, r, base, l[2] - 0.08, base, r[2] - 0.08, 0, 2 * w + 1); }
+        const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.computeVertexNormals(); grupo.add(new THREE.Mesh(g, MP)); }
     } else {
       /* moderno: tablero y valla siguiendo la curva de la carretera (Carlos, 4-dic: el puente recto se separaba de la calzada en la curva) */
       const RA = C5.red().aristas[q.t].p, pts = []; { let acc = 0; const s0 = q.s - q.L / 2, s1 = q.s + q.L / 2;
@@ -696,12 +702,13 @@ window.TRAB = { n: {}, max: {}, ult: null };
      pendiente sobre 100 m y, al bajar, la mitad en la física y en la bici. Antes: la de 5 m tal cual */
   function pendCircVieja(s) { if (CIRC.fase !== 1 || !CIRC.P || !CIRC.L) return null; const cer = !CIRC.c.lineal;
     if (CIRC._zvP !== CIRC.P) { const L = CIRC.L, n = Math.max(2, Math.floor(L / 10) + 1), zb = []; for (let k = 0; k < n; k++) zb.push(puntoEn(CIRC, Math.min(L, k * 10), cer).z);
-      const W = /^(cx|crit)/.test(CIRC.c.id || '') ? 5 : 30, Z = []; for (let k = 0; k < n; k++) { let a = 0, c = 0; for (let q = k - W; q <= k + W; q++) { let qq = q; if (cer) qq = ((q % n) + n) % n; else if (q < 0 || q >= n) continue; a += zb[qq]; c++; } Z.push(a / c); }
+      const W = /^(cx|crit)/.test(CIRC.c.id || '') ? 5 : (window.PEND_M || 10), Z = [];   /* 23-dic (Carlos: «voy cuesta arriba y el indicador pone negativo»): con ±300 m, el 2,5 % de los km del catálogo salían con el signo al revés; con ±100 m, el 0,3 %. window.PEND_M = 30: como antes */
+      for (let k = 0; k < n; k++) { let a = 0, c = 0; for (let q = k - W; q <= k + W; q++) { let qq = q; if (cer) qq = ((q % n) + n) % n; else if (q < 0 || q >= n) continue; a += zb[qq]; c++; } Z.push(a / c); }
       CIRC._zv = Z; CIRC._zvP = CIRC.P; }
     const Z = CIRC._zv, n = Z.length; let i = Math.round((cer ? ((s % CIRC.L) + CIRC.L) % CIRC.L : s) / 10); i = Math.max(0, Math.min(n - 1, i)); let a = i - 5, b = i + 5; if (!cer) { a = Math.max(0, a); b = Math.min(n - 1, b); } if (b <= a) return 0;
     return Math.max(-0.15, Math.min(0.20, (Z[((b % n) + n) % n] - Z[((a % n) + n) % n]) / ((b - a) * 10))); }
   window.pendCircViejaSim = pendCircVieja;
-  function pasoCirc(dt) { const p0 = puntoCirc(CIRC.s), p1 = puntoCirc(CIRC.s + 5), pv_ = pendCircVieja(CIRC.s), pend = pv_ != null ? pv_ : Math.max(-0.25, Math.min(0.25, (p1.z - p0.z) / 5)), pendF = pend < 0 ? pend / 2 : pend;   /* la misma física que el recorrido libre */
+  function pasoCirc(dt) { const p0 = puntoCirc(CIRC.s), p1 = puntoCirc(CIRC.s + 5), pv_ = pendCircVieja(CIRC.s), pend = pv_ != null ? pv_ : Math.max(-0.25, Math.min(0.25, (p1.z - p0.z) / 5)), pendF = pend < 0 && window.BAJADA_REAL === false ? pend / 2 : pend;   /* 23-dic (Carlos, bajando la Quesera: «a 238 W no pasa de 47 km/h con −5,5 %»): la física, con la pendiente ENTERA al bajar, como el recorrido libre desde el 18-dic; el rodillo sigue recibiendo la mitad */
     const W = (Rodar.pedalea ? Rodar.W : 0) * 0.975, v = Math.max(Rodar.v, 0.5), MAS = (Rodar.kg || 75) + 9.8, CDA_ = Rodar.cda || 0.32, resist = MAS * 9.81 * ((p0.firme === 4 ? 0.012 : 0.004) + pendF) + 0.5 * 1.205 * CDA_ * (1 - ((window.GRUPO && GRUPO.sesion.corriendo && GRUPO.vivo.rebufo) || 0)) * (Rodar.v + (Rodar.vientoCara || 0)) * Math.abs(Rodar.v + (Rodar.vientoCara || 0));   /* 10-dic: el rebufo de los bots (motor del viejo) y el viento, como en el recorrido libre */
     if (window.GRUPO && GRUPO.sesion.corriendo && CIRC.fase === 1) Rodar.v = Math.max(0, GRUPO.vYo(Rodar.pedalea ? Rodar.W : 0, Rodar.v, dt));   /* 10-dic: con bots, el modelo del viejo para ti y para ellos */
     else Rodar.v = Math.max(0, Rodar.v + (W / v - resist) / MAS * dt);   /* 10-dic (Carlos: «en llano a 100 W, 30,7 km/h no es real»): la física del viejo, como en el recorrido libre: tu peso + 9,8 kg y tu CdA (antes, 85 kg y 0,32 fijos) */ if (!Rodar.pedalea && Rodar.v < 0.05) Rodar.v = 0; if (window.GRUPO && GRUPO.espectador && GRUPO.espectador() && CIRC.fase === 1) { const S_ = GRUPO.seguido(); if (S_) { Rodar.v = S_.v || 0; Rodar.pedalea = false; const vu = Math.max(1, Math.min(CIRC.n, Math.floor(S_.d / CIRC.L) + 1)); CIRC.vuelta = vu; CIRC.s = Math.max(0, S_.d - (vu - 1) * CIRC.L); Rodar.km = S_.d / 1000; } }   /* 10-dic: viendo la carrera, la cámara va con el corredor que sigues */
