@@ -888,20 +888,20 @@ function carreteraCerca(x, y, sinPuente) { const k = Math.floor(x / PZ) + '_' + 
   function sueloMat(P, TPD) { if (C.SUELOS_G2 === false || !P.tp) return null; if (P._mSu) return P._mSu; const su = calcSuelo(P, TPD);
     const dt = new THREE.DataTexture(su, P.nx, P.ny, THREE.RedFormat, THREE.UnsignedByteType); dt.minFilter = dt.magFilter = THREE.NearestFilter; dt.unpackAlignment = 1; dt.needsUpdate = true; P._suTex = dt;
     const m = new THREE.MeshLambertMaterial({ vertexColors: true, polygonOffset: true, polygonOffsetFactor: -1.2, polygonOffsetUnits: -5 });   /* 20-dic: entre el terreno (−1) y los caminos de tierra (−1,5): no los tapa */
-    m.onBeforeCompile = sh => { sh.uniforms.suMap = { value: dt }; sh.uniforms.suAt = { value: suAtlas() }; sh.uniforms.suO = { value: new THREE.Vector2(P.x0, P.y0) }; sh.uniforms.suN = { value: new THREE.Vector2(P.nx, P.ny) }; sh.uniforms.suEsc = { value: SU_ESC };
-      sh.vertexShader = 'varying vec3 vWS;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vWS = (modelMatrix * vec4(transformed, 1.0)).xyz;');
-      sh.fragmentShader = 'uniform sampler2D suMap;\nuniform sampler2D suAt;\nuniform vec2 suO;\nuniform vec2 suN;\nuniform float suEsc[16];\nvarying vec3 vWS;\n' + sh.fragmentShader.replace('#include <map_fragment>', `
-        { vec2 gp = vec2(vWS.x, -vWS.z); vec2 jt = vec2(sin(gp.y * 0.9 + gp.x * 0.31), sin(gp.x * 0.83 - gp.y * 0.37)) * 0.45; vec2 dgx = dFdx(gp), dgy = dFdy(gp);
+    m.onBeforeCompile = sh => { sh.uniforms.suMap = { value: dt }; sh.uniforms.suAt = { value: suAtlas() }; sh.uniforms.suO = { value: new THREE.Vector2(P.x0, P.y0) }; sh.uniforms.suN = { value: new THREE.Vector2(P.nx, P.ny) }; sh.uniforms.suEsc = { value: SU_ESC }; { const f2 = (v, s) => { const u = v / s / 2; return (u - Math.floor(u)) * 2; }, t2 = v => v % (2 * Math.PI); sh.uniforms.suF = { value: SU_ESC.map(s => new THREE.Vector2(f2(P.x0, s), f2(P.y0, s))) }; sh.uniforms.suJ = { value: new THREE.Vector2(t2(P.y0 * 0.9 + P.x0 * 0.31), t2(P.x0 * 0.83 - P.y0 * 0.37)) }; }   /* 24-dic: fases en doble precisión */
+      sh.vertexShader = 'varying vec3 vWS;\nuniform vec2 suO;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vWS = (modelMatrix * vec4(transformed, 1.0)).xyz - vec3(suO.x, 0.0, -suO.y);');
+      sh.fragmentShader = 'uniform sampler2D suMap;\nuniform sampler2D suAt;\nuniform vec2 suO;\nuniform vec2 suN;\nuniform float suEsc[16];\nuniform vec2 suF[16];\nuniform vec2 suJ;\nvarying vec3 vWS;\n' + sh.fragmentShader.replace('#include <map_fragment>', `
+        { vec2 gp = vec2(vWS.x, -vWS.z); vec2 jt = vec2(sin(gp.y * 0.9 + gp.x * 0.31 + suJ.x), sin(gp.x * 0.83 - gp.y * 0.37 + suJ.y)) * 0.45; vec2 dgx = dFdx(gp), dgy = dFdy(gp);
           /* 20-dic (Carlos: zonas de césped «que no quedan muy bien»: rejilla y bordes en escalera): cada punto mezcla los 4 metros de alrededor (bordes suaves) y la textura no se difumina tanto de lejos (sin rayas de la casilla vecina) */
-          vec2 q = gp - suO + jt - 0.5; vec2 b = floor(q); vec2 fr = smoothstep(0.15, 0.85, q - b);
-          float idN = floor(texelFetch(suMap, clamp(ivec2(floor(gp - suO + jt + 0.5)), ivec2(0), ivec2(suN) - 1), 0).r * 255.0 + 0.5); if (idN > 15.5) idN = 1.0;
+          vec2 q = gp + jt - 0.5; vec2 b = floor(q); vec2 fr = smoothstep(0.15, 0.85, q - b);
+          float idN = floor(texelFetch(suMap, clamp(ivec2(floor(gp + jt + 0.5)), ivec2(0), ivec2(suN) - 1), 0).r * 255.0 + 0.5); if (idN > 15.5) idN = 1.0;
           vec3 acc = vec3(0.0);
           for (int c = 0; c < 4; c++) { vec2 o = vec2(float(c - (c / 2) * 2), float(c / 2)); float id = floor(texelFetch(suMap, clamp(ivec2(b + o), ivec2(0), ivec2(suN) - 1), 0).r * 255.0 + 0.5); if (id > 15.5) id = idN;
-            float w = (o.x > 0.5 ? fr.x : 1.0 - fr.x) * (o.y > 0.5 ? fr.y : 1.0 - fr.y); float sc = suEsc[int(id)]; vec2 u = gp / sc; vec2 f = clamp(abs(fract(u * 0.5) * 2.0 - 1.0), 0.03, 0.97); vec2 cel = vec2(mod(id, 4.0), floor(id / 4.0));
+            float w = (o.x > 0.5 ? fr.x : 1.0 - fr.x) * (o.y > 0.5 ? fr.y : 1.0 - fr.y); float sc = suEsc[int(id)]; vec2 u = gp / sc + suF[int(id)]; vec2 f = clamp(abs(fract(u * 0.5) * 2.0 - 1.0), 0.03, 0.97); vec2 cel = vec2(mod(id, 4.0), floor(id / 4.0));
             vec2 uvA = vec2((cel.x + f.x) / 4.0, (3.0 - cel.y + f.y) / 4.0); vec2 gx = dgx / sc / 4.0, gy = dgy / sc / 4.0; float L = max(length(gx), length(gy)); if (L > 0.004) { gx *= 0.004 / L; gy *= 0.004 / L; }
             acc += w * textureGrad(suAt, uvA, gx, gy).rgb; }
           diffuseColor.rgb *= acc; }`); };
-    m.customProgramCacheKey = () => 'sueloG2b'; P._mSu = m; return m; }
+    m.customProgramCacheKey = () => 'sueloG2c'; P._mSu = m; return m; }
   let matMuroP = null; let MATP = null; function materialesPueblo() { if (MATP) return MATP;
     const matT = conDetalle(new THREE.MeshLambertMaterial({ vertexColors: true, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 }));
     const matV = new THREE.MeshLambertMaterial({ vertexColors: true });
@@ -2071,23 +2071,29 @@ function carreteraCerca(x, y, sinPuente) { const k = Math.floor(x / PZ) + '_' + 
     for (let i = 0; i < 160; i++) { const px = R() * N, py = R() * N; x.globalAlpha = 0.5; x.strokeStyle = 'rgb(120,120,120)'; x.lineWidth = 1; x.beginPath(); x.moveTo(px, py); x.lineTo(px + (R() - 0.5) * 6, py - 3 - R() * 5); x.stroke(); }   // briznas
     x.globalAlpha = 1; const t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 16; return TEX_DET = t; }
   /* 23-dic (Carlos, ladera de la Fuencisla): en los cortados (más de unos 50 grados) la hierba salía estirada en rayas verdes; ahora, roca caliza en capas, con la textura puesta de lado. Regla general del terreno, no de los pueblos. C5.ROCA_CORTADO = false antes de cargar: como antes */
-  const ROCA = `{ vec3 nR = normalize(cross(dFdx(vWPdet), dFdy(vWPdet))); float kR = smoothstep(0.70, 0.58, abs(nR.y)); if (kR > 0.0) { float sR = abs(nR.x) > abs(nR.z) ? vWPdet.z : vWPdet.x; float yR = vWPdet.y;
-          float a1 = texture2D(detMap, vec2(sR * 0.021, yR * 0.05)).r, a2 = texture2D(detMap, vec2(sR * 0.09 + 0.3, yR * 0.23 + 0.6)).r, a3 = texture2D(detMap, vec2(sR * 0.33 + 0.1, yR * 0.6)).r;
+  /* 24-dic (Carlos: «pulir los pavimentos»): las motas marrones de las laderas y el grano del suelo venían de hacer las cuentas con la posición en el mapa entero (más de 100.000 m): la tarjeta pierde los decimales.
+     ORI: origen cercano al ciclista; la textura se calcula con la posición relativa y las fases (en doble precisión) hacen que no salte al cambiar de origen */
+  const ORI = { o: { value: new THREE.Vector3() }, f: { value: [0, 1, 2, 3].map(() => new THREE.Vector2()) }, rx: { value: new THREE.Vector3() }, rz: { value: new THREE.Vector3() } };
+  const fr1 = v => v - Math.floor(v); C.fijarOrigen = (x, z) => { ORI.o.value.set(x, 0, z); const f = ORI.f.value; f[0].set(fr1(x * 0.009 + 0.37), fr1(z * 0.009 + 0.37)); f[1].set(fr1(x / 3.2), fr1(z / 3.2));
+    f[2].set(fr1((0.8 * x + 0.6 * z) / 13 + 0.37), fr1((-0.6 * x + 0.8 * z) / 13 + 0.37)); f[3].set(fr1((0.6 * x - 0.8 * z) / 51 + 0.71), fr1((0.8 * x + 0.6 * z) / 51 + 0.71)); ORI.rx.value.set(fr1(x * 0.021), fr1(x * 0.09 + 0.3), fr1(x * 0.33 + 0.1)); ORI.rz.value.set(fr1(z * 0.021), fr1(z * 0.09 + 0.3), fr1(z * 0.33 + 0.1)); };
+  const mirarOrigen = () => { try { const p = v3.cam.position; if (Math.hypot(p.x - ORI.o.value.x, p.z - ORI.o.value.z) > 1500) C.fijarOrigen(Math.round(p.x), Math.round(p.z)); } catch (e) {} }; setInterval(mirarOrigen, 700);
+  const ROCA = `{ vec3 nR = inverseTransformDirection(normalize(vNormal), viewMatrix); float kR = smoothstep(0.70, 0.58, abs(nR.y)); if (kR > 0.0) { bool eR = abs(nR.x) > abs(nR.z); float sR = eR ? vWPdet.z : vWPdet.x; vec3 fR = eR ? oriRz : oriRx; float yR = vWPdet.y;
+          float a1 = texture2D(detMap, vec2(sR * 0.021 + fR.x, yR * 0.05)).r, a2 = texture2D(detMap, vec2(sR * 0.09 + fR.y, yR * 0.23 + 0.6)).r, a3 = texture2D(detMap, vec2(sR * 0.33 + fR.z, yR * 0.6)).r;
           float ca = yR * 0.36 + a1 * 5.0 + a2 * 1.1, es = smoothstep(0.0, 0.16, abs(fract(ca) - 0.5)); float br = 0.62 + 0.42 * a1 + 0.36 * a2 + 0.22 * (a3 - 0.5);
           vec3 cR = mix(vec3(0.25, 0.205, 0.145), vec3(0.37, 0.325, 0.255), a1) * br * mix(0.62, 1.0, es); cR = mix(cR, vec3(0.13, 0.17, 0.07) * br, 0.35 * smoothstep(0.55, 0.75, a2)); diffuseColor.rgb = mix(diffuseColor.rgb, cR, kR); } }`;
-  function conDetalle(m, roca) { roca = roca && C.ROCA_CORTADO !== false; m.onBeforeCompile = sh => { sh.uniforms.detMap = { value: texDetalle() }; sh.uniforms.sueloTex = SU.tex; sh.uniforms.sueloSlot = SU.slot; sh.uniforms.sueloOn = SU.on;
-      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWPdet;\nattribute vec4 sw0; attribute vec4 sw1; attribute vec4 sw2; varying vec4 vS0; varying vec4 vS1; varying vec4 vS2;').replace('#include <project_vertex>', '#include <project_vertex>\nvWPdet = (modelMatrix * vec4(transformed, 1.0)).xyz; vS0 = sw0; vS1 = sw1; vS2 = sw2;');
-      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWPdet;\nuniform sampler2D detMap;\nprecision highp sampler2DArray; uniform sampler2DArray sueloTex; uniform float sueloSlot[10]; uniform float sueloOn; varying vec4 vS0; varying vec4 vS1; varying vec4 vS2;').replace('#include <color_fragment>', `#include <color_fragment>
-        { float dCam = length(vWPdet - cameraPosition); float k = clamp(1.0 - dCam / 2500.0, 0.0, 1.0) * sueloOn;
-          float b = texture2D(detMap, vWPdet.xz * 0.009 + 0.37).r, k2 = clamp(1.0 - dCam / 900.0, 0.0, 1.0);
+  function conDetalle(m, roca) { roca = roca && C.ROCA_CORTADO !== false; m.onBeforeCompile = sh => { sh.uniforms.detMap = { value: texDetalle() }; sh.uniforms.sueloTex = SU.tex; sh.uniforms.sueloSlot = SU.slot; sh.uniforms.sueloOn = SU.on; sh.uniforms.oriO = ORI.o; sh.uniforms.oriF = ORI.f; sh.uniforms.oriRx = ORI.rx; sh.uniforms.oriRz = ORI.rz;
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWPdet;\nuniform vec3 oriO;\nattribute vec4 sw0; attribute vec4 sw1; attribute vec4 sw2; varying vec4 vS0; varying vec4 vS1; varying vec4 vS2;').replace('#include <project_vertex>', '#include <project_vertex>\nvWPdet = (modelMatrix * vec4(transformed, 1.0)).xyz - oriO; vS0 = sw0; vS1 = sw1; vS2 = sw2;');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWPdet;\nuniform vec3 oriO;\nuniform vec2 oriF[4];\nuniform vec3 oriRx;\nuniform vec3 oriRz;\nuniform sampler2D detMap;\nprecision highp sampler2DArray; uniform sampler2DArray sueloTex; uniform float sueloSlot[10]; uniform float sueloOn; varying vec4 vS0; varying vec4 vS1; varying vec4 vS2;').replace('#include <color_fragment>', `#include <color_fragment>
+        { float dCam = length(vWPdet - (cameraPosition - oriO)); float k = clamp(1.0 - dCam / 2500.0, 0.0, 1.0) * sueloOn;
+          float b = texture2D(detMap, vWPdet.xz * 0.009 + oriF[0]).r, k2 = clamp(1.0 - dCam / 900.0, 0.0, 1.0);
           vec3 tx = vec3(0.5); if (k > 0.0) { float W[10] = float[](vS0.x, vS0.y, vS0.z, vS0.w, vS1.x, vS1.y, vS1.z, vS1.w, vS2.x, vS2.y); vec3 acc = vec3(0.0); float ws = 0.0;
-            vec2 u1 = vWPdet.xz / 3.2, u2 = mat2(0.8, -0.6, 0.6, 0.8) * vWPdet.xz / 13.0 + 0.37, u3 = mat2(0.6, 0.8, -0.8, 0.6) * vWPdet.xz / 51.0 + 0.71;
+            vec2 u1 = vWPdet.xz / 3.2 + oriF[1], u2 = mat2(0.8, -0.6, 0.6, 0.8) * vWPdet.xz / 13.0 + oriF[2], u3 = mat2(0.6, 0.8, -0.8, 0.6) * vWPdet.xz / 51.0 + oriF[3];
             float f1 = clamp(1.0 - dCam / 120.0, 0.0, 1.0), f2 = clamp(1.0 - dCam / 700.0, 0.0, 1.0);   /* 5-dic (Carlos: «en Morcuera no hay»): la misma textura a 3, 13 y 51 m, para que también se vea desde lejos y desde el dron */
             for (int i = 0; i < 10; i++) { float w = W[i]; if (w > 0.01) { float sl = sueloSlot[i]; vec3 t1 = texture(sueloTex, vec3(u1, sl)).rgb, t2 = texture(sueloTex, vec3(u2, sl)).rgb, t3 = texture(sueloTex, vec3(u3, sl)).rgb;
               acc += w * (f1 * (0.5 * t1 + 0.3 * t2 + 0.2 * t3) + (1.0 - f1) * (f2 * (0.55 * t2 + 0.45 * t3) + (1.0 - f2) * t3)); ws += w; } }
             if (ws > 0.0) tx = acc / ws; }
           diffuseColor.rgb *= mix(vec3(1.0), tx * 2.0, 0.85 * k) * mix(1.0, 0.82 + 0.22 * b, 0.5 * k2); }` + (roca ? ROCA : '')); };
-    m.customProgramCacheKey = () => roca ? 'sueloTex2r' : 'sueloTex2'; return m; }
+    m.customProgramCacheKey = () => roca ? 'sueloTex3r' : 'sueloTex3'; return m; }
   async function malla(nx, ny, f, offset, falda) { const pos = new Float32Array(nx * ny * 3), col = new Float32Array(nx * ny * 3), wts = new Uint8Array(nx * ny * 12), idx = []; let tt = performance.now();
     for (let j = 0; j < ny; j++) { if (performance.now() - tt > Math.min(20, huecoMs() || 20)) { await fotograma(); tt = performance.now(); } for (let i = 0; i < nx; i++) { const [x, y, h] = f(i, j), k = (j * nx + i) * 3; pos[k] = x; pos[k + 1] = h; pos[k + 2] = -y;
       colorSuelo(x, y, h, col, k); const q = (j * nx + i) * 12; for (let t = 0; t < 12; t++) wts[q + t] = Math.round(WT[t] * 255); } }
