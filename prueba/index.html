@@ -56,7 +56,7 @@ window.TRAB = { n: {}, max: {}, ult: null };
 <script src="recursos/ventosilla.js?v=V3"></script>
 <script src="recursos/madrid-singulares.js?v=S2"></script>
 <script src="recursos/hitos.js?v=R76"></script><script src="recursos/hitos-parterres.js?v=2"></script><script src="recursos/calles-unidas.js?v=CU3"></script><script src="recursos/calles-segovia.js?v=CS3"></script>
-<script src="recursos/hitos-motor.js?v=H15pav"></script>
+<script src="recursos/hitos-motor.js?v=H16"></script>
 <script src="recursos/sig-monumentos.js?v=S5"></script>
 <script src="recursos/arboles-motor.js?v=A28"></script>
 <script src="recursos/arboles-nuevos.js?v=AN14noche"></script>
@@ -66,18 +66,18 @@ window.TRAB = { n: {}, max: {}, ult: null };
 <script src="recursos/aparato-prueba-motor.js?v=AP8"></script>
 <script src="recursos/gltf-sim.js?v=G1"></script>
 <script src="recursos/ciclista-motor.js?v=G8"></script>
-<script src="recursos/redondea.js?v=RD2"></script><script src="recursos/animales-motor.js?v=F13"></script>
+<script src="recursos/redondea.js?v=RD2"></script><script src="recursos/animales-motor.js?v=F14"></script>
 <script src="recursos/veh-gen.js?v=VG17"></script>
 <script src="recursos/vehiculos-motor.js?v=T16"></script>
 <script src="recursos/pieles.js?v=P1"></script>
-<script src="prueba/mundo-motor.js?v=P93pav"></script>
+<script src="prueba/mundo-motor.js?v=P94seg"></script>
 <script src="recursos/monumentos.js?v=N6"></script>
 <script src="recursos/metropolitano.js?v=ME4"></script>
 <script src="recursos/bernabeu.js?v=BE1"></script><script src="recursos/iglesias-gemini.js?v=IG1"></script><script src="recursos/cocheras-metro.js?v=CO1"></script><script src="recursos/principe-pio.js?v=PP2"></script><script src="recursos/palacio-real.js?v=PR1"></script><script src="recursos/hitos-tapa.js?v=HT3"></script><script src="recursos/madrid-gemini.js?v=MG2"></script><script src="recursos/cibeles-gemini.js?v=CB3"></script><script src="recursos/granvia-gemini.js?v=GV2"></script><script src="recursos/retiro-gemini.js?v=RT1"></script><script src="recursos/segovia.js?v=SG2"></script><script src="recursos/segovia-gemini.js?v=SE3"></script><script src="recursos/segovia-iglesias.js?v=SI2"></script><script src="recursos/segovia-acueducto.js?v=SA2"></script><script src="recursos/segovia-conventos.js?v=SN1"></script><script src="recursos/segovia-estacion.js?v=ES2"></script><script src="recursos/relleno-recorte.js?v=RR1"></script><script src="recursos/segovia-plazamayor.js?v=PM1"></script><script src="recursos/segovia-plazas.js?v=PZ2"></script>
 <script src="recursos/peso-app.js?v=P1"></script>
 <script src="recursos/peso-menu-motor.js?v=PM1"></script>
 <script src="recursos/rodar-motor.js?v=RM23dic"></script>
-<script src="prueba/gente-motor.js?v=GM13"></script>
+<script src="prueba/gente-motor.js?v=GM14"></script>
 <script src="recursos/tramo-motor.js?v=TR12"></script>
 <script src="recursos/narrador-motor.js?v=N6"></script>
 <script src="recursos/cultivos.js?v=CU4"></script>
@@ -626,7 +626,7 @@ window.TRAB = { n: {}, max: {}, ult: null };
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
       grupo.add(new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: COLPISTA[f] || 0xa07a4e, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -6 }))); k = b + 1; }
     esc.add(grupo); return grupo; }
-  fetch('terreno/circuitos-motor.json?v=22dic-sv2').then(r => r.json()).then(L => { CIRC.lista = L;
+  fetch('terreno/circuitos-motor.json?v=24dic-seg1').then(r => r.json()).then(L => { CIRC.lista = L;
     }).catch(() => {});
   function trazo(P) { const S = [0]; for (let k = 1; k < P.length; k++) S.push(S[k - 1] + Math.hypot(P[k][0] - P[k - 1][0], P[k][1] - P[k - 1][1])); return { P, S, L: S[S.length - 1] || 0 }; }
   /* 10-dic (Carlos: «la pista del ciclocross de Prádena está debajo del pavimento mucho rato»): la altura guardada del circuito no es la de las calles que se dibujan.
@@ -761,7 +761,7 @@ window.TRAB = { n: {}, max: {}, ult: null };
   window.CIRC = CIRC;
   /* ===== ENTRADAS A LOS CIRCUITOS desde la red (Carlos, 4-dic: «los caminos por lo menos con su cruce de acceso al circuito») ===== */
   const ENT = { lista: null, hechos: new Map(), panel: null, sel: 0, ult: -1, dPrev: new Map() };
-  fetch('terreno/entradas-circuitos.json?v=14dic-cx').then(r => r.json()).then(L => { L.forEach((e, i) => e.i = i); ENT.lista = L; }).catch(() => {});
+  fetch('terreno/entradas-circuitos.json?v=24dic-seg1').then(r => r.json()).then(L => { L.forEach((e, i) => e.i = i); ENT.lista = L; }).catch(() => {});
   function hacerCartelEntrada(E) { const R = C5.red().aristas; let b = null, bd = 1e9; for (const a of R) for (let k = 1; k < a.p.length; k++) { const d = Math.hypot(a.p[k][0] - E.x, a.p[k][1] - E.y); if (d < bd) { bd = d; b = [a.p[k - 1], a.p[k]]; } }
     const grupo = new THREE.Group(); grupo.name = 'entrada ' + E.nombre; grupo.userData.c5v = 'queda'; if (!b) { esc.add(grupo); return grupo; }
     let dx = b[1][0] - b[0][0], dy = b[1][1] - b[0][1]; const l = Math.hypot(dx, dy) || 1; dx /= l; dy /= l; const Z = b[1][2];
@@ -1274,7 +1274,9 @@ header .sz-logo{white-space:nowrap}.sz-volver{white-space:nowrap}.sz-logo{font:8
     /* 9-dic (Carlos: «¿has metido los anillos ciclistas en Madrid y la conexión con Colmenar Viejo o San Martín de la Vega?»): Madrid = anillo (con sus conexiones por carril bici), critérium y ciclocrós */
     { const ANI = RUTAS.filter(m => /^ruta-anillo/.test(m.id)).map(m => ({ k: 'r:' + m.id, grupo: 'Anillo ciclista', nom: m.nombre, sub: 'predominio llano · ' + (m.L / 1000).toFixed(1).replace('.', ',') + ' km · +' + Math.round(m.sube).toLocaleString('es-ES') + ' m', km: m.L / 1000, sube: m.sube, max: m.max, min: m.min, Z: m.perfil, sentidos: ['ida', 'vuelta'], ir: `data-r="${m.id}"` }));
       const zi = ZONAS.findIndex(z => z[0] === 'Madrid'); if (zi >= 0) ZONAS.splice(zi, 1); items.Madrid = ANI.concat(items.Madrid || []); }
-    if (circ.length || items.Madrid.length) { ZONAS.push(['Madrid', 'Madrid · anillo, critérium y ciclocrós']); items.Madrid = items.Madrid.concat(circ.map(([c, i]) => { const Z = zc(c), km = c.L * (c.vueltas || 1) / 1000; return { k: 'c:' + i, grupo: /^crit/.test(c.id) ? 'Critérium' : 'Ciclocrós', nom: nomC(c), sub: km.toFixed(1).replace('.', ',') + ' km · ' + (c.vueltas || 1) + ' vueltas', km, sube: subeC(c), max: Math.max(...Z), min: Math.min(...Z), Z, vueltas: c.vueltas || 1, sentidos: c.sentidos || ['horario', 'antihorario'], ir: `data-c="${i}"` }; }).sort((a, b) => a.grupo.localeCompare(b.grupo) * -1)); }
+    const itCirc = L_ => L_.map(([c, i]) => { const Z = zc(c), km = c.L * (c.vueltas || 1) / 1000; return { k: 'c:' + i, grupo: /^crit/.test(c.id) ? 'Critérium' : 'Ciclocrós', nom: nomC(c), sub: km.toFixed(1).replace('.', ',') + ' km · ' + (c.vueltas || 1) + ' vueltas', km, sube: subeC(c), max: Math.max(...Z), min: Math.min(...Z), Z, vueltas: c.vueltas || 1, sentidos: c.sentidos || ['horario', 'antihorario'], ir: `data-c="${i}"` }; }).sort((a, b) => a.grupo.localeCompare(b.grupo) * -1);   /* 24-dic: los circuitos con zona propia (Critérium de Segovia) salen en su zona, los primeros */
+    for (const x of circ) { const z = x[0].zona; if (!z) continue; if (!items[z]) { ZONAS.push([z, z]); items[z] = []; } items[z] = itCirc([x]).concat(items[z]); }
+    if (circ.length || items.Madrid.length) { ZONAS.push(['Madrid', 'Madrid · anillo, critérium y ciclocrós']); items.Madrid = items.Madrid.concat(itCirc(circ.filter(x => !x[0].zona))); }
     if (RUTAS.length) { ZONAS.push(['clasicas', 'Clásicas del simulador']); items.clasicas = RUTAS.filter(m => !/^ruta-anillo/.test(m.id)).map(m => ({ k: 'r:' + m.id, grupo: m.grupo, nom: m.nombre, sub: (m.L / 1000).toFixed(1).replace('.', ',') + ' km · +' + Math.round(m.sube).toLocaleString('es-ES') + ' m', km: m.L / 1000, sube: m.sube, max: m.max, min: m.min, Z: m.perfil, sentidos: ['ida', 'vuelta'], ir: `data-r="${m.id}"` })); }
     if (!items[PTD.zona]) PTD.zona = ZONAS.length > 1 ? ZONAS[1][0] : 'libre';
     const lista = items[PTD.zona]; let sel = lista.find(x => x.k === PTD.sel); if (!sel) { sel = lista[0]; PTD.sel = sel.k; }
@@ -2079,7 +2081,7 @@ header .sz-logo{white-space:nowrap}.sz-volver{white-space:nowrap}.sz-logo{font:8
 </style>
 <div id="rivales3d"></div>
 <script src="recursos/bots.js"></script>
-<script src="recursos/grupo-motor.js?v=GR49"></script>
+<script src="recursos/grupo-motor.js?v=GR50"></script>
 <script src="recursos/ficha-ajustes-motor.js?v=FA14"></script>
 <script src="recursos/ecg-motor.js?v=EC1"></script>
 <script src="recursos/menus-motor.js?v=ME12u"></script>
