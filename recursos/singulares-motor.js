@@ -20,7 +20,8 @@ window.SINGULARES = (function () {
     for (let k = 0; k < 8; k++) { const a = ang + k * 0.785, d = d0 + hsh(o.xy[0] + k, o.xy[1]) * 6, x = cx + Math.cos(a) * d, y = cy + Math.sin(a) * d;
       try { const c = C5.carreteraCerca(x, y); if (c && c.d < c.w + 4) continue; } catch (e) {}
       try { if (C5.enAgua && C5.enAgua(x, y)) continue; } catch (e) {}
-      const z = C5.sueloVis(x, y); if (z == null || z !== z) return null; return [x, y, z]; }
+      try { if (C5.casaEn && C5.casaEn(x, y)) continue; } catch (e) {}
+      const z = posa(x, y); if (z == null || z !== z) return null; return [x, y, z]; }
     return null; }
   /* 9-dic tarde (Carlos: «modelo 3D genérico para los sitios notables»): ermitas y santuarios → ermita con espadaña; iglesias, conventos y monasterios fuera de los pueblos → iglesia (mallaIglesia de hitos-motor.js);
      fuentes → fuente de piedra con pilón. En el punto de la guía, con la cabecera al este; si pisa la carretera se aparta hasta quedar libre */
@@ -49,6 +50,8 @@ window.SINGULARES = (function () {
     if (!sitioB) return null; const z = C5.sueloVis(sitioB[0], sitioB[1]); if (z == null || z !== z) return false;
     g.name = 'sitio ' + o.n; g.position.set(sitioB[0], z - 0.3, -sitioB[1]); g.rotation.y = /iglesia|ermita|convento|monasterio|santuario|parroquia/.test(n) ? 0 : hsh(o.xy[1], 9) * 6.283;
     g.traverse(m => { if (m.isMesh) { m.castShadow = m.receiveShadow = true; } }); return { g, x: sitioB[0], y: sitioB[1], R: Rr }; }
+  /* 24-dic P106 (Carlos, San Martín: «el árbol está levantado en el aire»; medido en su ordenador: de diez árboles de Segovia, cuatro flotaban entre 0,7 y 4,4 m, tres estaban hundidos y uno dentro de una casa). El árbol se posaba una vez, con el suelo que hubiera en ese momento. Ahora se posa en lo que se ve (losa de acera, peldaño o suelo) y se repasa cada 1,5 s */
+  function posa(x, y) { try { const h = window.ALTO_PISO && ALTO_PISO(x, y); if (h != null) return h; const z = C5.sueloVis(x, y); return C5.peldEn ? C5.peldEn(x, y, z) : z; } catch (e) { return null; } }
   function poner(o) { const AN = window.ARBOLES_NUEVOS; if (!AN || !AN.partes) return false; const k = modelo(o), r = AN.partes(k, est(), 'raro'); if (!r) return false;
     const L = Array.isArray(r) ? r : r.partes; if (!L || !L.length) return false; const B = edificio(o); if (B === false) return false; const p = sitio(o, B); if (!p) return false; if (B) G.add(B.g);
     const g = new THREE.Group(); g.name = 'singular ' + o.n; g.position.set(p[0], p[2] - 0.1, -p[1]); g.rotation.y = hsh(o.xy[0] * 3, o.xy[1]) * 6.283; g.scale.setScalar(0.9 + hsh(o.xy[0], o.xy[1] * 3) * 0.25);
@@ -60,6 +63,7 @@ window.SINGULARES = (function () {
       const X = window.Rodar && Rodar.pos ? Rodar.pos.x : null, Y = window.Rodar && Rodar.pos ? Rodar.pos.y : null; if (X == null) return;
       const e = est(); if (ultimo !== e) { for (const [o, v] of PUESTOS) { G.remove(v.g); if (v.b) G.remove(v.b); } PUESTOS.clear(); ultimo = e; }
       for (const [o, v] of PUESTOS) if (Math.hypot(o.xy[0] - X, o.xy[1] - Y) > QUITA) { G.remove(v.g); if (v.b) G.remove(v.b); PUESTOS.delete(o); }
+      if (!window.SINGULARES_SIN_REPASO) for (const [o, v] of PUESTOS) { const x = v.g.position.x, y = -v.g.position.z; let cs = false; try { cs = !!(C5.casaEn && C5.casaEn(x, y)); } catch (e2) {} if (cs && !v.casa) { v.casa = 1; G.remove(v.g); if (v.b) G.remove(v.b); PUESTOS.delete(o); continue; } const z = posa(x, y); if (z != null && z === z && Math.abs(v.g.position.y - (z - 0.1)) > 0.12) v.g.position.y = z - 0.1; if (v.b) { const zb2 = posa(v.b.position.x, -v.b.position.z); if (zb2 != null && zb2 === zb2 && Math.abs(v.b.position.y - (zb2 - 0.3)) > 0.12) v.b.position.y = zb2 - 0.3; } }
       let n = 0; for (const o of C5.guia) { if (o.t !== 'singular' && o.t !== 'fuente') continue; if (PUESTOS.has(o)) continue; if (Math.abs(o.xy[0] - X) > PON || Math.abs(o.xy[1] - Y) > PON || Math.hypot(o.xy[0] - X, o.xy[1] - Y) > PON) continue;
         if (poner(o)) { n++; if (n >= 2) break; } }
       SINGULARES.estado = { puestos: PUESTOS.size, nombres: [...PUESTOS.keys()].map(o => o.n + ' (' + PUESTOS.get(o).k + (PUESTOS.get(o).b ? ' + edificio' : '') + ')').slice(0, 8) };

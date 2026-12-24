@@ -70,6 +70,17 @@ window.NARRADOR = (function () {
       case 'cuesta': return 'Aquí empieza ' + (/^(Cuesta|Rampa)/.test(n) ? 'la ' + min(n) : n);
       case 'singular': return azar(['A nuestro lado, ', 'Junto a la carretera, ']) + n;
       default: return 'Pasamos por ' + n; } }
+  /* 24-dic P102 (Carlos, rodando libre por Segovia: «paso al lado de la Casa de los Picos y me habla de la iglesia de San Millán»; «no habla de la Catedral»).
+     1) Dentro de una ciudad un monumento se cuenta a 110 m, no a 250 (San Millán queda a 242 m de la Calle Real y no se ve). 2) La guía no traía la Catedral, el Alcázar, la Casa de los Picos,
+     la Plaza Mayor…: se añaden aquí (los mismos datos que ya contaba el Critérium; en el Critérium no se repiten). [nombre, X, Y, altitud, dato, radio propio] */
+  const GUIA_MAS = [
+    ['la Casa de los Picos', 9797, 103036, 993, 'La fachada tiene más de seiscientas puntas de granito', 0],
+    ['la Plaza Mayor de Segovia', 9452, 103273, 1003, 'Aquí proclamaron reina de Castilla a Isabel la Católica, en 1474', 0],
+    ['la Catedral de Segovia', 9375, 103290, 1005, 'La llaman la Dama de las Catedrales, y se empezó en 1525', 130],
+    ['la Puerta de San Andrés, en la muralla', 9135, 103260, 985, null, 0],
+    ['el Alcázar de Segovia', 8774, 103549, 985, 'El Alcázar ardió en 1862 y hubo que restaurarlo', 280],
+    ['el santuario de la Fuencisla', 8352, 103936, 905, 'La Virgen de la Fuencisla es la patrona de Segovia', 260],
+    ['la iglesia de la Vera Cruz', 8799, 104013, 935, 'La Vera Cruz es de planta casi redonda, y se consagró en 1208', 260]];
   function guiaDato(o) { if (o.dato) return o.dato; const z = Math.round(o.z).toLocaleString('es-ES');
     if ((o.t === 'embalse' || o.t === 'laguna') && o.ha) return 'Tiene unas ' + Math.round(o.ha).toLocaleString('es-ES') + ' hectáreas y su lámina está a ' + z + ' metros';
     if (o.t === 'pueblo') return 'Estamos a ' + z + ' metros de altitud';
@@ -84,8 +95,9 @@ window.NARRADOR = (function () {
       if (calle && calle !== N.calle && !/GPX|↔/.test(calle)) { if (N.calle) narrar('media', (/^[A-Z]{1,4}-\d/.test(calle) ? ['Vamos por la ', 'Seguimos por la ', 'Tomamos la '] : ['Entramos en ', 'Ahora por ', 'Giramos a '])[Math.floor(Math.random() * 3)] + calle, 'calle:' + calle); N.calle = calle; }
       const X = Rodar.pos.x, Y = Rodar.pos.y;
       const enPu = (() => { try { return !!(C5.enPueblo && C5.enPueblo(X, Y)); } catch (e) { return false; } })();
+      if (C5.guiaCel) for (const [n, x, y, z, dato, rr] of GUIA_MAS) { const kc = Math.floor(x / 2000) + '_' + Math.floor(y / 2000), id = 'mas:' + n; let Lc = C5.guiaCel.get(kc); if (!Lc) C5.guiaCel.set(kc, Lc = []); if (!Lc.some(q => q.id === id)) Lc.push({ n, t: 'singular', xy: [x, y], z, dato, id, r: rr || 0, soloLibre: /^crit-segovia/ }); }
       const GC_ = C5.guiaCerca(X, Y, 1500); let puMasCerca = null; for (const [d, o] of GC_) if (o.t === 'pueblo' && (!puMasCerca || d < puMasCerca[0])) puMasCerca = [d, o.id];   /* 11-dic (Carlos: «Entramos en Horcajuelo» saliendo de Montejo): dentro de un pueblo, solo el más cercano */
-      for (const [d, o] of GC_) { const r = GUIA_REGLAS[o.t]; if (!r) continue; const dm = N.dmin[o.id]; N.dmin[o.id] = Math.min(dm == null ? 1e9 : dm, d);
+      for (const [d, o] of GC_) { const r0 = GUIA_REGLAS[o.t]; if (!r0) continue; if (o.soloLibre && enCirc && CIRC.c && o.soloLibre.test(CIRC.c.id || '')) continue; const r = o.r ? [o.r, r0[1]] : o.t === 'singular' && enPu ? [110, r0[1]] : r0; const dm = N.dmin[o.id]; N.dmin[o.id] = Math.min(dm == null ? 1e9 : dm, d);
         if (N.guia[o.id] && (enCirc || ahora - N.guia[o.id] < 900000)) continue;   /* en un circuito, una vez por salida (no en cada vuelta) */
         /* 9-dic tarde (Carlos: «el texto de los narradores va adelantado»): los pueblos al entrar en ellos (o a menos de 200 m); los puertos en la cima; lo demás al pasar por su punto más cercano */
         const ya = o.t === 'pueblo' ? (enPu && d < 1500 && puMasCerca && puMasCerca[1] === o.id) || d < 200 : o.t === 'puerto' || o.t === 'collado' ? d < 60 : d < r[0] * 0.35 || (d < r[0] && dm != null && d > dm + 6);

@@ -29,7 +29,7 @@ window.DECORADOS = (function () {
     /* casas (con 2 m de margen) */
     for (const c of (P.casas || [])) { yield; const p = c.p; if (!p || p.length < 3) continue; let a0 = 1e9, a1 = -1e9, b0 = 1e9, b1 = -1e9; for (const q of p) { a0 = Math.min(a0, q[0]); a1 = Math.max(a1, q[0]); b0 = Math.min(b0, q[1]); b1 = Math.max(b1, q[1]); }
       const i0 = Math.max(0, Math.floor(a0 - P.x0) - 2), i1 = Math.min(nx - 1, Math.ceil(a1 - P.x0) + 2), j0 = Math.max(0, Math.floor(b0 - P.y0) - 2), j1 = Math.min(ny - 1, Math.ceil(b1 - P.y0) + 2);
-      for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const x = P.x0 + i + 0.5, y = P.y0 + j + 0.5; let dentro = false; for (let a = 0, b = p.length - 1; a < p.length; b = a++) { const [xa, ya] = p[a], [xb, yb] = p[b]; if ((ya > y) !== (yb > y) && x < (xb - xa) * (y - ya) / (yb - ya) + xa) dentro = !dentro; }
+      for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const x = P.x0 + i + 0.5, y = P.y0 + j + 0.5; let dentro = false; for (let a = 0, b = p.length - 1; a < p.length; b = a++) { const qa = p[a], qb = p[b], xa = qa[0], ya = qa[1], xb = qb[0], yb = qb[1]; if ((ya > y) !== (yb > y) && x < (xb - xa) * (y - ya) / (yb - ya) + xa) dentro = !dentro; }   /* 24-dic P107 */
         if (dentro) for (let dj = -2; dj <= 2; dj++) for (let di = -2; di <= 2; di++) { const ii = i + di, jj = j + dj; if (ii >= 0 && jj >= 0 && ii < nx && jj < ny) casa[jj * nx + ii] = 1; } } }
     /* manchas de patio libre */
     const lab = new Int32Array(N).fill(-1), manchas = []; for (let k0 = 0; k0 < N; k0 += 8192, yield) for (let k = k0, k1 = Math.min(N, k0 + 8192); k < k1; k++) { if (lab[k] >= 0 || P.patio[k] !== 1 || casa[k] || P.h[k] < 0) continue; const id = manchas.length, cel = [k]; lab[k] = id;
