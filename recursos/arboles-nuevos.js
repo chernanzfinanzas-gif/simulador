@@ -70,6 +70,7 @@ window.ARBOLES_NUEVOS = (function () {
       d[i] = R; d[i + 1] = G; d[i + 2] = B; d[i + 3] = 255; }
     g.putImageData(im, 0, 0); return cv; };
   let TEX_PIN = null; const texPinonero = () => { if (TEX_PIN) return TEX_PIN; const t = new (T().CanvasTexture)(cortezaPinonero(7)); t.wrapS = t.wrapT = T().RepeatWrapping; t.repeat.set(0.07, 1.0); t.center.set(0.5, 0.5); t.rotation = Math.PI / 2; t.colorSpace = T().SRGBColorSpace; return TEX_PIN = t; };
+  setTimeout(() => { try { if (T() && !(window.C5 && C5.PRECALENTAR === false)) texPinonero(); } catch (e) {} }, 4000);   /* 25-dic P113: en los menús, no al ver el primer pino */
   const MATS = new Map();
   function material(src, hoja, c, ES) { const mul = hoja ? ES.mult : [1, 1, 1], k = src.uuid + '|' + (hoja ? c.hoja : c.tronco) + '|' + c.brillo + '|' + mul.map(x => x.toFixed(3)).join(',') + '|' + (hoja && c.plata || '');
     let m = MATS.get(k); if (m) return m; const tinte = new (T().Color)(hoja ? (c.hoja || '#ffffff') : (c.tronco || '#ffffff')).multiplyScalar(hoja ? (c.brillo || 1.35) : Math.min(1.6, c.brillo || 1.35));   /* 7-dic (Carlos: ramas naranjas en el piñonero): el tronco y las ramas, como mucho brillo 1,6 */

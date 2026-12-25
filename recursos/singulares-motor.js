@@ -16,13 +16,19 @@ window.SINGULARES = (function () {
     if (/ermita|iglesia|santuario|convento|monasterio/.test(n)) return r < 0.45 ? 'sRoble' : r < 0.8 ? 'sEncina' : 'sOlmo';
     if (/puente|molino|bat[aá]n|presa|aceña/.test(n)) return r < 0.5 ? 'sOlmo' : 'sRobleG';
     return r < 0.35 ? 'sRoble' : r < 0.65 ? 'sEncina' : r < 0.85 ? 'sRobleG' : 'sOlmo'; }
-  function sitio(o, B) { const C5 = window.C5, ang = hsh(o.xy[1], o.xy[0]) * 6.283, cx = B ? B.x : o.xy[0], cy = B ? B.y : o.xy[1], d0 = B ? B.R + 5 : 10;
-    for (let k = 0; k < 8; k++) { const a = ang + k * 0.785, d = d0 + hsh(o.xy[0] + k, o.xy[1]) * 6, x = cx + Math.cos(a) * d, y = cy + Math.sin(a) * d;
+  /* 25-dic P114: el suelo bajo TODO el pie del árbol (centro, ocho puntos al 85 % del radio y cuatro al 45 %): cota del centro, la más baja y la más alta */
+  function asiento(x, y, r) { const zc = posa(x, y); if (zc == null || zc !== zc) return null; let mn = zc, mx = zc; for (let q = 0; q < 12; q++) { const a = q * 0.7854 + (q >= 8 ? 0.39 : 0), rr = r * (q >= 8 ? 0.45 : 0.85), z = posa(x + Math.cos(a) * rr, y + Math.sin(a) * rr); if (z == null || z !== z) continue; if (z < mn) mn = z; if (z > mx) mx = z; } return { zc, mn, mx, z: Math.max(mn, zc - 1.2) }; }
+  const PIE = new Map();   /* radio del pie de cada modelo: lo que hay a menos de 60 cm del suelo en tronco y raíces (sin hojas) */
+  function radioPie(k, L, MV) { let r = PIE.get(k); if (r != null) return r; r = 0; try { const v = new THREE.Vector3(), D = []; for (const q of L) { if (q.hoja || !q.geo || !q.geo.attributes.position) continue; const pa = q.geo.attributes.position, st = Math.max(1, Math.floor(pa.count / 8000)); for (let i = 0; i < pa.count; i += st) { v.fromBufferAttribute(pa, i).applyMatrix4(MV); if (v.y < 0.4) D.push(Math.hypot(v.x, v.z)); } } D.sort((p, q) => p - q); if (D.length) r = D[Math.floor(D.length * 0.9)]; } catch (e) {} r = Math.max(0.8, Math.min(7, r || 1.5)); PIE.set(k, r); return r; }   /* medido: las raíces de estos árboles llegan a 5-6 m del tronco */
+  function sitio(o, B, rp) { const C5 = window.C5, ang = hsh(o.xy[1], o.xy[0]) * 6.283, cx = B ? B.x : o.xy[0], cy = B ? B.y : o.xy[1], d0 = B ? B.R + 5 : 10, PIEOK = window.SINGULARES_PIE !== false && rp; let mejor = null;
+    for (let k = 0; k < (PIEOK ? 16 : 8); k++) { const a = ang + k * 0.785 + (k >= 8 ? 0.39 : 0), d = d0 + hsh(o.xy[0] + (k & 7), o.xy[1]) * 6 + (k >= 8 ? 7 : 0), x = cx + Math.cos(a) * d, y = cy + Math.sin(a) * d;   /* con el pie: una segunda corona de ocho, 7 m más lejos */
       try { const c = C5.carreteraCerca(x, y); if (c && c.d < c.w + 4) continue; } catch (e) {}
       try { if (C5.enAgua && C5.enAgua(x, y)) continue; } catch (e) {}
       try { if (C5.casaEn && C5.casaEn(x, y)) continue; } catch (e) {}
-      const z = posa(x, y); if (z == null || z !== z) return null; return [x, y, z]; }
-    return null; }
+      try { if (C5.zonasMonumento && C5.zonasMonumento().some(z => z[4] && Math.hypot(x - z[0], y - z[1]) < z[2])) continue; } catch (e) {}   /* P117: nunca dentro de un monumento marcado «limpio» (Riofrío) */
+      if (!PIEOK) { const z = posa(x, y); if (z == null || z !== z) return null; return [x, y, z]; }
+      const A = asiento(x, y, rp); if (!A) return null; const des = A.mx - A.mn; if (des <= 0.3) return [x, y, A.z, des]; if (!mejor || des < mejor[3]) mejor = [x, y, A.z, des]; }
+    return mejor; }
   /* 9-dic tarde (Carlos: «modelo 3D genérico para los sitios notables»): ermitas y santuarios → ermita con espadaña; iglesias, conventos y monasterios fuera de los pueblos → iglesia (mallaIglesia de hitos-motor.js);
      fuentes → fuente de piedra con pilón. En el punto de la guía, con la cabecera al este; si pisa la carretera se aparta hasta quedar libre */
   /* 9-dic tarde (Carlos: «teníamos varios modelos de iglesias, fuentes y objetos singulares para que no fuesen todos iguales»): los generadores de la galería de edificios (sitios-gen.js)
@@ -53,17 +59,19 @@ window.SINGULARES = (function () {
   /* 24-dic P106 (Carlos, San Martín: «el árbol está levantado en el aire»; medido en su ordenador: de diez árboles de Segovia, cuatro flotaban entre 0,7 y 4,4 m, tres estaban hundidos y uno dentro de una casa). El árbol se posaba una vez, con el suelo que hubiera en ese momento. Ahora se posa en lo que se ve (losa de acera, peldaño o suelo) y se repasa cada 1,5 s */
   function posa(x, y) { try { const h = window.ALTO_PISO && ALTO_PISO(x, y); if (h != null) return h; const z = C5.sueloVis(x, y); return C5.peldEn ? C5.peldEn(x, y, z) : z; } catch (e) { return null; } }
   function poner(o) { const AN = window.ARBOLES_NUEVOS; if (!AN || !AN.partes) return false; const k = modelo(o), r = AN.partes(k, est(), 'raro'); if (!r) return false;
-    const L = Array.isArray(r) ? r : r.partes; if (!L || !L.length) return false; const B = edificio(o); if (B === false) return false; const p = sitio(o, B); if (!p) return false; if (B) G.add(B.g);
-    const g = new THREE.Group(); g.name = 'singular ' + o.n; g.position.set(p[0], p[2] - 0.1, -p[1]); g.rotation.y = hsh(o.xy[0] * 3, o.xy[1]) * 6.283; g.scale.setScalar(0.9 + hsh(o.xy[0], o.xy[1] * 3) * 0.25);
-    const MV = AN.matVar(k, 'raro'); for (const q of L) { const m = new THREE.Mesh(q.geo, q.mat || q.src); m.matrixAutoUpdate = false; m.matrix.copy(MV); m.castShadow = m.receiveShadow = true; g.add(m); }
-    G.add(g); PUESTOS.set(o, { g, k, b: B ? B.g : null }); return true; }
+    const L = Array.isArray(r) ? r : r.partes; if (!L || !L.length) return false; const B = edificio(o); if (B === false) return false; const MV = AN.matVar(k, 'raro'), esc = 0.9 + hsh(o.xy[0], o.xy[1] * 3) * 0.25, rp = radioPie(k, L, MV) * esc; const p = sitio(o, B, rp); if (!p) return false; if (B) G.add(B.g);
+    const g = new THREE.Group(); g.name = 'singular ' + o.n; g.position.set(p[0], p[2] - 0.1, -p[1]); g.rotation.y = hsh(o.xy[0] * 3, o.xy[1]) * 6.283; g.scale.setScalar(esc);
+    for (const q of L) { const m = new THREE.Mesh(q.geo, q.mat || q.src); m.matrixAutoUpdate = false; m.matrix.copy(MV); m.castShadow = m.receiveShadow = true; g.add(m); }
+    G.add(g); PUESTOS.set(o, { g, k, b: B ? B.g : null, rp, B, t: performance.now(), mov: 0 }); return true; }
   function paso() { try {
       if (!window.C5 || !C5.guia || !window.v3 || !v3.escena || !C5.sueloVis) return; if (!G) { G = new THREE.Group(); G.name = 'árboles singulares'; v3.escena.add(G); }
       if (window.SINGULARES_OFF) { G.visible = false; return; } G.visible = true;
       const X = window.Rodar && Rodar.pos ? Rodar.pos.x : null, Y = window.Rodar && Rodar.pos ? Rodar.pos.y : null; if (X == null) return;
       const e = est(); if (ultimo !== e) { for (const [o, v] of PUESTOS) { G.remove(v.g); if (v.b) G.remove(v.b); } PUESTOS.clear(); ultimo = e; }
       for (const [o, v] of PUESTOS) if (Math.hypot(o.xy[0] - X, o.xy[1] - Y) > QUITA) { G.remove(v.g); if (v.b) G.remove(v.b); PUESTOS.delete(o); }
-      if (!window.SINGULARES_SIN_REPASO) for (const [o, v] of PUESTOS) { const x = v.g.position.x, y = -v.g.position.z; let cs = false; try { cs = !!(C5.casaEn && C5.casaEn(x, y)); } catch (e2) {} if (cs && !v.casa) { v.casa = 1; G.remove(v.g); if (v.b) G.remove(v.b); PUESTOS.delete(o); continue; } const z = posa(x, y); if (z != null && z === z && Math.abs(v.g.position.y - (z - 0.1)) > 0.12) v.g.position.y = z - 0.1; if (v.b) { const zb2 = posa(v.b.position.x, -v.b.position.z); if (zb2 != null && zb2 === zb2 && Math.abs(v.b.position.y - (zb2 - 0.3)) > 0.12) v.b.position.y = zb2 - 0.3; } }
+      if (!window.SINGULARES_SIN_REPASO) for (const [o, v] of PUESTOS) { const x = v.g.position.x, y = -v.g.position.z; let cs = false; try { cs = !!(C5.casaEn && C5.casaEn(x, y)); } catch (e2) {} if (cs && !v.casa) { v.casa = 1; G.remove(v.g); if (v.b) G.remove(v.b); PUESTOS.delete(o); continue; } let z = posa(x, y); if (window.SINGULARES_PIE !== false && v.rp) { const A = asiento(x, y, v.rp); if (A) { z = A.z; const ah = performance.now();
+            if (A.mx - A.mn > 0.6 && v.mov < 3 && ah - v.t > 6000) { v.t = ah; v.mov++; const p2 = sitio(o, v.B, v.rp); if (p2 && p2[3] != null && p2[3] < (A.mx - A.mn) - 0.25 && Math.hypot(p2[0] - x, p2[1] - y) > 1) { v.g.position.set(p2[0], p2[2] - 0.1, -p2[1]); continue; } } } }
+          if (z != null && z === z && Math.abs(v.g.position.y - (z - 0.1)) > 0.12) v.g.position.y = z - 0.1; if (v.b) { const zb2 = posa(v.b.position.x, -v.b.position.z); if (zb2 != null && zb2 === zb2 && Math.abs(v.b.position.y - (zb2 - 0.3)) > 0.12) v.b.position.y = zb2 - 0.3; } }
       let n = 0; for (const o of C5.guia) { if (o.t !== 'singular' && o.t !== 'fuente') continue; if (PUESTOS.has(o)) continue; if (Math.abs(o.xy[0] - X) > PON || Math.abs(o.xy[1] - Y) > PON || Math.hypot(o.xy[0] - X, o.xy[1] - Y) > PON) continue;
         if (poner(o)) { n++; if (n >= 2) break; } }
       SINGULARES.estado = { puestos: PUESTOS.size, nombres: [...PUESTOS.keys()].map(o => o.n + ' (' + PUESTOS.get(o).k + (PUESTOS.get(o).b ? ' + edificio' : '') + ')').slice(0, 8) };

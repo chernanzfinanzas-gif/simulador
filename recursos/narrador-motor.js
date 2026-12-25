@@ -61,6 +61,7 @@ window.NARRADOR = (function () {
     'puerto': [220, 'alta'], 'collado': [250, 'media'], 'cuesta': [300, 'media'], 'ladera': [200, 'baja'], 'singular': [250, 'media'], 'valle': [400, 'baja'], 'paraje': [90, 'baja'], 'fuente': [70, 'baja'], 'espacio': [0, 'baja'] };
   const azar = L => L[Math.floor(Math.random() * L.length)];
   function guiaFrase(o) { const n = o.n, min = s => s.charAt(0).toLowerCase() + s.slice(1), art = /^(Río|Arroyo|Canal|Caz|Barranco|Acequia)\b/.test(n) ? 'el ' + min(n) : n, z = Math.round(o.z).toLocaleString('es-ES');
+    if (o.frase) return o.frase;
     switch (o.t) {
       case 'pueblo': return azar(['Entramos en ', 'Llegamos a ', 'Pasamos por ']) + n;
       case 'río': case 'arroyo': case 'canal': return 'Cruzamos ' + art + (o.puente ? ' por el puente' : '');
@@ -80,8 +81,47 @@ window.NARRADOR = (function () {
     ['la Puerta de San Andrés, en la muralla', 9135, 103260, 985, null, 0],
     ['el Alcázar de Segovia', 8774, 103549, 985, 'El Alcázar ardió en 1862 y hubo que restaurarlo', 280],
     ['el santuario de la Fuencisla', 8352, 103936, 905, 'La Virgen de la Fuencisla es la patrona de Segovia', 260],
-    ['la iglesia de la Vera Cruz', 8799, 104013, 935, 'La Vera Cruz es de planta casi redonda, y se consagró en 1208', 260]];
-  function guiaDato(o) { if (o.dato) return o.dato; const z = Math.round(o.z).toLocaleString('es-ES');
+    ['la iglesia de la Vera Cruz', 8799, 104013, 935, 'La Vera Cruz es de planta casi redonda, y se consagró en 1208', 260],
+    /* 25-dic P116: el Acueducto donde de verdad se pasa por debajo (el punto de la guía queda a 190 m del Azoguejo), y tres que se ven desde la carretera. El séptimo campo es la frase entera */
+    ['el Acueducto, en la plaza del Azoguejo', 10012, 103048, 985, null, 120, 'Pasamos bajo el Acueducto, por la plaza del Azoguejo'],
+    ['la torre de San Esteban', 9423, 103483, 1000, null, 170, 'A la vista, la torre de San Esteban'],
+    ['el monasterio del Parral', 9274, 103939, 925, null, 260, 'A la vista, junto al Eresma, el monasterio del Parral'],
+    ['la Real Casa de Moneda', 9120, 103780, 915, null, 240, 'Abajo, junto al río, la Real Casa de Moneda']];
+  /* 25-dic P116 (Carlos: «en Segovia me gustaría más información de la catedral, del alcázar y demás»): varios datos por monumento, que se cuentan por turno (cada pasada, el siguiente).
+     La Catedral, el Alcázar y el Acueducto cuentan dos por pasada. window.GUIA_MAS_DATOS = false vuelve a un dato por sitio */
+  const GUIA_POZO = {
+    catedral: ['La llaman la Dama de las Catedrales, y se empezó en 1525', 'La catedral vieja estaba junto al Alcázar, y quedó destruida en la guerra de las Comunidades',
+      'Es la última gran catedral gótica de España: desde la primera piedra hasta su consagración, en 1768, pasaron 243 años', 'El claustro es el de la catedral vieja: lo desmontaron y lo trajeron piedra a piedra',
+      'La torre mide 88 metros. Llegó a 108, pero en 1614 un rayo quemó el chapitel de madera', 'La trazó Juan Gil de Hontañón, y el altar mayor es de Sabatini'],
+    alcazar: ['El Alcázar ardió en 1862, y se reconstruyó entre 1882 y 1896', 'Está sobre la roca donde se juntan el Eresma y el Clamores, y por eso parece la proa de un barco',
+      'El primer documento que lo nombra es de 1122, poco después de la reconquista de la ciudad', 'De aquí salió Isabel la Católica para ser proclamada reina, el 13 de diciembre de 1474',
+      'Felipe II se casó aquí con Ana de Austria, en 1570, y mandó poner los chapiteles de pizarra', 'Carlos III instaló en él el Real Colegio de Artillería, en 1764. Hoy guarda el Archivo General Militar'],
+    acueducto: ['El Acueducto es romano, y sus sillares de granito se sostienen sin argamasa', 'Tiene 167 arcos, y en el Azoguejo alcanza los 28 metros de altura',
+      'Son unos 20.400 bloques de granito, y es de principios del siglo segundo, de tiempos de Trajano', 'Traía el agua desde la sierra, a más de 16 kilómetros, y estuvo en uso hasta 1973',
+      'Cuenta la leyenda que lo levantó el diablo en una sola noche, a cambio del alma de una aguadora', 'Es Patrimonio de la Humanidad desde 1985, junto con la ciudad vieja'],
+    picos: ['La fachada tiene más de seiscientas puntas de granito', 'Es del siglo quince. Junto a ella estaba la puerta de San Martín de la muralla, derribada en 1883', 'Hoy es la Escuela de Arte de Segovia'],
+    plazamayor: ['Aquí proclamaron reina de Castilla a Isabel la Católica, en 1474', 'La proclamaron en la iglesia de San Miguel, que entonces estaba en mitad de la plaza y se hundió en 1532', 'En la plaza están el Ayuntamiento y el teatro Juan Bravo'],
+    sanmartin: ['San Martín es románica, del siglo doce, con su galería de arcos alrededor', 'Delante está la estatua de Juan Bravo, el comunero segoviano, puesta en 1921', 'El torreón de al lado es el de Lozoya, una casa fuerte del siglo catorce'],
+    sanmillan: ['San Millán es románica, del siglo doce, y su torre es más antigua que la iglesia', 'La levantaron en tiempos de Alfonso el Batallador, y se parece a la catedral de Jaca', 'Este barrio quedaba fuera de la muralla, y fue la antigua morería'],
+    sanandres: ['Por esta puerta se entraba a la judería', 'También la llaman el Arco del Socorro'],
+    muralla: ['La muralla de Segovia mide unos tres kilómetros y medio, con ochenta torres', 'De sus cinco puertas grandes quedan tres: San Andrés, Santiago y San Cebrián'],
+    fuencisla: ['La Virgen de la Fuencisla es la patrona de Segovia', 'El santuario se levantó entre 1598 y 1613, al pie de las Peñas Grajeras', 'Cuenta la leyenda que desde esas peñas despeñaron a una joven judía, y que la Virgen la salvó'],
+    veracruz: ['La Vera Cruz tiene doce lados, y se consagró en 1208', 'Siempre se dijo que era de los templarios, aunque hoy se atribuye a la Orden del Santo Sepulcro', 'Hoy pertenece a la Orden de Malta'],
+    sanjuan: ['San Juan de los Caballeros fue iglesia románica. Hoy es el museo Zuloaga', 'La compró en 1905 el ceramista Daniel Zuloaga para poner su taller', 'Debajo hay restos de una iglesia visigoda'],
+    sanesteban: ['Mide 53 metros, y es la torre románica más alta de España', 'La llaman la reina de las torres bizantinas. Un rayo la dañó en 1894 y hubo que rehacerla'],
+    parral: ['Es de monjes jerónimos, y lo fundó Enrique IV en 1447', 'Tiene cuatro claustros, y sigue siendo de clausura'],
+    moneda: ['La fundó Felipe II en 1583, con trazas de Juan de Herrera', 'Fue la primera fábrica de moneda mecanizada de España: la movían ruedas con el agua del Eresma', 'Estuvo acuñando moneda hasta 1869'],
+    sanantonio: ['Fue pabellón de caza de Enrique IV antes de ser convento', 'Conserva techos mudéjares del siglo quince'],
+    segovia: ['Segovia está a mil metros de altitud, sobre una roca entre el Eresma y el Clamores', 'La ciudad vieja y el Acueducto son Patrimonio de la Humanidad desde 1985', 'Antonio Machado vivió aquí doce años, desde 1919'] };
+  const POZO_DE = { 'Segovia': 'segovia', 'la Catedral de Segovia': 'catedral', 'el Alcázar de Segovia': 'alcazar', 'Acueducto Romano': 'acueducto', 'el Acueducto, en la plaza del Azoguejo': 'acueducto', 'la Casa de los Picos': 'picos', 'la Plaza Mayor de Segovia': 'plazamayor',
+    'Iglesia de San Martín': 'sanmartin', 'Iglesia de San Millán': 'sanmillan', 'la Puerta de San Andrés, en la muralla': 'sanandres', 'el santuario de la Fuencisla': 'fuencisla', 'la iglesia de la Vera Cruz': 'veracruz',
+    'Iglesia de San Juan de los Caballeros': 'sanjuan', 'la torre de San Esteban': 'sanesteban', 'el monasterio del Parral': 'parral', 'la Real Casa de Moneda': 'moneda', 'Monasterio de San Antonio el Real': 'sanantonio' };
+  const POZO_DOS = { catedral: 1, alcazar: 1, acueducto: 1 }, pozoN = {};
+  const pozoClave = o => window.GUIA_MAS_DATOS === false || !o || !o.xy || Math.hypot(o.xy[0] - 9500, o.xy[1] - 103300) > 3000 ? null : POZO_DE[o.n] || null;   /* sólo en Segovia: hay iglesias de San Martín en más pueblos */
+  const pozoQuedan = k => !!GUIA_POZO[k] && (pozoN[k] || 0) < GUIA_POZO[k].length;
+  function pozo(k, agota) { const L = GUIA_POZO[k]; if (!L || window.GUIA_MAS_DATOS === false) return null; const n = pozoN[k] || 0; if (agota && n >= L.length) return null; pozoN[k] = n + 1; return L[n % L.length]; }
+  window.guiaPozo = pozo; window.guiaPozoEstado = () => ({ contados: pozoN, sitios: Object.keys(GUIA_POZO).length, datos: Object.values(GUIA_POZO).reduce((a, L) => a + L.length, 0) });
+  function guiaDato(o) { const kp = pozoClave(o); if (kp) { const dp = pozo(kp); if (dp) return dp; } if (o.dato) return o.dato; const z = Math.round(o.z).toLocaleString('es-ES');
     if ((o.t === 'embalse' || o.t === 'laguna') && o.ha) return 'Tiene unas ' + Math.round(o.ha).toLocaleString('es-ES') + ' hectáreas y su lámina está a ' + z + ' metros';
     if (o.t === 'pueblo') return 'Estamos a ' + z + ' metros de altitud';
     return null; }
@@ -95,16 +135,17 @@ window.NARRADOR = (function () {
       if (calle && calle !== N.calle && !/GPX|↔/.test(calle)) { if (N.calle) narrar('media', (/^[A-Z]{1,4}-\d/.test(calle) ? ['Vamos por la ', 'Seguimos por la ', 'Tomamos la '] : ['Entramos en ', 'Ahora por ', 'Giramos a '])[Math.floor(Math.random() * 3)] + calle, 'calle:' + calle); N.calle = calle; }
       const X = Rodar.pos.x, Y = Rodar.pos.y;
       const enPu = (() => { try { return !!(C5.enPueblo && C5.enPueblo(X, Y)); } catch (e) { return false; } })();
-      if (C5.guiaCel) for (const [n, x, y, z, dato, rr] of GUIA_MAS) { const kc = Math.floor(x / 2000) + '_' + Math.floor(y / 2000), id = 'mas:' + n; let Lc = C5.guiaCel.get(kc); if (!Lc) C5.guiaCel.set(kc, Lc = []); if (!Lc.some(q => q.id === id)) Lc.push({ n, t: 'singular', xy: [x, y], z, dato, id, r: rr || 0, soloLibre: /^crit-segovia/ }); }
+      if (C5.guiaCel) for (const [n, x, y, z, dato, rr, frase] of GUIA_MAS) { const kc = Math.floor(x / 2000) + '_' + Math.floor(y / 2000), id = 'mas:' + n; let Lc = C5.guiaCel.get(kc); if (!Lc) C5.guiaCel.set(kc, Lc = []); if (!Lc.some(q => q.id === id)) Lc.push({ n, t: 'singular', xy: [x, y], z, dato, id, r: rr || 0, frase: frase || null, soloLibre: /^crit-segovia/ }); }
       const GC_ = C5.guiaCerca(X, Y, 1500); let puMasCerca = null; for (const [d, o] of GC_) if (o.t === 'pueblo' && (!puMasCerca || d < puMasCerca[0])) puMasCerca = [d, o.id];   /* 11-dic (Carlos: «Entramos en Horcajuelo» saliendo de Montejo): dentro de un pueblo, solo el más cercano */
       for (const [d, o] of GC_) { const r0 = GUIA_REGLAS[o.t]; if (!r0) continue; if (o.soloLibre && enCirc && CIRC.c && o.soloLibre.test(CIRC.c.id || '')) continue; const r = o.r ? [o.r, r0[1]] : o.t === 'singular' && enPu ? [110, r0[1]] : r0; const dm = N.dmin[o.id]; N.dmin[o.id] = Math.min(dm == null ? 1e9 : dm, d);
-        if (N.guia[o.id] && (enCirc || ahora - N.guia[o.id] < 900000)) continue;   /* en un circuito, una vez por salida (no en cada vuelta) */
+        const kpz = pozoClave(o); if (N.guia[o.id] && (kpz && pozoQuedan(kpz) ? ahora - N.guia[o.id] < 300000 : (enCirc || ahora - N.guia[o.id] < 900000))) continue;   /* P116: si quedan datos por contar, a los 5 minutos */   /* en un circuito, una vez por salida (no en cada vuelta) */
         /* 9-dic tarde (Carlos: «el texto de los narradores va adelantado»): los pueblos al entrar en ellos (o a menos de 200 m); los puertos en la cima; lo demás al pasar por su punto más cercano */
         const ya = o.t === 'pueblo' ? (enPu && d < 1500 && puMasCerca && puMasCerca[1] === o.id) || d < 200 : o.t === 'puerto' || o.t === 'collado' ? d < 60 : d < r[0] * 0.35 || (d < r[0] && dm != null && d > dm + 6);
         if (!ya) continue;
         if (o.t === 'pueblo' && N.sitios[o.n] && ahora - N.sitios[o.n] < 900000) continue;   /* el mismo pueblo, aunque venga dos veces en la guía */
         N.guia[o.id] = ahora; if (o.t === 'pueblo') N.sitios[o.n] = ahora;
-        narrar(r[1], guiaFrase(o), 'guia:' + o.id); const dt = guiaDato(o); if (dt) setTimeout(() => { try { comentar(r[1] === 'baja' ? 'media' : r[1], dt, 'guiaD:' + o.id); } catch (e) {} }, 3500);
+        narrar(r[1], guiaFrase(o), 'guia:' + o.id); const dt = guiaDato(o); if (dt) setTimeout(() => { try { if (kpz) NARR.tCom = 0; comentar(r[1] === 'baja' ? 'media' : r[1], dt, 'guiaD:' + o.id + (kpz ? ':' + pozoN[kpz] : '')); } catch (e) {} }, 3500);
+        if (kpz && POZO_DOS[kpz] && dt && pozoQuedan(kpz)) { const d2 = pozo(kpz), p2 = r[1] === 'baja' ? 'media' : r[1]; setTimeout(() => { try { NARR.tCom = 0; comentar(p2, d2, 'guiaD2:' + o.id + ':' + pozoN[kpz]); } catch (e) {} }, 13000); }
         break; }   /* uno cada vez: el narrador no amontona */
       const k5 = Math.floor((kmAhora() - N.km0) / 5) * 5; if (k5 > N.km) { N.km = k5; narrar('media', 'Llevamos ' + k5 + ' kilómetros', 'km' + k5); }
     } catch (e) { NARR.error = String(e).slice(0, 200); } }, 1500);

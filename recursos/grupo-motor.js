@@ -722,17 +722,17 @@ function guiaMadrid(){ if (!sesion.corriendo || sesion.zwoRuta || !ruta.pts || !
 setInterval(() => { try { guiaMadrid(); } catch(e) {} }, 1000);
 /* 24-dic (Carlos: «monta la carrera» de Segovia): lo mismo para el Critérium de Segovia. Cada sitio va por sus coordenadas del mundo (X, Y): se busca su metro en la vuelta que se está rodando, así vale en los dos sentidos */
 const GUIA_SEGOVIA = [
-  [9940, 103037, '{S} rueda sobre los adoquines de la Calle Real, con el Acueducto a un paso', 'El Acueducto es romano, y sus sillares de granito se sostienen sin argamasa'],
-  [9797, 103036, '{S} deja a un lado la Casa de los Picos', 'La fachada tiene más de seiscientas puntas de granito'],
-  [9685, 103125, '{S} pasa junto a la iglesia de San Martín, en plena Calle Real', null],
-  [9452, 103273, '{S} cruza la Plaza Mayor de Segovia', 'Aquí proclamaron reina de Castilla a Isabel la Católica, en 1474'],
-  [9385, 103325, '{S} pasa al pie de la Catedral', 'La llaman la Dama de las Catedrales, y se empezó en 1525'],
-  [9135, 103260, '{S} pasa junto a la Puerta de San Andrés, en la muralla', null],
-  [8690, 103310, '{S} rodea el Alcázar por debajo, por el valle del Clamores', 'El Alcázar ardió en 1862 y hubo que restaurarlo'],
-  [8560, 103900, '{S} llega al santuario de la Fuencisla, el punto más bajo de la vuelta', 'La Virgen de la Fuencisla es la patrona de Segovia'],
-  [8760, 103800, '{S} tiene a la vista la iglesia de la Vera Cruz', 'La Vera Cruz es de planta casi redonda, y se consagró en 1208'],
-  [9300, 103690, '{S} rueda bajo la muralla norte', null],
-  [10080, 103420, '{S} pasa por debajo de San Juan de los Caballeros', null]];
+  [9940, 103037, '{S} rueda sobre los adoquines de la Calle Real, con el Acueducto a un paso', 'El Acueducto es romano, y sus sillares de granito se sostienen sin argamasa', 'acueducto'],
+  [9797, 103036, '{S} deja a un lado la Casa de los Picos', 'La fachada tiene más de seiscientas puntas de granito', 'picos'],
+  [9685, 103125, '{S} pasa junto a la iglesia de San Martín, en plena Calle Real', null, 'sanmartin'],
+  [9452, 103273, '{S} cruza la Plaza Mayor de Segovia', 'Aquí proclamaron reina de Castilla a Isabel la Católica, en 1474', 'plazamayor'],
+  [9385, 103325, '{S} pasa al pie de la Catedral', 'La llaman la Dama de las Catedrales, y se empezó en 1525', 'catedral'],
+  [9135, 103260, '{S} pasa junto a la Puerta de San Andrés, en la muralla', null, 'sanandres'],
+  [8690, 103310, '{S} rodea el Alcázar por debajo, por el valle del Clamores', 'El Alcázar ardió en 1862 y hubo que restaurarlo', 'alcazar'],
+  [8560, 103900, '{S} llega al santuario de la Fuencisla, el punto más bajo de la vuelta', 'La Virgen de la Fuencisla es la patrona de Segovia', 'fuencisla'],
+  [8760, 103800, '{S} tiene a la vista la iglesia de la Vera Cruz', 'La Vera Cruz es de planta casi redonda, y se consagró en 1208', 'veracruz'],
+  [9300, 103690, '{S} rueda bajo la muralla norte', null, 'muralla'],
+  [10080, 103420, '{S} pasa por debajo de San Juan de los Caballeros', null, 'sanjuan']];
 const guiaSg = { clave: null, L: 0, N: 0, P: [], hecho: new Set(), dAnt: null };
 function guiaSegovia(){ const C = window.CIRC; if (!sesion.corriendo || sesion.zwoRuta || !ruta.pts || !ruta.total || !C || !C.activo || !C.c || !/^crit-segovia/.test(C.c.id || '') || !C.P) return; if (sesion.demo && (demo.x || 1) > 1) return;
   const clave = C.L + ':' + ruta.total + ':' + C.P[5].slice(0, 2).join(); if (guiaSg.clave !== clave) { Object.assign(guiaSg, { clave, L: C.L, N: Math.max(1, Math.round(ruta.total / C.L)), hecho: new Set(), dAnt: null });
@@ -740,7 +740,7 @@ function guiaSegovia(){ const C = window.CIRC; if (!sesion.corriendo || sesion.z
   const d = ruta.dist, d0 = guiaSg.dAnt, L = guiaSg.L, N = guiaSg.N; guiaSg.dAnt = d; if (d0 == null || d < d0 || d - d0 > 200) return;
   for (let k = 2; k <= N; k++) { const v = (k - 1) * L; if (v <= d0 || v > d || guiaSg.hecho.has('v' + k)) continue; guiaSg.hecho.add('v' + k);
     narrar('alta', k === N ? '🔔 ¡Campana! Última vuelta al circuito de Segovia' : 'Empieza la vuelta ' + k + ' de ' + N + ' al circuito de Segovia', 'guiaSg' + k); comentar('alta', 'Quedan ' + ((ruta.total - d) / 1000).toFixed(1).replace('.', ',') + ' km hasta la meta, junto al Acueducto', 'guiaSgc' + k, 1000); }
-  for (let k = 0; k < N; k++) for (const p of guiaSg.P) { const s = k * L + p.s; if (s <= d0 || s > d || guiaSg.hecho.has(s)) continue; guiaSg.hecho.add(s); const g = GUIA_SEGOVIA[p.j]; narrar('media', '📍 ' + g[2].replace('{S}', guiaSujeto()), 'guiaSg' + s); if (g[3] && k === 0) comentar('alta', g[3], 'guiaSgd' + s, 1000); } }
+  for (let k = 0; k < N; k++) for (const p of guiaSg.P) { const s = k * L + p.s; if (s <= d0 || s > d || guiaSg.hecho.has(s)) continue; guiaSg.hecho.add(s); const g = GUIA_SEGOVIA[p.j]; narrar('media', '📍 ' + g[2].replace('{S}', guiaSujeto()), 'guiaSg' + s); const dSg = (g[4] && window.guiaPozo && guiaPozo(g[4], true)) || (k === 0 ? g[3] : null); if (dSg) comentar('alta', dSg, 'guiaSgd' + s, 1000);   /* P116: cada vuelta, el dato siguiente */ } }
 window.guiaSegoviaPuntos = () => guiaSg; setInterval(() => { try { guiaSegovia(); } catch (e) { window.errorGuiaSegovia = String(e).slice(0, 200); } }, 1000);
 /* v291 (Carlos: «hay una cueva grande entre Alboreca y Olmedillas donde se guardaban las ovejas y se puede visitar»; posición leída de su captura del mapa del IGN, «Cuevas de Olmedilla»):
    sitios sueltos que se dibujan en cualquier ruta que pase cerca (boca en la roca y letrero mirando a la carretera) y que los locutores nombran al pasar */
