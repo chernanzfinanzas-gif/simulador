@@ -86,7 +86,10 @@ window.NARRADOR = (function () {
     ['el Acueducto, en la plaza del Azoguejo', 10012, 103048, 985, null, 120, 'Pasamos bajo el Acueducto, por la plaza del Azoguejo'],
     ['la torre de San Esteban', 9423, 103483, 1000, null, 170, 'A la vista, la torre de San Esteban'],
     ['el monasterio del Parral', 9274, 103939, 925, null, 260, 'A la vista, junto al Eresma, el monasterio del Parral'],
-    ['la Real Casa de Moneda', 9120, 103780, 915, null, 240, 'Abajo, junto al río, la Real Casa de Moneda']];
+    ['la Real Casa de Moneda', 9120, 103780, 915, null, 240, 'Abajo, junto al río, la Real Casa de Moneda'],
+    /* 26-dic P121: fuera de Segovia */
+    ['la catedral de Sigüenza', 134716, 116402, 990, null, 130, 'A nuestro lado, la catedral de Sigüenza'],
+    ['el arco romano de Medinaceli', 152318, 127690, 1200, null, 160, 'A la vista, el arco romano de Medinaceli']];
   /* 25-dic P116 (Carlos: «en Segovia me gustaría más información de la catedral, del alcázar y demás»): varios datos por monumento, que se cuentan por turno (cada pasada, el siguiente).
      La Catedral, el Alcázar y el Acueducto cuentan dos por pasada. window.GUIA_MAS_DATOS = false vuelve a un dato por sitio */
   const GUIA_POZO = {
@@ -112,12 +115,36 @@ window.NARRADOR = (function () {
     parral: ['Es de monjes jerónimos, y lo fundó Enrique IV en 1447', 'Tiene cuatro claustros, y sigue siendo de clausura'],
     moneda: ['La fundó Felipe II en 1583, con trazas de Juan de Herrera', 'Fue la primera fábrica de moneda mecanizada de España: la movían ruedas con el agua del Eresma', 'Estuvo acuñando moneda hasta 1869'],
     sanantonio: ['Fue pabellón de caza de Enrique IV antes de ser convento', 'Conserva techos mudéjares del siglo quince'],
+    /* 26-dic P121 (Carlos: «no sólo de Riofrío sino de más»): más sitios con datos por turnos */
+    riofrio: ['Lo mandó levantar Isabel de Farnesio, la viuda de Felipe V, a mediados del siglo dieciocho', 'El arquitecto fue el italiano Virgilio Rabaglio: un palacio cuadrado, de tres plantas, con un gran patio en el centro',
+      'El bosque que lo rodea tiene 625 hectáreas, cercadas con tapia de piedra y pobladas de gamos y ciervos', 'Aquí pasó Alfonso XII el luto por la reina María de las Mercedes',
+      'Los Borbones lo usaron sobre todo como pabellón de caza, y dentro está el Museo de la Caza', 'Tiene dos escaleras principales, gemelas y simétricas'],
+    granja: ['El palacio lo empezó Felipe V en 1721, sobre una hospedería de los monjes del Parral', 'Los jardines tienen 146 hectáreas y 26 fuentes monumentales',
+      'El chorro de la fuente de la Fama llega a los 40 metros', 'El gran estanque que da agua a las fuentes se llama El Mar', 'La Real Fábrica de Cristales es del siglo dieciocho, y hoy enseña el arte del vidrio',
+      'Fue la residencia de verano de los Borbones durante dos siglos'],
+    sepulveda: ['La iglesia de El Salvador es de 1093, la románica más antigua de la provincia de Segovia', 'La llaman la villa de las siete puertas, por las de su muralla',
+      'Su fuero lo confirmó Alfonso VI en 1076, y sirvió de modelo a otras villas de frontera', 'Está entre dos ríos, el Duratón y el Caslilla',
+      'A pocos kilómetros empiezan las Hoces del Duratón, con la ermita de San Frutos', 'En las cuevas del cañón tuvo su cuartel el Empecinado, en la guerra de la Independencia'],
+    siguenza: ['La llaman la ciudad del Doncel, por el sepulcro de Martín Vázquez de Arce que guarda la catedral', 'El Doncel murió en 1486, en la guerra de Granada. Su estatua lo muestra recostado, leyendo un libro',
+      'El castillo de los obispos es Parador de Turismo desde 1976', 'La ciudad nació arriba, junto al castillo, y fue creciendo ladera abajo'],
+    sigcastillo: ['Es Parador de Turismo desde 1976', 'Fue alcazaba musulmana antes que fortaleza de los obispos', 'Aquí se alojaron los Reyes Católicos y el cardenal Mendoza'],
+    catsig: ['Guarda el sepulcro del Doncel, una de las mejores esculturas funerarias de España', 'El cardenal Mendoza está enterrado en el coro', 'La sacristía la trazó Alonso de Covarrubias en 1532'],
+    medinaceli: ['Su arco romano es el único de tres vanos que se conserva en España', 'La villa está en lo alto de un cerro, a más de 1.200 metros, dominando el valle del Jalón', 'La plaza Mayor ocupa el lugar del antiguo foro romano',
+      'Por el arco central pasaban los carros, y por los laterales, la gente de a pie'],
+    paular: ['Fue la primera cartuja de Castilla, fundada en 1390', 'Lo prometió Enrique II y lo cumplió su hijo, Juan I', 'Desde 1954 lo habitan monjes benedictinos', 'Guarda un retablo de alabastro del siglo quince'],
+    buitrago: ['Conserva entero su recinto amurallado, abrazado por el río Lozoya', 'El castillo fue de los Mendoza'],
+    palacioreal: ['Se levantó tras el incendio del viejo Alcázar, en la Navidad de 1734', 'La primera piedra se puso en 1738', 'Tiene más de tres mil habitaciones'],
+    alcala: ['La mandó levantar Carlos III, y es obra de Sabatini', 'Se terminó en 1778', 'Tiene cinco vanos, y sus dos caras son distintas'],
     segovia: ['Segovia está a mil metros de altitud, sobre una roca entre el Eresma y el Clamores', 'La ciudad vieja y el Acueducto son Patrimonio de la Humanidad desde 1985', 'Antonio Machado vivió aquí doce años, desde 1919'] };
   const POZO_DE = { 'Segovia': 'segovia', 'la Catedral de Segovia': 'catedral', 'el Alcázar de Segovia': 'alcazar', 'Acueducto Romano': 'acueducto', 'el Acueducto, en la plaza del Azoguejo': 'acueducto', 'la Casa de los Picos': 'picos', 'la Plaza Mayor de Segovia': 'plazamayor',
     'Iglesia de San Martín': 'sanmartin', 'Iglesia de San Millán': 'sanmillan', 'la Puerta de San Andrés, en la muralla': 'sanandres', 'el santuario de la Fuencisla': 'fuencisla', 'la iglesia de la Vera Cruz': 'veracruz',
     'Iglesia de San Juan de los Caballeros': 'sanjuan', 'la torre de San Esteban': 'sanesteban', 'el monasterio del Parral': 'parral', 'la Real Casa de Moneda': 'moneda', 'Monasterio de San Antonio el Real': 'sanantonio' };
-  const POZO_DOS = { catedral: 1, alcazar: 1, acueducto: 1 }, pozoN = {};
-  const pozoClave = o => window.GUIA_MAS_DATOS === false || !o || !o.xy || Math.hypot(o.xy[0] - 9500, o.xy[1] - 103300) > 3000 ? null : POZO_DE[o.n] || null;   /* sólo en Segovia: hay iglesias de San Martín en más pueblos */
+  const POZO_DOS = { catedral: 1, alcazar: 1, acueducto: 1, riofrio: 1, granja: 1 }, pozoN = {};
+  const POZO_SITIOS = [[/^(Palacio de Riofrío|Riofrío)$/, 7197, 94878, 1500, 'riofrio'], [/^(San Ildefonso|La Granja|Ermita de San Ildefonso)$/, 19522, 97834, 2500, 'granja'], [/^Sepúlveda$/, 41152, 141643, 2500, 'sepulveda'],
+    [/^Sigüenza$/, 134743, 116265, 2500, 'siguenza'], [/^Castillo de los Obispos de Sigüenza$/, 134703, 115887, 400, 'sigcastillo'], [/^la catedral de Sigüenza$/, 134716, 116402, 300, 'catsig'], [/^(Medinaceli|el arco romano de Medinaceli)$/, 152126, 127790, 2500, 'medinaceli'],
+    [/^(Monasterio de Santa María del Paular|El Paular)$/, 29383, 96450, 1200, 'paular'], [/^Buitrago del Lozoya$/, 50586, 107754, 2500, 'buitrago'], [/^Palacio Real$/, 44035, 44477, 600, 'palacioreal'], [/^Puerta de Alcalá$/, 46241, 44680, 500, 'alcala']];
+  const pozoClave = o => { if (window.GUIA_MAS_DATOS === false || !o || !o.xy) return null; if (Math.hypot(o.xy[0] - 9500, o.xy[1] - 103300) <= 3000) return POZO_DE[o.n] || null;   /* en Segovia, por nombre (hay iglesias de San Martín en más pueblos) */
+    for (const [re, x, y, r, k] of POZO_SITIOS) if (Math.hypot(o.xy[0] - x, o.xy[1] - y) <= r && re.test(o.n || '')) return k; return null; };
   const pozoQuedan = k => !!GUIA_POZO[k] && (pozoN[k] || 0) < GUIA_POZO[k].length;
   function pozo(k, agota) { const L = GUIA_POZO[k]; if (!L || window.GUIA_MAS_DATOS === false) return null; const n = pozoN[k] || 0; if (agota && n >= L.length) return null; pozoN[k] = n + 1; return L[n % L.length]; }
   window.guiaPozo = pozo; window.guiaPozoEstado = () => ({ contados: pozoN, sitios: Object.keys(GUIA_POZO).length, datos: Object.values(GUIA_POZO).reduce((a, L) => a + L.length, 0) });
