@@ -9,7 +9,8 @@
    de historia (hasta 800 días). Al lado de cada medida, su línea de los últimos 90 días; con ↑ ↓ se elige una y su gráfica grande ocupa el sitio de la de
    forma y fatiga, con periodo de 30 días, 90, un año o todo (A / B). Lo único que se calcula aquí es la media, el mínimo y el máximo del periodo que se ve.
    ES3 (26-dic, «sigue con el siguiente paso»): pestaña «Rendimiento». Son las gráficas de Mis Avances de la app: la app las arma (KHB_API.rendimiento
-   graba lo que pinta su `grafico`: puntos, umbral, referencia, escalones y semanas de descarga) y aquí sólo se dibujan, con la misma escala. */
+   graba lo que pinta su `grafico`: puntos, umbral, referencia, escalones y semanas de descarga) y aquí sólo se dibujan, con la misma escala.
+   ES4 (26-dic, Carlos: «¿pero saldrán los valores?»): no salían en lo publicado. La app se buscaba en ../index.html y publicada está en ../menu-semanal/. */
 (function () {
   const CL = 'simulador-estado-app', E = { r: null, cuando: 0, origen: '', fase: 'nada', aviso: '', intento: 0, sel: -1, per: 1 };
   const PERS = [30, 90, 365, 0], PNOM = ['30 días', '90 días', '1 año', 'todo'];
@@ -17,6 +18,7 @@
   const hoyISO = () => { const d = new Date(), p = n => String(n).padStart(2, '0'); return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()); };
   const urlDe = n => new URL(n, document.baseURI).href;
   /* ES3: la petición a la app es la misma para «Estado» (KHB_API.hoy) y para «Rendimiento» (KHB_API.rendimiento); cada una con su estado S */
+  const APPS = ['../menu-semanal/index.html', '../index.html'];
   const fin = (S, fase, aviso) => { S.fase = fase; S.aviso = aviso || ''; S.intento = Date.now(); if (S.marco) { try { S.marco.remove(); } catch (e) {} S.marco = null; } const L = S.avisar || []; S.avisar = []; L.forEach(f => { try { f(); } catch (e) {} }); };
   const conSeries = () => !!(E.r && (E.r.estado || []).some(x => x.s && x.s.length));
   const frescoDe = S => !!(S.r && S.origen === 'app' && S.r.dia === hoyISO() && Date.now() - S.cuando < 20 * 60000 && (S !== E || conSeries()));
@@ -26,8 +28,10 @@
   }
   function pedirA(S, f, forzar) { if (!S.avisar) S.avisar = []; if (f) S.avisar.push(f); if (S.fase === 'pidiendo') return; if (!forzar && frescoDe(S)) { fin(S, 'ok', ''); return; }
     if (window.ESTADO_APP_OFF) { fin(S, S.r ? 'ok' : 'sin', 'La petición a la app está apagada.'); return; }
-    S.fase = 'pidiendo'; const u = urlDe('../index.html');
-    fetch(u, { cache: 'no-store' }).then(r => r.ok ? r.text() : Promise.reject()).then(t => { if (!/js\/entrenamiento\.js/.test(t)) return Promise.reject();
+    S.fase = 'pidiendo';
+    /* ES4: publicada, la app NO está encima del simulador sino al lado (…github.io/menu-semanal/ y …github.io/simulador/). Se prueban los dos sitios. */
+    const busca = i => i >= APPS.length ? Promise.reject() : fetch(urlDe(APPS[i]), { cache: 'no-store' }).then(r => r.ok ? r.text() : Promise.reject()).then(t => /js\/entrenamiento\.js/.test(t) ? urlDe(APPS[i]) : Promise.reject()).catch(() => busca(i + 1));
+    busca(0).then(u => {
       const marco = S.marco = document.createElement('iframe'); marco.setAttribute('aria-hidden', 'true'); marco.tabIndex = -1; marco.style.cssText = 'position:fixed;left:-4000px;top:0;width:1100px;height:800px;border:0;visibility:hidden;pointer-events:none'; marco.src = u; document.body.appendChild(marco);
       let n = 0; const t0 = setInterval(() => { let w = null; try { w = marco.contentWindow; } catch (e) {}
         if (w && w.KHB_API && w.KHB_API.hoy) { clearInterval(t0);
@@ -37,7 +41,7 @@
             if (c && S.vale(c)) { S.r = c; S.cuando = Date.now(); S.origen = 'app'; try { localStorage.setItem(S.cl, JSON.stringify({ r: S.r, cuando: S.cuando, origen: S.origen })); } catch (e) {} fin(S, 'ok', ''); } else fin(S, S.r ? 'ok' : 'sin', S.vacio); }); }
           catch (e) { clearTimeout(tope); if (!dado) { dado = true; fin(S, S.r ? 'ok' : 'sin', 'La app ha fallado al contestar.'); } } }
         else if (++n > 120) { clearInterval(t0); fin(S, S.r ? 'ok' : 'sin', 'La app publicada es anterior a esta pestaña: hay que publicar también la app.'); } }, 250); })
-      .catch(() => copiaLocal(S, 'Aquí no está la app (copia de pruebas). La pestaña se ve en la versión publicada.'));
+      .catch(() => copiaLocal(S, 'No encuentro la app Menú Semanal desde aquí.'));
   }
   Object.assign(E, { cl: CL, metodo: 'hoy', local: 'r', vale: c => !!(c.estado && c.estado.length), vacio: 'La app todavía no tiene tus datos de salud en este aparato: ábrela una vez y sincroniza.' });
   const pedir = (f, forzar) => pedirA(E, f, forzar);
