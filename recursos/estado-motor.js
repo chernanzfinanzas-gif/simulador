@@ -7,41 +7,50 @@
    Los datos de salud salen sólo con el usuario «carlos». ESTADO_APP_OFF = true antes de cargar quita la petición a la app.
    ES2 (26-dic, Carlos: «¿estas gráficas de estado guardan histórico? ¿se puede ver la evolución?» → «sí»): cada medida trae de la app la serie de su ventana
    de historia (hasta 800 días). Al lado de cada medida, su línea de los últimos 90 días; con ↑ ↓ se elige una y su gráfica grande ocupa el sitio de la de
-   forma y fatiga, con periodo de 30 días, 90, un año o todo (A / B). Lo único que se calcula aquí es la media, el mínimo y el máximo del periodo que se ve. */
+   forma y fatiga, con periodo de 30 días, 90, un año o todo (A / B). Lo único que se calcula aquí es la media, el mínimo y el máximo del periodo que se ve.
+   ES3 (26-dic, «sigue con el siguiente paso»): pestaña «Rendimiento». Son las gráficas de Mis Avances de la app: la app las arma (KHB_API.rendimiento
+   graba lo que pinta su `grafico`: puntos, umbral, referencia, escalones y semanas de descarga) y aquí sólo se dibujan, con la misma escala. */
 (function () {
   const CL = 'simulador-estado-app', E = { r: null, cuando: 0, origen: '', fase: 'nada', aviso: '', intento: 0, sel: -1, per: 1 };
   const PERS = [30, 90, 365, 0], PNOM = ['30 días', '90 días', '1 año', 'todo'];
   try { const j = JSON.parse(localStorage.getItem(CL) || 'null'); if (j && j.r && j.r.estado) { E.r = j.r; E.cuando = j.cuando || 0; E.origen = j.origen || 'app'; } } catch (e) {}
-  const guarda = () => { try { localStorage.setItem(CL, JSON.stringify({ r: E.r, cuando: E.cuando, origen: E.origen })); } catch (e) {} };
   const hoyISO = () => { const d = new Date(), p = n => String(n).padStart(2, '0'); return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()); };
   const urlDe = n => new URL(n, document.baseURI).href;
-  let marco = null, avisar = [];
-  const fin = (fase, aviso) => { E.fase = fase; E.aviso = aviso || ''; E.intento = Date.now(); if (marco) { try { marco.remove(); } catch (e) {} marco = null; } const L = avisar; avisar = []; L.forEach(f => { try { f(); } catch (e) {} }); };
+  /* ES3: la petición a la app es la misma para «Estado» (KHB_API.hoy) y para «Rendimiento» (KHB_API.rendimiento); cada una con su estado S */
+  const fin = (S, fase, aviso) => { S.fase = fase; S.aviso = aviso || ''; S.intento = Date.now(); if (S.marco) { try { S.marco.remove(); } catch (e) {} S.marco = null; } const L = S.avisar || []; S.avisar = []; L.forEach(f => { try { f(); } catch (e) {} }); };
   const conSeries = () => !!(E.r && (E.r.estado || []).some(x => x.s && x.s.length));
-  const fresco = () => !!(E.r && E.origen === 'app' && E.r.dia === hoyISO() && Date.now() - E.cuando < 20 * 60000 && conSeries());
-  function copiaLocal(motivo) {
-    fetch(urlDe('estado-local.json'), { cache: 'no-store' }).then(r => r.ok ? r.json() : Promise.reject()).then(j => { if (j && j.r && j.r.estado) { E.r = j.r; E.cuando = j.cuando || 0; E.origen = 'copia'; fin('ok', ''); } else fin(E.r ? 'ok' : 'sin', motivo); }).catch(() => fin(E.r ? 'ok' : 'sin', motivo));
+  const frescoDe = S => !!(S.r && S.origen === 'app' && S.r.dia === hoyISO() && Date.now() - S.cuando < 20 * 60000 && (S !== E || conSeries()));
+  const fresco = () => frescoDe(E);
+  function copiaLocal(S, motivo) {
+    fetch(urlDe('estado-local.json'), { cache: 'no-store' }).then(r => r.ok ? r.json() : Promise.reject()).then(j => { const c = j && j[S.local]; if (c && S.vale(c)) { S.r = c; S.cuando = j.cuando || 0; S.origen = 'copia'; fin(S, 'ok', ''); } else fin(S, S.r ? 'ok' : 'sin', motivo); }).catch(() => fin(S, S.r ? 'ok' : 'sin', motivo));
   }
-  function pedir(f, forzar) { if (f) avisar.push(f); if (E.fase === 'pidiendo') return; if (!forzar && fresco()) { fin('ok', ''); return; }
-    if (window.ESTADO_APP_OFF) { fin(E.r ? 'ok' : 'sin', 'La petición a la app está apagada.'); return; }
-    E.fase = 'pidiendo'; const u = urlDe('../index.html');
+  function pedirA(S, f, forzar) { if (!S.avisar) S.avisar = []; if (f) S.avisar.push(f); if (S.fase === 'pidiendo') return; if (!forzar && frescoDe(S)) { fin(S, 'ok', ''); return; }
+    if (window.ESTADO_APP_OFF) { fin(S, S.r ? 'ok' : 'sin', 'La petición a la app está apagada.'); return; }
+    S.fase = 'pidiendo'; const u = urlDe('../index.html');
     fetch(u, { cache: 'no-store' }).then(r => r.ok ? r.text() : Promise.reject()).then(t => { if (!/js\/entrenamiento\.js/.test(t)) return Promise.reject();
-      marco = document.createElement('iframe'); marco.setAttribute('aria-hidden', 'true'); marco.tabIndex = -1; marco.style.cssText = 'position:fixed;left:-4000px;top:0;width:1100px;height:800px;border:0;visibility:hidden;pointer-events:none'; marco.src = u; document.body.appendChild(marco);
-      let n = 0; const t0 = setInterval(() => { let w = null; try { w = marco && marco.contentWindow; } catch (e) {}
-        if (w && w.KHB_API && w.KHB_API.hoy) { clearInterval(t0); let dado = false; const tope = setTimeout(() => { if (!dado) { dado = true; fin(E.r ? 'ok' : 'sin', 'La app no ha contestado a tiempo.'); } }, 25000);
-          try { w.KHB_API.hoy(r => { if (dado) return; dado = true; clearTimeout(tope); let c = null; try { c = JSON.parse(JSON.stringify(r)); } catch (e) {}
-            if (c && c.estado && c.estado.length) { E.r = c; E.cuando = Date.now(); E.origen = 'app'; guarda(); fin('ok', ''); } else fin(E.r ? 'ok' : 'sin', 'La app todavía no tiene tus datos de salud en este aparato: ábrela una vez y sincroniza.'); }); }
-          catch (e) { clearTimeout(tope); if (!dado) { dado = true; fin(E.r ? 'ok' : 'sin', 'La app ha fallado al contestar.'); } } }
-        else if (++n > 120) { clearInterval(t0); fin(E.r ? 'ok' : 'sin', 'La app publicada es anterior a esta pestaña: hay que publicar también la app.'); } }, 250); })
-      .catch(() => copiaLocal('Aquí no está la app (copia de pruebas). La pestaña se ve en la versión publicada.'));
+      const marco = S.marco = document.createElement('iframe'); marco.setAttribute('aria-hidden', 'true'); marco.tabIndex = -1; marco.style.cssText = 'position:fixed;left:-4000px;top:0;width:1100px;height:800px;border:0;visibility:hidden;pointer-events:none'; marco.src = u; document.body.appendChild(marco);
+      let n = 0; const t0 = setInterval(() => { let w = null; try { w = marco.contentWindow; } catch (e) {}
+        if (w && w.KHB_API && w.KHB_API.hoy) { clearInterval(t0);
+          if (!w.KHB_API[S.metodo]) { fin(S, S.r ? 'ok' : 'sin', 'La app publicada es anterior a esta pestaña: hay que publicar también la app.'); return; }
+          let dado = false; const tope = setTimeout(() => { if (!dado) { dado = true; fin(S, S.r ? 'ok' : 'sin', 'La app no ha contestado a tiempo.'); } }, 25000);
+          try { w.KHB_API[S.metodo](r => { if (dado) return; dado = true; clearTimeout(tope); let c = null; try { c = JSON.parse(JSON.stringify(r)); } catch (e) {}
+            if (c && S.vale(c)) { S.r = c; S.cuando = Date.now(); S.origen = 'app'; try { localStorage.setItem(S.cl, JSON.stringify({ r: S.r, cuando: S.cuando, origen: S.origen })); } catch (e) {} fin(S, 'ok', ''); } else fin(S, S.r ? 'ok' : 'sin', S.vacio); }); }
+          catch (e) { clearTimeout(tope); if (!dado) { dado = true; fin(S, S.r ? 'ok' : 'sin', 'La app ha fallado al contestar.'); } } }
+        else if (++n > 120) { clearInterval(t0); fin(S, S.r ? 'ok' : 'sin', 'La app publicada es anterior a esta pestaña: hay que publicar también la app.'); } }, 250); })
+      .catch(() => copiaLocal(S, 'Aquí no está la app (copia de pruebas). La pestaña se ve en la versión publicada.'));
   }
+  Object.assign(E, { cl: CL, metodo: 'hoy', local: 'r', vale: c => !!(c.estado && c.estado.length), vacio: 'La app todavía no tiene tus datos de salud en este aparato: ábrela una vez y sincroniza.' });
+  const pedir = (f, forzar) => pedirA(E, f, forzar);
+  const RN = { r: null, cuando: 0, origen: '', fase: 'nada', aviso: '', intento: 0, sel: 0, cl: 'simulador-rendimiento-app', metodo: 'rendimiento', local: 'rend', vale: c => !!(c.tarjetas && c.tarjetas.some(t => t.g && t.g.length)), vacio: 'La app todavía no tiene tus sesiones de rodillo en este aparato: ábrela una vez y entra en Mis Avances.' };
+  try { const j = JSON.parse(localStorage.getItem(RN.cl) || 'null'); if (j && j.r && RN.vale(j.r)) { RN.r = j.r; RN.cuando = j.cuando || 0; RN.origen = j.origen || 'app'; } } catch (e) {}
+  try { const st = document.createElement('style'); st.textContent = '#fichaR .tab{padding:9px 11px;font-size:15px}'; document.head.appendChild(st); } catch (e) {}   /* ocho pestañas: algo más juntas */
   const esc = s => String(s == null ? '' : s).replace(/[<>&]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;' })[c]);
   const num = (x, d) => x == null || x !== x ? '—' : (Math.round(x * Math.pow(10, d || 0)) / Math.pow(10, d || 0)).toFixed(d || 0).replace('.', ',').replace('-', '−');
   const sig = (x, d) => x == null ? '—' : (x > 0 ? '+' : '') + num(x, d);
   const MES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'], fcorta = iso => iso ? (+iso.slice(8, 10)) + ' ' + MES[+iso.slice(5, 7) - 1] : '';
   const COL = { bien: '#3ddc6b', mal: '#ff7a66', plano: '#9aa6b2', nada: '#9aa6b2' }, colDe = e => COL[e] || '#ffb020';
   const SEM = { verde: '#3ddc6b', ambar: '#ffb020', rojo: '#ff5a4d', azul: '#4da3ff' };
-  const hace = () => { if (!E.cuando) return ''; const m = Math.round((Date.now() - E.cuando) / 60000); return m < 1 ? 'ahora mismo' : m < 60 ? 'hace ' + m + ' min' : m < 1440 ? 'hace ' + Math.round(m / 60) + ' h' : 'el ' + fcorta(new Date(E.cuando).toISOString().slice(0, 10)); };
+  const haceDe = S => { if (!S.cuando) return ''; const m = Math.round((Date.now() - S.cuando) / 60000); return m < 1 ? 'ahora mismo' : m < 60 ? 'hace ' + m + ' min' : m < 1440 ? 'hace ' + Math.round(m / 60) + ' h' : 'el ' + fcorta(new Date(S.cuando).toISOString().slice(0, 10)); }, hace = () => haceDe(E);
   const hhmm = h => h == null ? '—' : Math.floor(h) + ' h ' + String(Math.round((h - Math.floor(h)) * 60)).padStart(2, '0');
   const filasDe = r => ((r && r.estado) || []).filter(x => x.v != null && x.k !== 'carga');
   const corta = (S, dias) => { if (!S || !S.length || !dias) return S || []; const d = new Date(); d.setDate(d.getDate() - dias); const p = n => String(n).padStart(2, '0'), c = d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()); return S.filter(q => q[0] >= c); };
@@ -132,5 +141,55 @@
     if (usuario !== 'carlos') return;
     if (E.fase !== 'pidiendo' && !fresco() && Date.now() - E.intento > 60000) { pedir(repinta, false); if (!E.r) setTimeout(repinta, 0); }
   }
-  window.ESTADO_APP = { html, despues, pedir, tecla, estado: E };
+  /* ---------- «Rendimiento»: las gráficas de Mis Avances, tal como las arma la app ---------- */
+  const listaR = () => { const L = []; ((RN.r && RN.r.tarjetas) || []).forEach(c => (c.g || []).forEach(g => { if (g.p && g.p.length && g.dom) L.push({ c, g }); })); return L; };
+  const finR = g => Math.max(g.dom[1], g.p[g.p.length - 1][0] + 2 * 864e5);   /* la ventana de la app acaba con la rampa del plan: aquí se alarga hasta la última sesión, para que no se salga del cuadro */
+  const valR = (g, v) => num(v, g.dec) + (g.suf || '');
+  function chispaR(g, col) { const P = g.p; if (P.length < 2) return '<span style="width:96px;flex:none"></span>'; const W = 96, H = 26, x0 = g.dom[0], x1 = finR(g); let mi = Infinity, ma = -Infinity; for (const p of P) { if (p[1] < mi) mi = p[1]; if (p[1] > ma) ma = p[1]; } if (ma - mi < 1e-9) { ma += 0.5; mi -= 0.5; }
+    const Q = P.map(p => (2 + (W - 4) * (p[0] - x0) / (x1 - x0)).toFixed(1) + ',' + (2 + (H - 4) * (1 - (p[1] - mi) / (ma - mi))).toFixed(1)), u = Q[Q.length - 1].split(',');
+    return '<svg viewBox="0 0 ' + W + ' ' + H + '" width="' + W + '" height="' + H + '" style="flex:none" aria-hidden="true"><polyline points="' + Q.join(' ') + '" fill="none" stroke="#8a96a3" stroke-width="1.4" stroke-linejoin="round"/><circle cx="' + u[0] + '" cy="' + u[1] + '" r="2.6" fill="' + col + '"/></svg>'; }
+  function htmlR(usuario, AC) {
+    const caja = (x, y, w, h, c) => '<div class="caja" style="left:' + x + 'px;top:' + y + 'px;width:' + w + 'px;height:' + h + 'px;overflow:hidden">' + c + '</div>';
+    if (usuario && usuario !== 'carlos') return caja(40, 108, 1360, 726, '<span class="bc" style="font-weight:800;font-size:34px">RENDIMIENTO</span><div style="margin-top:14px;color:#9aa6b2;font-size:16px">Estas gráficas salen de la app de Carlos y sólo se enseñan en su ficha.</div>');
+    const L = listaR();
+    if (!L.length) return caja(40, 108, 1360, 726, '<span class="bc" style="font-weight:800;font-size:34px">RENDIMIENTO</span><div style="margin-top:14px;color:#c5ccd3;font-size:17px">' + (RN.fase === 'sin' ? esc(RN.aviso || 'No hay datos.') : 'Preguntando a la app…') + '</div>');
+    RN.sel = Math.max(0, Math.min(L.length - 1, RN.sel)); const r = RN.r, S = L[RN.sel], g = S.g, u = g.p[g.p.length - 1], p0 = g.p[0];
+    const pie = '<div style="position:absolute;left:24px;right:24px;bottom:14px;font-size:12.5px;color:#9aa6b2">' + (RN.origen === 'copia' ? 'Copia fija de los datos del ' + fcorta(r.dia) + ' · sólo para ver la pestaña en pruebas' : 'De Mis Avances de la app · ' + r.sesiones + ' sesiones de rodillo · traído ' + haceDe(RN)) + (RN.fase === 'pidiendo' ? ' · actualizando…' : '') + '</div>';
+    const a = '<div style="display:flex;justify-content:space-between;align-items:center"><span class="bc" style="font-weight:800;font-size:34px">RENDIMIENTO</span><span data-rend-act="1" style="border:1px solid #39434e;border-radius:9px;padding:6px 12px;font-size:13px;font-weight:600;cursor:pointer;color:#c5ccd3">actualizar</span></div>'
+      + L.map((o, i) => { const q = o.g.p[o.g.p.length - 1]; return '<div data-rend-fila="' + i + '" style="margin-top:8px;padding:8px 10px;border-radius:10px;cursor:pointer;border:1px solid ' + (i === RN.sel ? AC : '#1f252d') + ';background:' + (i === RN.sel ? '#1a2029' : 'transparent') + '"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><div style="min-width:0;flex:1"><div style="font-size:16px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(o.g.t) + '</div><div style="font-size:12px;color:#9aa6b2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + (o.c.t !== o.g.t ? esc(o.c.t) + ' · ' : '') + o.g.p.length + (o.g.p.length === 1 ? ' punto' : ' puntos') + '</div></div>' + chispaR(o.g, AC) + '<b class="bc" style="font-size:28px;font-weight:700;white-space:nowrap">' + valR(o.g, q[1]) + '</b></div></div>'; }).join('');
+    const dif = u[1] - p0[1];
+    const b = '<div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px"><span class="bc" style="font-weight:800;font-size:34px;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(g.t) + '</span><b class="bc" style="font-size:38px;white-space:nowrap;color:' + AC + '">' + valR(g, u[1]) + '</b></div>'
+      + '<div style="margin-top:4px;font-size:14px;color:#c5ccd3">Último: <b>' + fcorta(u[2]) + '</b>' + (u[3] ? ' · ' + esc(u[3]) : '') + (g.p.length > 1 ? ' · primero (' + fcorta(p0[2]) + '): <b>' + valR(g, p0[1]) + '</b> · cambio <b>' + sig(dif, g.dec) + (g.suf || '') + '</b>' : '') + '</div>'
+      + '<canvas id="rnGraf" style="width:100%;height:400px;display:block;margin-top:12px"></canvas>'
+      + '<div style="margin-top:10px;font-size:13.5px;color:#c5ccd3;line-height:1.5;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden">' + esc(S.c.sub) + '</div>'
+      + '<div style="margin-top:8px;font-size:12.5px;color:#9aa6b2">' + [g.esc && g.esc.length ? '<b style="color:' + AC + '">━</b> el valor que rige · ● cada estimación' : '● cada sesión', g.um ? '<b style="color:#ffb020">╌</b> ' + esc(g.um.et) : '', g.ref ? '<b style="color:#8a96a3">╌</b> ' + esc(g.ref.et) : '', g.meta && g.meta.length ? '<b style="color:#4da3ff">╌</b> ' + esc(g.metaEt || 'objetivo') : '', g.p.some(p => p[4]) ? '<b style="color:#ff7a66">●</b> fuera de objetivo' : '', g.sem && g.sem.length ? '▮ semanas de descarga o test' : ''].filter(Boolean).join(' · ') + '</div>' + pie;
+    return caja(40, 108, 470, 726, a) + caja(528, 108, 872, 726, b);
+  }
+  function dibujarR(cv, g, AC) { if (!cv || !g) return; const W = cv.clientWidth || 820, H = cv.clientHeight || 400, k = 2; cv.width = W * k; cv.height = H * k; const c = cv.getContext('2d'); c.scale(k, k);
+    const ys = g.p.map(p => p[1]); if (g.um) ys.push(g.um.y); if (g.ref) ys.push(g.ref.y); (g.esc || []).forEach(e => ys.push(e[1])); (g.meta || []).forEach(e => ys.push(e[1])); if (g.banda) ys.push(g.banda[0], g.banda[1]);
+    let y0 = g.minY != null ? g.minY : Math.min(...ys), y1 = g.maxY != null ? g.maxY : Math.max(...ys); const rm = g.rangoMin || 1; if (y1 - y0 < rm) { const m = (y0 + y1) / 2; y0 = m - rm / 2; y1 = m + rm / 2; } const pad = (y1 - y0) * 0.12; y0 -= pad; y1 += pad;   /* la misma escala que la app */
+    const x0 = g.dom[0], x1 = finR(g), ml = 46, mr = 70, mt = 12, mb = 26, X = v => ml + (W - ml - mr) * (v - x0) / (x1 - x0), Y = v => H - mb - (H - mt - mb) * (v - y0) / (y1 - y0);
+    c.font = '11.5px Inter, sans-serif'; c.textBaseline = 'middle';
+    (g.sem || []).forEach(w => { const a = Math.max(w[0], x0), b = Math.min(w[1], x1); if (b <= a) return; c.fillStyle = 'rgba(255,255,255,0.045)'; c.fillRect(X(a), mt, X(b) - X(a), H - mt - mb); c.fillStyle = '#56616d'; c.textAlign = 'left'; c.fillText(w[2], X(a) + 4, mt + 8); });
+    for (let i = 0; i <= 2; i++) { const v = y0 + pad + (y1 - y0 - 2 * pad) * i / 2; c.strokeStyle = '#1f252d'; c.lineWidth = 1; c.beginPath(); c.moveTo(ml, Y(v)); c.lineTo(W - mr, Y(v)); c.stroke(); c.fillStyle = '#6b7682'; c.textAlign = 'right'; c.fillText(num(v, g.dec), ml - 6, Y(v)); }
+    const raya = (y, col, et) => { c.strokeStyle = col; c.lineWidth = 1.3; c.setLineDash([6, 4]); c.beginPath(); c.moveTo(ml, Y(y)); c.lineTo(W - mr, Y(y)); c.stroke(); c.setLineDash([]); if (et) { c.fillStyle = col; c.textAlign = 'left'; c.fillText(String(et).slice(0, 11), W - mr + 5, Y(y)); } };
+    if (g.um) raya(g.um.y, '#ffb020', g.um.et); if (g.ref) raya(g.ref.y, '#8a96a3', g.ref.et); if (g.banda) { c.fillStyle = 'rgba(198,244,50,0.07)'; c.fillRect(ml, Y(g.banda[1]), W - ml - mr, Y(g.banda[0]) - Y(g.banda[1])); c.fillStyle = '#8a96a3'; c.textAlign = 'left'; c.fillText(String(g.banda[2] || '').slice(0, 11), W - mr + 5, Y((g.banda[0] + g.banda[1]) / 2)); }
+    if (g.meta && g.meta.length) { c.strokeStyle = '#4da3ff'; c.lineWidth = 1.4; c.setLineDash([6, 4]); c.beginPath(); g.meta.forEach((e, i) => { const xa = X(Math.max(e[0], x0)), xb = X(i + 1 < g.meta.length ? g.meta[i + 1][0] : x1); i ? c.lineTo(xa, Y(e[1])) : c.moveTo(xa, Y(e[1])); c.lineTo(xb, Y(e[1])); }); c.stroke(); c.setLineDash([]); c.fillStyle = '#4da3ff'; c.textAlign = 'left'; c.fillText(String(g.metaEt || '').slice(0, 11), W - mr + 5, Y(g.meta[g.meta.length - 1][1]) - 9); }
+    const conEsc = g.esc && g.esc.length;
+    if (conEsc) { c.strokeStyle = AC; c.lineWidth = 2.6; c.lineJoin = 'round'; c.beginPath(); g.esc.forEach((e, i) => { const xa = X(Math.max(e[0], x0)), xb = X(i + 1 < g.esc.length ? g.esc[i + 1][0] : x1); i ? c.lineTo(xa, Y(e[1])) : c.moveTo(xa, Y(e[1])); c.lineTo(xb, Y(e[1])); }); c.stroke(); const ue = g.esc[g.esc.length - 1]; c.fillStyle = AC; c.textAlign = 'left'; c.font = 'bold 13px Inter, sans-serif'; c.fillText(valR(g, ue[1]), W - mr + 5, Y(ue[1]) - 12); c.font = '11.5px Inter, sans-serif'; }
+    else if (g.p.length > 1) { c.strokeStyle = '#5b6672'; c.lineWidth = 1.2; c.lineJoin = 'round'; c.beginPath(); g.p.forEach((p, i) => { i ? c.lineTo(X(p[0]), Y(p[1])) : c.moveTo(X(p[0]), Y(p[1])); }); c.stroke(); }
+    g.p.forEach((p, i) => { const ult = i === g.p.length - 1; c.fillStyle = p[4] ? '#ff7a66' : (conEsc ? '#9aa6b2' : AC); c.beginPath(); c.arc(X(p[0]), Y(p[1]), ult && !conEsc ? 5 : 3.4, 0, 6.3); c.fill(); });
+    if (!conEsc) { const u = g.p[g.p.length - 1]; c.fillStyle = AC; c.textAlign = 'left'; c.font = 'bold 13px Inter, sans-serif'; const der = X(u[0]) + 9 < W - mr - 2; c.textAlign = der ? 'left' : 'right'; c.fillText(valR(g, u[1]), der ? X(u[0]) + 9 : X(u[0]) - 9, Y(u[1]) + (der ? 0 : (Y(u[1]) < mt + 30 ? 16 : -14))); c.font = '11.5px Inter, sans-serif'; }
+    c.fillStyle = '#6b7682'; c.textAlign = 'center'; const d0 = new Date(x0), d = new Date(d0.getFullYear(), d0.getMonth(), 1); for (let i = 0; i < 40; i++) { d.setMonth(d.getMonth() + 1); const t = d.getTime(); if (t > x1) break; if (X(t) > ml + 14 && X(t) < W - mr - 12) { c.strokeStyle = '#1a2027'; c.beginPath(); c.moveTo(X(t), mt); c.lineTo(X(t), H - mb); c.stroke(); c.fillText(MES[d.getMonth()], X(t), H - 10); } }
+  }
+  function teclaR(b) { const n = listaR().length; if (b === 'ab') RN.sel = Math.min(n - 1, RN.sel + 1); else if (b === 'arr') RN.sel = Math.max(0, RN.sel - 1); }
+  function despuesR(Z, pintar) { const AC = '#c6f432', L = listaR(); try { if (L[RN.sel]) dibujarR(Z.querySelector('#rnGraf'), L[RN.sel].g, AC); } catch (e) {}
+    const repinta = () => { if (window.pFicha && window.pFicha.abierta && window.pFicha.tab === 7) pintar(); };
+    Z.querySelectorAll('[data-rend-fila]').forEach(n => n.onclick = () => { RN.sel = +n.dataset.rendFila; pintar(); });
+    const b = Z.querySelector('[data-rend-act]'); if (b) b.onclick = () => { pedirA(RN, repinta, true); pintar(); };
+    let usuario = 'carlos'; try { usuario = localStorage.getItem('simulador-usuario') || 'carlos'; } catch (e) {}
+    if (usuario !== 'carlos') return;
+    if (RN.fase !== 'pidiendo' && !frescoDe(RN) && Date.now() - RN.intento > 60000) { pedirA(RN, repinta, false); if (!RN.r) setTimeout(repinta, 0); }
+  }
+  window.ESTADO_APP = { html, despues, pedir, tecla, estado: E, htmlR, despuesR, teclaR, rendimiento: RN };
 })();
