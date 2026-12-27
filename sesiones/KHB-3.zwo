@@ -1,32 +1,79 @@
 <workout_file>
   <author>KH&amp;Claude</author>
-  <name>KHB S14 · Suave · 55'</name>
-  <description>Semana 14 (Crucero 2 de 3 · Navidad). Potencia principal 63 % de la FTP. Pulso por debajo de 120 ppm: si se pasa, baja con el boton -. Carga prevista 34 (objetivo de la app 34). El dia despues de la carrera: muy suave, sin apretar nada. Solo soltar piernas. QUE PERSIGUE: sumar tiempo en la bici recuperando, sin cansar. COMO: potencia baja y fija con ERG; si el pulso sube sin que suban los vatios, es fatiga: baja con el boton - y no pasa nada.</description>
+  <name>KHB S15 · Largo variado · 150'</name>
+  <description>Semana 15 (Crucero 3 de 3 · Fin de año). Potencia principal 66 % de la FTP. Pulso por debajo de 135 ppm: si se pasa, baja con el boton -. Carga prevista 109 (objetivo de la app 110). El mismo largo variado del miercoles 23, que salio con 7 objetivos de 7 y 1,0 % de deriva entre controles. Tercer dia seguido: el primer control (minuto 70) te dice como vas; si vas forzado, baja un punto y completa el tiempo. No pases de 150': al acabar, para. Bebe cada 15' y come desde la primera hora. QUE PERSIGUE: la base de las dos horas, sin que se haga monotona. COMO: bloques distintos dentro de la zona 2, minutos a 100 rpm y a 70 rpm, cuatro minutos fuertes en el centro y DOS BLOQUES DE CONTROL iguales de 15 minutos. Lo que se mira despues: la deriva entre el primer control y el ultimo, por debajo del 5 %.</description>
   <sportType>bike</sportType>
   <tags><tag name="KHB"/></tags>
   <workout>
-    <Warmup Duration="480" PowerLow="0.40" PowerHigh="0.63">
+    <Warmup Duration="600" PowerLow="0.45" PowerHigh="0.62">
       <textevent timeoffset="0" message="Si notas presion en el oido, zumbido nuevo o inestabilidad: para. Se repite otro dia."/>
     </Warmup>
-    <SteadyState Duration="540" Power="0.63" Cadence="86">
-      <textevent timeoffset="0" message="Rodar suelto, cadencia 86 rpm o mas. Bloques de un minuto: nueve a esta cadencia y uno a 95-100."/>
+    <SteadyState Duration="480" Power="0.61" Cadence="86">
+      <textevent timeoffset="0" message="Largo variado. Primera parte: 8 minutos comodos y 2 a 100 rpm con algo mas de vatios. El pulso manda hasta el techo."/>
     </SteadyState>
-    <SteadyState Duration="60" Power="0.63" Cadence="100">
-      <textevent timeoffset="0" message="Un minuto a 95-100 rpm con la misma potencia."/>
+    <SteadyState Duration="120" Power="0.71" Cadence="100">
+      <textevent timeoffset="0" message="Dos minutos a 95-100 rpm. Piernas sueltas."/>
     </SteadyState>
-    <SteadyState Duration="540" Power="0.63" Cadence="86"/>
-    <SteadyState Duration="60" Power="0.63" Cadence="100">
-      <textevent timeoffset="0" message="Un minuto a 95-100 rpm con la misma potencia."/>
+    <SteadyState Duration="480" Power="0.61" Cadence="86"/>
+    <SteadyState Duration="120" Power="0.71" Cadence="100">
+      <textevent timeoffset="0" message="Dos minutos a 95-100 rpm. Piernas sueltas."/>
     </SteadyState>
-    <SteadyState Duration="540" Power="0.63" Cadence="86"/>
-    <SteadyState Duration="60" Power="0.63" Cadence="100">
-      <textevent timeoffset="0" message="Un minuto a 95-100 rpm con la misma potencia."/>
+    <SteadyState Duration="480" Power="0.61" Cadence="86"/>
+    <SteadyState Duration="120" Power="0.71" Cadence="100">
+      <textevent timeoffset="0" message="Dos minutos a 95-100 rpm. Piernas sueltas."/>
     </SteadyState>
-    <SteadyState Duration="540" Power="0.63" Cadence="86"/>
-    <SteadyState Duration="60" Power="0.63" Cadence="100">
-      <textevent timeoffset="0" message="Un minuto a 95-100 rpm con la misma potencia."/>
+    <SteadyState Duration="480" Power="0.61" Cadence="86"/>
+    <SteadyState Duration="120" Power="0.71" Cadence="100">
+      <textevent timeoffset="0" message="Dos minutos a 95-100 rpm. Piernas sueltas."/>
     </SteadyState>
-    <SteadyState Duration="120" Power="0.63" Cadence="86"/>
-    <Cooldown Duration="300" PowerLow="0.63" PowerHigh="0.40"/>
+    <SteadyState Duration="480" Power="0.61" Cadence="86"/>
+    <SteadyState Duration="120" Power="0.71" Cadence="100">
+      <textevent timeoffset="0" message="Dos minutos a 95-100 rpm. Piernas sueltas."/>
+    </SteadyState>
+    <SteadyState Duration="480" Power="0.61" Cadence="86"/>
+    <SteadyState Duration="120" Power="0.71" Cadence="100">
+      <textevent timeoffset="0" message="Dos minutos a 95-100 rpm. Piernas sueltas."/>
+    </SteadyState>
+    <SteadyState Duration="900" Power="0.66" Cadence="86">
+      <textevent timeoffset="0" message="Bloque de control: 15 minutos lisos. Con este y con el ultimo se mide la deriva."/>
+    </SteadyState>
+    <SteadyState Duration="60" Power="1.15">
+      <textevent timeoffset="0" message="Centro de la sesion: 4 veces 1 minuto fuerte y 3 suaves. En el fuerte manda el VATIO, no el pulso. No bloquees la respiracion."/>
+    </SteadyState>
+    <SteadyState Duration="180" Power="0.59" Cadence="86">
+      <textevent timeoffset="0" message="Tres minutos suaves. Respira y bebe."/>
+    </SteadyState>
+    <SteadyState Duration="60" Power="1.15">
+      <textevent timeoffset="0" message="Fuerte, 2 de 4."/>
+    </SteadyState>
+    <SteadyState Duration="180" Power="0.59" Cadence="86">
+      <textevent timeoffset="0" message="Tres minutos suaves. Respira y bebe."/>
+    </SteadyState>
+    <SteadyState Duration="60" Power="1.15">
+      <textevent timeoffset="0" message="Fuerte, 3 de 4."/>
+    </SteadyState>
+    <SteadyState Duration="180" Power="0.59" Cadence="86">
+      <textevent timeoffset="0" message="Tres minutos suaves. Respira y bebe."/>
+    </SteadyState>
+    <SteadyState Duration="60" Power="1.15">
+      <textevent timeoffset="0" message="Fuerte, 4 de 4."/>
+    </SteadyState>
+    <SteadyState Duration="180" Power="0.59" Cadence="86">
+      <textevent timeoffset="0" message="Tres minutos suaves. Respira y bebe."/>
+    </SteadyState>
+    <SteadyState Duration="600" Power="0.63" Cadence="86">
+      <textevent timeoffset="0" message="Segunda parte: 10 minutos comodos y 2 de fuerza a 70 rpm."/>
+    </SteadyState>
+    <SteadyState Duration="120" Power="0.68" Cadence="70">
+      <textevent timeoffset="0" message="Dos minutos a 70 rpm, sentado, empujando redondo."/>
+    </SteadyState>
+    <SteadyState Duration="600" Power="0.63" Cadence="86"/>
+    <SteadyState Duration="120" Power="0.68" Cadence="70">
+      <textevent timeoffset="0" message="Dos minutos a 70 rpm, sentado, empujando redondo."/>
+    </SteadyState>
+    <SteadyState Duration="900" Power="0.66" Cadence="86">
+      <textevent timeoffset="0" message="Ultimo bloque de control: los mismos vatios que el primero. Si el pulso se parece, la base esta."/>
+    </SteadyState>
+    <Cooldown Duration="600" PowerLow="0.55" PowerHigh="0.40"/>
   </workout>
 </workout_file>

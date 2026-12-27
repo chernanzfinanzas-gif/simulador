@@ -13,15 +13,15 @@ window.NARRADOR = (function () {
   const activo = () => { const s = estado(); return !!s.rodando && !s.pausa && !s.carga && !document.hidden; };
   const kmAhora = () => (window.Rodar && Rodar.km) || 0;
 
-  function narrar(prio, texto, clave) {
+  function narrar(prio, texto, clave, sit) {
     if (!texto || PRIO[prio] < (UMBRAL[NARR.nivel] || 2)) return;
     const k = clave || texto, ahora = Date.now(); if (NARR.ult[k] && ahora - NARR.ult[k] < (prio === 'baja' ? 60000 : 20000)) return; NARR.ult[k] = ahora;
-    NARR.cola.push({ prio: PRIO[prio], texto, quien: 'N' }); NARR.cola.sort((a, b) => b.prio - a.prio); if (NARR.cola.length > 5) NARR.cola.length = 5; }
-  function comentar(prio, texto, clave, cada) {
+    NARR.cola.push({ prio: PRIO[prio], texto, quien: 'N', sit: sit || null, urg: sit && sit.urg || 0 }); NARR.cola.sort((a, b) => b.prio - a.prio || (b.urg || 0) - (a.urg || 0)); /* N10: a igual importancia, primero el nombre del sitio por el que se pasa */ if (NARR.cola.length > 5) NARR.cola.length = 5; }
+  function comentar(prio, texto, clave, cada, sit) {
     if (!texto || PRIO[prio] < (UMBRAL[NARR.nivel] || 2)) return;
     const k = 'C:' + (clave || texto), ahora = Date.now(); if (NARR.ult[k] && ahora - NARR.ult[k] < (cada || 60000)) return;
     if (prio !== 'alta' && ahora - NARR.tCom < 20000) return; NARR.ult[k] = NARR.tCom = ahora;
-    NARR.cola.push({ prio: PRIO[prio], texto, quien: 'C' }); NARR.cola.sort((a, b) => b.prio - a.prio); if (NARR.cola.length > 5) NARR.cola.length = 5; }
+    NARR.cola.push({ prio: PRIO[prio], texto, quien: 'C', sit: sit || null, urg: sit && sit.urg || 0 }); NARR.cola.sort((a, b) => b.prio - a.prio || (b.urg || 0) - (a.urg || 0)); if (NARR.cola.length > 5) NARR.cola.length = 5; }
 
   /* ---- la voz (como en el viejo: se eligen por nombre; si no hay voz de hombre, a Andrés se le baja el tono) ---- */
   const sinEmojis = t => t.replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}]/gu, '').replace(/\s+/g, ' ').trim();
@@ -49,7 +49,7 @@ window.NARRADOR = (function () {
     document.head.appendChild(st); R = document.createElement('div'); R.id = 'rotulo'; document.body.appendChild(R); return R; }
   function mostrar(t, quien) { const B = rotulo(); B.innerHTML = (quien ? '<span class="qn">' + LOC[quien] + '</span>' : '') + t.replace(/[<>&]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;' })[c]);
     B.classList.toggle('com', quien === 'C'); B.classList.remove('ver'); void B.offsetWidth; B.classList.add('ver'); clearTimeout(B._t); B._t = setTimeout(() => B.classList.remove('ver'), Math.max(4600, t.length * 75)); }
-  setInterval(() => { if (!activo()) { NARR.cola.length = 0; try { if (window.speechSynthesis && speechSynthesis.speaking) speechSynthesis.cancel(); } catch (e) {} return; } if (!NARR.cola.length) return;   /* 10-dic (Carlos: «salgo y los narradores no se callan»): sin rodar, también se corta la frase que estaba sonando (la de la grupeta incluida) */ const ahora = Date.now(), sig = NARR.cola[0];
+  setInterval(() => { if (!activo()) { NARR.cola.length = 0; try { if (window.speechSynthesis && speechSynthesis.speaking) speechSynthesis.cancel(); } catch (e) {} return; } if (!NARR.cola.length) return;   /* 10-dic (Carlos: «salgo y los narradores no se callan»): sin rodar, también se corta la frase que estaba sonando (la de la grupeta incluida) */ /* N10 27-dic (Carlos: «me dice que estamos pasando por el acueducto y hemos pasado ya hace un buen rato»): lo que ya queda atrás no se cuenta */ if (window.NARRADOR_SIN_CADUCAR !== true) while (NARR.cola.length) { const q0 = NARR.cola[0].sit; if (!(q0 && q0.r && window.Rodar && Rodar.pos && Math.hypot(Rodar.pos.x - q0.x, Rodar.pos.y - q0.y) > q0.r)) break; NARR.tarde = (NARR.tarde || 0) + 1; NARR.cola.shift(); } if (!NARR.cola.length) return; const ahora = Date.now(), sig = NARR.cola[0];
     const hab = NARR.voz && window.speechSynthesis && speechSynthesis.speaking && !!NARR.tHab && Date.now() - NARR.tHab < 25000;   /* 13-dic: «hablando» de verdad, no colgado */
     if (hab && !(sig.prio >= 3 && NARR.prioHab < 3)) return;   /* no se pisan, salvo lo urgente */
     if (ahora - NARR.t < (sig.quien === 'C' ? 1500 : sig.prio >= 3 ? 2500 : 6000)) return;
@@ -80,8 +80,8 @@ window.NARRADOR = (function () {
     ['la Catedral de Segovia', 9375, 103290, 1005, 'La llaman la Dama de las Catedrales, y se empezó en 1525', 130],
     ['la Puerta de San Andrés, en la muralla', 9135, 103260, 985, null, 0],
     ['el Alcázar de Segovia', 8774, 103549, 985, 'El Alcázar ardió en 1862 y hubo que restaurarlo', 280],
-    ['el santuario de la Fuencisla', 8352, 103936, 905, 'La Virgen de la Fuencisla es la patrona de Segovia', 260],
-    ['la iglesia de la Vera Cruz', 8799, 104013, 935, 'La Vera Cruz es de planta casi redonda, y se consagró en 1208', 260],
+    ['el santuario de la Fuencisla', 8546, 104006, 905, 'La Virgen de la Fuencisla es la patrona de Segovia', 170],   /* N10 27-dic: estaba 206 m al oeste de su edificio */
+    ['la iglesia de la Vera Cruz', 8794, 103904, 935, 'La Vera Cruz es de planta casi redonda, y se consagró en 1208', 170],   /* N10 27-dic: estaba 109 m al norte de su edificio */
     /* 25-dic P116: el Acueducto donde de verdad se pasa por debajo (el punto de la guía queda a 190 m del Azoguejo), y tres que se ven desde la carretera. El séptimo campo es la frase entera */
     ['el Acueducto, en la plaza del Azoguejo', 10012, 103048, 985, null, 120, 'Pasamos bajo el Acueducto, por la plaza del Azoguejo'],
     ['la torre de San Esteban', 9423, 103483, 1000, null, 170, 'A la vista, la torre de San Esteban'],
@@ -159,7 +159,7 @@ window.NARRADOR = (function () {
       if (N.km0 == null || kmAhora() < N.km0 - 0.05) { N.km0 = kmAhora(); N.km = 0; N.guia = {}; N.sitios = {}; N.dmin = {}; N.quedan = {}; }   /* salida nueva: la cuenta de 5 km empieza de cero */
       const enCirc = !!(window.CIRC && CIRC.activo), calle = enCirc ? '' : (Rodar.tramo || '').replace(/^(Acceso al Anillo|Enlace( Anillo)?) · /, '');   /* 9-dic tarde (Carlos: «estaba diciendo todo el rato el nombre de la ruta y lo que quedaba»): en rutas y circuitos el rótulo lleva el nombre y lo que falta, no es una calle */
       if (enCirc && CIRC.c && CIRC.c.lineal && CIRC.L) { const q = (CIRC.L - CIRC.s) / 1000; for (const [k, t] of [[5, 'Quedan 5 kilómetros para la meta'], [2, 'Dos kilómetros para la meta'], [1, 'Último kilómetro']]) if (q < k && q > k - 0.3 && CIRC.L > k * 1000 + 500 && !N.quedan[k]) { N.quedan[k] = 1; narrar('alta', t, 'quedan' + k); } }
-      if (calle && calle !== N.calle && !/GPX|↔/.test(calle)) { if (N.calle) narrar('media', (/^[A-Z]{1,4}-\d/.test(calle) ? ['Vamos por la ', 'Seguimos por la ', 'Tomamos la '] : ['Entramos en ', 'Ahora por ', 'Giramos a '])[Math.floor(Math.random() * 3)] + calle, 'calle:' + calle); N.calle = calle; }
+      if (calle && calle !== N.calle && !/GPX|↔/.test(calle)) { if (N.calle) narrar('media', (/^[A-Z]{1,4}-\d/.test(calle) ? ['Vamos por la ', 'Seguimos por la ', 'Tomamos la '] : ['Entramos en ', 'Ahora por ', 'Giramos a '])[Math.floor(Math.random() * 3)] + calle, 'calle:' + calle, window.Rodar && Rodar.pos ? { x: Rodar.pos.x, y: Rodar.pos.y, r: 60, urg: 0 } : null); N.calle = calle; }
       const X = Rodar.pos.x, Y = Rodar.pos.y;
       const enPu = (() => { try { return !!(C5.enPueblo && C5.enPueblo(X, Y)); } catch (e) { return false; } })();
       if (C5.guiaCel) for (const [n, x, y, z, dato, rr, frase] of GUIA_MAS) { const kc = Math.floor(x / 2000) + '_' + Math.floor(y / 2000), id = 'mas:' + n; let Lc = C5.guiaCel.get(kc); if (!Lc) C5.guiaCel.set(kc, Lc = []); if (!Lc.some(q => q.id === id)) Lc.push({ n, t: 'singular', xy: [x, y], z, dato, id, r: rr || 0, frase: frase || null, soloLibre: /^crit-segovia/ }); }
@@ -167,12 +167,12 @@ window.NARRADOR = (function () {
       for (const [d, o] of GC_) { const r0 = GUIA_REGLAS[o.t]; if (!r0) continue; if (o.soloLibre && enCirc && CIRC.c && o.soloLibre.test(CIRC.c.id || '')) continue; const r = o.r ? [o.r, r0[1]] : o.t === 'singular' && enPu ? [110, r0[1]] : r0; const dm = N.dmin[o.id]; N.dmin[o.id] = Math.min(dm == null ? 1e9 : dm, d);
         const kpz = pozoClave(o); if (N.guia[o.id] && (kpz && pozoQuedan(kpz) ? ahora - N.guia[o.id] < 300000 : (enCirc || ahora - N.guia[o.id] < 900000))) continue;   /* P116: si quedan datos por contar, a los 5 minutos */   /* en un circuito, una vez por salida (no en cada vuelta) */
         /* 9-dic tarde (Carlos: «el texto de los narradores va adelantado»): los pueblos al entrar en ellos (o a menos de 200 m); los puertos en la cima; lo demás al pasar por su punto más cercano */
-        const ya = o.t === 'pueblo' ? (enPu && d < 1500 && puMasCerca && puMasCerca[1] === o.id) || d < 200 : o.t === 'puerto' || o.t === 'collado' ? d < 60 : d < r[0] * 0.35 || (d < r[0] && dm != null && d > dm + 6);
+        const ya = o.t === 'pueblo' ? (enPu && d < 1500 && puMasCerca && puMasCerca[1] === o.id) || d < 200 : o.t === 'puerto' || o.t === 'collado' ? d < 60 : d < r[0] * 0.35 || (d < r[0] && dm != null && d > dm + 12);
         if (!ya) continue;
         if (o.t === 'pueblo' && N.sitios[o.n] && ahora - N.sitios[o.n] < 900000) continue;   /* el mismo pueblo, aunque venga dos veces en la guía */
         N.guia[o.id] = ahora; if (o.t === 'pueblo') N.sitios[o.n] = ahora;
-        narrar(r[1], guiaFrase(o), 'guia:' + o.id); const dt = guiaDato(o); if (dt) setTimeout(() => { try { if (kpz) NARR.tCom = 0; comentar(r[1] === 'baja' ? 'media' : r[1], dt, 'guiaD:' + o.id + (kpz ? ':' + pozoN[kpz] : '')); } catch (e) {} }, 3500);
-        if (kpz && POZO_DOS[kpz] && dt && pozoQuedan(kpz)) { const d2 = pozo(kpz), p2 = r[1] === 'baja' ? 'media' : r[1]; setTimeout(() => { try { NARR.tCom = 0; comentar(p2, d2, 'guiaD2:' + o.id + ':' + pozoN[kpz]); } catch (e) {} }, 13000); }
+        const SIT = { x: X, y: Y, r: o.t === 'pueblo' ? 500 : Math.max(120, r[0] * 0.6), urg: 2 }, SITD = { x: X, y: Y, r: o.t === 'pueblo' ? 900 : 250, urg: 1 }; narrar(r[1], guiaFrase(o), 'guia:' + o.id, SIT); const dt = guiaDato(o); if (dt) setTimeout(() => { try { if (kpz) NARR.tCom = 0; comentar(r[1] === 'baja' ? 'media' : r[1], dt, 'guiaD:' + o.id + (kpz ? ':' + pozoN[kpz] : ''), 0, SITD); } catch (e) {} }, 3500);
+        if (kpz && POZO_DOS[kpz] && dt && pozoQuedan(kpz)) { const d2 = pozo(kpz), p2 = r[1] === 'baja' ? 'media' : r[1]; setTimeout(() => { try { NARR.tCom = 0; comentar(p2, d2, 'guiaD2:' + o.id + ':' + pozoN[kpz], 0, SITD); } catch (e) {} }, 13000); }
         break; }   /* uno cada vez: el narrador no amontona */
       const k5 = Math.floor((kmAhora() - N.km0) / 5) * 5; if (k5 > N.km) { N.km = k5; narrar('media', 'Llevamos ' + k5 + ' kilómetros', 'km' + k5); }
     } catch (e) { NARR.error = String(e).slice(0, 200); } }, 1500);
