@@ -75,8 +75,8 @@ window.NARRADOR = (function () {
      1) Dentro de una ciudad un monumento se cuenta a 110 m, no a 250 (San Millán queda a 242 m de la Calle Real y no se ve). 2) La guía no traía la Catedral, el Alcázar, la Casa de los Picos,
      la Plaza Mayor…: se añaden aquí (los mismos datos que ya contaba el Critérium; en el Critérium no se repiten). [nombre, X, Y, altitud, dato, radio propio] */
   const GUIA_MAS = [
-    ['la Casa de los Picos', 9797, 103036, 993, 'La fachada tiene más de seiscientas puntas de granito', 0],
-    ['la Plaza Mayor de Segovia', 9452, 103273, 1003, 'Aquí proclamaron reina de Castilla a Isabel la Católica, en 1474', 0],
+    ['la Casa de los Picos', 9797, 103036, 993, 'La fachada tiene más de seiscientas puntas de granito', 80],
+    ['la Plaza Mayor de Segovia', 9452, 103273, 1003, 'Aquí proclamaron reina de Castilla a Isabel la Católica, en 1474', 90],
     ['la Catedral de Segovia', 9375, 103290, 1005, 'La llaman la Dama de las Catedrales, y se empezó en 1525', 130],
     ['la Puerta de San Andrés, en la muralla', 9135, 103260, 985, null, 0],
     ['el Alcázar de Segovia', 8774, 103549, 985, 'El Alcázar ardió en 1862 y hubo que restaurarlo', 280],
@@ -161,13 +161,13 @@ window.NARRADOR = (function () {
       if (enCirc && CIRC.c && CIRC.c.lineal && CIRC.L) { const q = (CIRC.L - CIRC.s) / 1000; for (const [k, t] of [[5, 'Quedan 5 kilómetros para la meta'], [2, 'Dos kilómetros para la meta'], [1, 'Último kilómetro']]) if (q < k && q > k - 0.3 && CIRC.L > k * 1000 + 500 && !N.quedan[k]) { N.quedan[k] = 1; narrar('alta', t, 'quedan' + k); } }
       if (calle && calle !== N.calle && !/GPX|↔/.test(calle)) { if (N.calle) narrar('media', (/^[A-Z]{1,4}-\d/.test(calle) ? ['Vamos por la ', 'Seguimos por la ', 'Tomamos la '] : ['Entramos en ', 'Ahora por ', 'Giramos a '])[Math.floor(Math.random() * 3)] + calle, 'calle:' + calle, window.Rodar && Rodar.pos ? { x: Rodar.pos.x, y: Rodar.pos.y, r: 60, urg: 0 } : null); N.calle = calle; }
       const X = Rodar.pos.x, Y = Rodar.pos.y;
-      const enPu = (() => { try { return !!(C5.enPueblo && C5.enPueblo(X, Y)); } catch (e) { return false; } })();
+      const enPu = (() => { try { /* N11: la calzada es un hueco del suelo del pueblo; se mira el pavimento de alrededor */ if (C5.enPavimento) { let n = 0; for (let q = 0; q < 8; q++) if (C5.enPavimento(X + Math.cos(q * Math.PI / 4) * 12, Y + Math.sin(q * Math.PI / 4) * 12)) n++; if (n >= 3) return true; } /* y las calles del casco, que llevan losa o van entre casas */ if (C5.enCasco && C5.enCasco(X, Y)) return true; if (window.EN_ACERA_HITO) { let n = 0; for (let q = 0; q < 8; q++) for (const e of [5, 8]) if (EN_ACERA_HITO(X + Math.cos(q * Math.PI / 4) * e, Y + Math.sin(q * Math.PI / 4) * e)) { n++; break; } if (n >= 2) return true; } return !!(C5.enPueblo && C5.enPueblo(X, Y)); } catch (e) { return false; } })(); NARR.casco = enPu;
       if (C5.guiaCel) for (const [n, x, y, z, dato, rr, frase] of GUIA_MAS) { const kc = Math.floor(x / 2000) + '_' + Math.floor(y / 2000), id = 'mas:' + n; let Lc = C5.guiaCel.get(kc); if (!Lc) C5.guiaCel.set(kc, Lc = []); if (!Lc.some(q => q.id === id)) Lc.push({ n, t: 'singular', xy: [x, y], z, dato, id, r: rr || 0, frase: frase || null, soloLibre: /^crit-segovia/ }); }
       const GC_ = C5.guiaCerca(X, Y, 1500); let puMasCerca = null; for (const [d, o] of GC_) if (o.t === 'pueblo' && (!puMasCerca || d < puMasCerca[0])) puMasCerca = [d, o.id];   /* 11-dic (Carlos: «Entramos en Horcajuelo» saliendo de Montejo): dentro de un pueblo, solo el más cercano */
-      for (const [d, o] of GC_) { const r0 = GUIA_REGLAS[o.t]; if (!r0) continue; if (o.soloLibre && enCirc && CIRC.c && o.soloLibre.test(CIRC.c.id || '')) continue; const r = o.r ? [o.r, r0[1]] : o.t === 'singular' && enPu ? [110, r0[1]] : r0; const dm = N.dmin[o.id]; N.dmin[o.id] = Math.min(dm == null ? 1e9 : dm, d);
+      for (const [d, o] of GC_) { const r0 = GUIA_REGLAS[o.t]; if (!r0 || o.n === 'Acueducto Romano') continue; /* el Acueducto ya lo cuenta el Azoguejo */ if (o.soloLibre && enCirc && CIRC.c && o.soloLibre.test(CIRC.c.id || '')) continue; const r = o.r ? [o.r, r0[1]] : o.t === 'singular' && enPu ? [110, r0[1]] : r0; const dm = N.dmin[o.id]; N.dmin[o.id] = Math.min(dm == null ? 1e9 : dm, d);
         const kpz = pozoClave(o); if (N.guia[o.id] && (kpz && pozoQuedan(kpz) ? ahora - N.guia[o.id] < 300000 : (enCirc || ahora - N.guia[o.id] < 900000))) continue;   /* P116: si quedan datos por contar, a los 5 minutos */   /* en un circuito, una vez por salida (no en cada vuelta) */
         /* 9-dic tarde (Carlos: «el texto de los narradores va adelantado»): los pueblos al entrar en ellos (o a menos de 200 m); los puertos en la cima; lo demás al pasar por su punto más cercano */
-        const ya = o.t === 'pueblo' ? (enPu && d < 1500 && puMasCerca && puMasCerca[1] === o.id) || d < 200 : o.t === 'puerto' || o.t === 'collado' ? d < 60 : d < r[0] * 0.35 || (d < r[0] && dm != null && d > dm + 12);
+        const ya = o.t === 'pueblo' ? (enPu && d < 1500 && puMasCerca && puMasCerca[1] === o.id) || d < 200 : o.t === 'puerto' || o.t === 'collado' ? d < 60 : d < r[0] * 0.35 || (d < r[0] * (o.t === 'singular' && enPu ? 0.6 : 1) && dm != null && d > dm + 12);
         if (!ya) continue;
         if (o.t === 'pueblo' && N.sitios[o.n] && ahora - N.sitios[o.n] < 900000) continue;   /* el mismo pueblo, aunque venga dos veces en la guía */
         N.guia[o.id] = ahora; if (o.t === 'pueblo') N.sitios[o.n] = ahora;
