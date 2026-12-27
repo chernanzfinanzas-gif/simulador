@@ -777,11 +777,19 @@ window.TRAB = { n: {}, max: {}, ult: null };
     for (const e of ENT.lista) { const de = Math.hypot(e.x - x, e.y - y); if (de < d) { d = de; E = e; } }
     if (ENT.ult >= 0) { const U = ENT.lista[ENT.ult]; if (Math.hypot(U.x - x, U.y - y) > 200) ENT.ult = -1; }
     if (!E || d > 150 || E.i === ENT.ult) { ENT.panel = null; ENT.sel = 0; return; }
+      if (ENT.panel === E && ENT.dmin >= 25 && d > ENT.dmin + 15) { ENT.ult = E.i; ENT.panel = null; ENT.sel = 0; return; } /* P144: se tomó otra calle */
     const prev = ENT.dPrev.get(E.i); ENT.dPrev.set(E.i, d);
     if (ENT.panel !== E) { if (prev != null && d > prev + 0.01) return; ENT.panel = E; ENT.sel = 0; ENT.dmin = d; }   /* sólo al acercarse */
     ENT.dmin = Math.min(ENT.dmin, d);
     if (d < 4 || (ENT.dmin < 25 && d > ENT.dmin + 2)) { const op = ENT.sel; ENT.panel = null; ENT.ult = E.i;
       if (op > 0) { const C = E.circuitos[op - 1]; E.rumbo = Rodar.rumbo; iniciarCircuito(C.ci, 0, C.k0, C.acceso, E); avisoVuelta(C.acceso ? 'Al circuito: ' + CIRC.c.nombre.split(' · ')[0] : 'Vuelta 1 de ' + CIRC.n); } } }
+  /* 27-dic P144: las flechas en el cartel único: primero las salidas del cruce y al final los circuitos */
+  function moverCruce(s) { const E = ENT.panel, O = CIRC.activo ? [] : Rodar.opciones(), hay = O.length > 1 && Rodar.aFinal < 150; if (!E) { if (hay) Rodar.elegir(s); return; }
+    const n = hay ? O.length : 1, act = hay ? (Rodar.eleccionHecha ? Rodar.eleccion : Rodar.recto(O)) : 0, i = ENT.sel > 0 ? n - 1 + ENT.sel : act, j = Math.max(0, Math.min(n - 1 + E.circuitos.length, i + s));
+    ENT.sel = j >= n ? j - n + 1 : 0; if (!hay) return;
+    let k = j; if (ENT.sel > 0) { let bd = 1e9; O.forEach((o, q) => { for (const p of o.t.p || o.t.P || []) { const d = Math.hypot(p[0] - E.x, p[1] - E.y); if (d < bd - 0.5) { bd = d; k = q; } } }); } /* al circuito: la salida que lleva a su entrada */
+    Rodar.eleccion = k; Rodar.eleccionHecha = true; }
+  window.moverCruce = moverCruce;
   window.ENT = ENT;
   /* zoom con la rueda del ratón, además de I / U (como el simulador viejo) */
   addEventListener('wheel', ev => { if (!rodando) return; VISTA.dist = Math.max(0.4, Math.min(8, VISTA.dist * (ev.deltaY > 0 ? 1.12 : 1 / 1.12))); ev.preventDefault(); }, { passive: false });
@@ -801,7 +809,9 @@ window.TRAB = { n: {}, max: {}, ult: null };
   let VUELTA = null; const FLECHA = { desde: 0, hecha: false }, LAT = { v: 0 }; window.LAT = LAT;
   addEventListener('keyup', ev => { if (ev.key === 'ArrowLeft' || ev.key === 'ArrowRight') FLECHA.desde = 0; });
   function avisoVuelta(t) { let a = $('avisoVuelta'); if (!a) { a = document.createElement('div'); a.id = 'avisoVuelta'; a.style.cssText = 'position:fixed;left:50%;top:22%;transform:translateX(-50%);background:#1f4fa8;color:#fff;border:3px solid #fff;border-radius:10px;padding:8px 16px;font:700 22px system-ui;z-index:12;pointer-events:none'; document.body.appendChild(a); } a.textContent = t; a.style.display = 'block'; clearTimeout(a._t); a._t = setTimeout(() => a.style.display = 'none', 1800); }
-  function darVuelta() { if (!rodando || VUELTA || !Rodar.pos || CIRC.activo) return; if (Date.now() - (darVuelta.ult || 0) < 4000) return;
+  function darVuelta() { if (!rodando || VUELTA || !Rodar.pos) return; if (Date.now() - (darVuelta.ult || 0) < 4000) return;
+    if (CIRC.activo) { /* P144: en un circuito al que se entró rodando libre, dar la vuelta es salir de él */ if (!CIRC.ent || CIRC.c.lineal || (window.GRUPO && GRUPO.sesion && GRUPO.sesion.corriendo)) return; const q = Rodar.pos, r0 = Rodar.rumbo, v0 = Rodar.v, k0 = Rodar.km, U = CIRC.ent; let c = null; try { c = C5.carreteraCerca(q.x, q.y); } catch (e) {} if (!c || c.d > 12) { avisoVuelta('↶ Aquí no hay carretera a la que salir: prueba un poco más adelante'); return; }
+      CIRC.activo = false; Rodar.salirDesde(q.x, q.y); Rodar.paso(0); if (Math.cos(Rodar.rumbo - r0) < 0) Rodar.darVuelta(); Rodar.paso(0); Rodar.v = v0; Rodar.km = k0; ENT.ult = U.i; ENT.panel = null; ENT.sel = 0; avisoVuelta('Sales del circuito · sigues rodando libre'); }
     const p = Rodar.pos, h0 = VS.rumbo; if (!Rodar.darVuelta || !Rodar.darVuelta()) { avisoVuelta('↶ Aquí no puedo dar la vuelta'); return; }
     darVuelta.ult = Date.now(); Rodar.v = Math.min(Rodar.v, 3.5);
     let w = 3; try { const c = C5.carreteraCerca && C5.carreteraCerca(p.x, p.y); if (c && c.sup !== 5 && c.d < c.w + 2) w = c.w; } catch (e) {}
@@ -1761,7 +1771,7 @@ header .sz-logo{white-space:nowrap}.sz-volver{white-space:nowrap}.sz-logo{font:8
     /* flechas (luego, las del Zwift Play): con el panel del cruce a la vista eligen la salida y nada más; sin cruce, giran la cámara (Carlos, 4-dic) */
     else if ((k === 'ArrowLeft' || k === 'ArrowRight') && ev.repeat) { if (VISTA.modo !== 3 && $('cruce').style.display !== 'block' && FLECHA.desde && performance.now() - FLECHA.desde > 1500 && !FLECHA.hecha) { FLECHA.hecha = true; darVuelta(); } ev.preventDefault(); }   /* mantenida 1,5 s sin cruce = dar la vuelta (luego, el botón del Zwift Play) */
     else if (k === 'ArrowLeft' || k === 'ArrowRight') { FLECHA.desde = performance.now(); FLECHA.hecha = false; const s = k === 'ArrowLeft' ? 1 : -1; if (VISTA.modo === 3 && !ev.__play) { VISTA.giro += 0.26 * s; guardarCam(); }   /* 9-dic (Carlos: «en dron a veces no obedece a las flechas»): en el dron las flechas del teclado siempre mueven la cámara; el cruce se elige con los botones del mando */
-      else if (ENT.panel) ENT.sel = Math.max(0, Math.min(ENT.panel.circuitos.length, ENT.sel - s)); else if ($('cruce').style.display === 'block') Rodar.elegir(-s); else { VISTA.giro += 0.26 * s; guardarCam(); } ev.preventDefault(); }
+      else if (ENT.panel) moverCruce(-s); else if ($('cruce').style.display === 'block') Rodar.elegir(-s); else { VISTA.giro += 0.26 * s; guardarCam(); } ev.preventDefault(); }
     else if (k === 'c' || k === 'C') ponerCamara((VISTA.modo + 1) % 6);
     else if (/^[1-6]$/.test(k) && !ev.shiftKey) ponerCamara(+k - 1);
     else if (k === ',' || k === '.') { const s = k === ',' ? 1 : -1; VISTA.giro += 0.26 * s; guardarCam(); }   /* girar la vista: , . como el simulador viejo */
@@ -1904,7 +1914,7 @@ header .sz-logo{white-space:nowrap}.sz-volver{white-space:nowrap}.sz-logo{font:8
         if (LIBRE.on) pasoLibre(Math.min(0.5, paso / 1000));
         $('mW').textContent = Rodar.pedalea ? Rodar.W : 0; $('mV').textContent = Math.round(Rodar.v * 3.6); $('mP').textContent = (Rodar.pendiente * 100).toFixed(1).replace('.', ','); $('mK').textContent = Rodar.km.toFixed(1).replace('.', ',');
         $('calle').textContent = Rodar.tramo || 'Sin nombre';
-        pasoEntradas(); const O = CIRC.activo ? [] : Rodar.opciones(); if (ENT.panel) { const E = ENT.panel, dd = Math.round(Math.hypot(E.x - Rodar.pos.x, E.y - Rodar.pos.y)); $('cruce').style.display = 'block';
+        pasoEntradas(); const O = CIRC.activo ? [] : Rodar.opciones(); const CIR_ = E => E.circuitos.map((C, q) => { const c = CIRC.lista[C.ci]; return `<div class="o${q + 1 === ENT.sel ? ' si' : ''}"><span class="f">🏁</span><span>Entrar en ${c.nombre.split(' · ')[0]}</span><span class="k">${c.vueltas + ' × ' + (c.L / 1000).toFixed(1).replace('.', ',')} km</span></div>`; }).join(''); if (ENT.panel && !(O.length > 1 && Rodar.aFinal < 150)) { const E = ENT.panel, dd = Math.round(Math.hypot(E.x - Rodar.pos.x, E.y - Rodar.pos.y)); $('cruce').style.display = 'block';
           $('cruce').innerHTML = `<div class="cab">Circuitos a ${dd} m · ← → para elegir</div>` + [['↑', 'Seguir por la carretera', '']].concat(E.circuitos.map(C => { const c = CIRC.lista[C.ci]; return ['🏁', c.nombre.split(' · ')[0], c.vueltas + ' × ' + (c.L / 1000).toFixed(1).replace('.', ',') + ' km']; })).map((r, i) => `<div class="o${i === ENT.sel ? ' si' : ''}"><span class="f">${r[0]}</span><span>${r[1]}</span><span class="k">${r[2]}</span></div>`).join(''); }
         else if (O.length > 1 && Rodar.aFinal < 150) {   /* el panel del cruce, a 150 m */ const sel = Rodar.eleccionHecha ? Rodar.eleccion : Rodar.recto(O); $('cruce').style.display = 'block';
           /* 6-dic (Carlos, Atienza y Tejadilla: «Atienza / Atienza»): si dos salidas llevan al mismo sitio, se dice por dónde (el nombre de la vía o el lado) */
@@ -1914,7 +1924,7 @@ header .sz-logo{white-space:nowrap}.sz-volver{white-space:nowrap}.sz-logo{font:8
             const lado = o.giro === gmax ? 'por la izquierda' : o.giro === gmin ? 'por la derecha' : 'por el centro';
             const via = REP[i] ? (o.nombre && o.nombre !== DST[i] && grupo.every(j => j === i || O[j].nombre !== o.nombre) ? ' · ' + o.nombre : ' · ' + lado) : '';
             const dest = (s ? s.dest : (o.nombre || o.texto)) + via, km = s ? (s.km < 10 ? s.km.toFixed(1).replace('.', ',') : Math.round(s.km)) + ' km' : '';
-            return `<div class="o${i === sel ? ' si' : ''}"><span class="f">${fl}</span><span>${dest}</span><span class="k">${km}</span></div>`; }).join(''); }
+            return `<div class="o${i === sel && !(ENT.panel && ENT.sel > 0) ? ' si' : ''}"><span class="f">${fl}</span><span>${dest}</span><span class="k">${km}</span></div>`; }).join('') + (ENT.panel ? CIR_(ENT.panel) : ''); }
         else $('cruce').style.display = 'none'; } }
     try { CIELO.paso(Math.min(0.1, paso / 1000)); } catch (e) { window.errorCielo = String(e); }
     /* 9-dic (Carlos: «mira en el modelo viejo cómo ilumina el foco de la bici por la noche»): el foco del viejo — luz cálida de 120 m y cono estrecho en el manillar, apuntando 30 m por delante y un poco al suelo;
