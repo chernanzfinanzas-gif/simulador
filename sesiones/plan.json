@@ -11,7 +11,8 @@
     "KHB-1.zwo",
     "KHB-3.zwo",
     "KHB-4.zwo",
-    "KHB-5.zwo"
+    "KHB-5.zwo",
+    "KHB-7.zwo"
   ],
   "plan": [
     {
@@ -81,6 +82,19 @@
       "nota": "Tras dos dias libres (25 y 26). El largo variado que esta pendiente desde la semana 13: bloques distintos, minutos a 100 y a 70 rpm, unos minutos fuertes en el centro y dos bloques de control iguales; la deriva se mide entre los dos controles. No pases de 150'. Bebe cada 15'. Si llegas muy cansado, cortalo tras el segundo control.",
       "fichero": "KHB-5.zwo",
       "w": 137
+    },
+    {
+      "hueco": 6,
+      "dia": "2026-12-27",
+      "t": "Rodaje tranquilo",
+      "min": 120,
+      "pts": 66,
+      "tipo": "zwo",
+      "largo": false,
+      "pulso": "el pulso manda hasta 125",
+      "nota": "La carga que le falta a la semana (la app lleva 290 de 364; con los 18 de la carrera que no conto, 308), en dos horas y rodando tranquilo. Vatios bajos y fijos, un minuto a 100 rpm cada cuarto de hora. Bebe cada 15' y come algo a la hora.",
+      "fichero": "KHB-7.zwo",
+      "w": 122
     }
   ]
 }
