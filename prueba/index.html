@@ -70,7 +70,7 @@ window.TRAB = { n: {}, max: {}, ult: null };
 <script src="recursos/veh-gen.js?v=VG17"></script>
 <script src="recursos/vehiculos-motor.js?v=T16"></script>
 <script src="recursos/pieles.js?v=P1"></script>
-<script src="prueba/mundo-motor.js?v=P134acu"></script>
+<script src="prueba/mundo-motor.js?v=P136esc"></script>
 <script src="recursos/monumentos.js?v=N6"></script>
 <script src="recursos/metropolitano.js?v=ME4"></script>
 <script src="recursos/bernabeu.js?v=BE1"></script><script src="recursos/iglesias-gemini.js?v=IG1"></script><script src="recursos/cocheras-metro.js?v=CO1"></script><script src="recursos/principe-pio.js?v=PP2"></script><script src="recursos/palacio-real.js?v=PR1"></script>
@@ -1268,10 +1268,10 @@ header .sz-logo{white-space:nowrap}.sz-volver{white-space:nowrap}.sz-logo{font:8
     /* 9-dic noche (Carlos: «de cada zona hazme 2-3 rutas de cada tipo: 60, 90, 120, 150, 180, 210 minutos… llano, media montaña, alta montaña y super ruta…
        excepto Madrid (critérium y ciclocrós como circuitos cortos)»): el catálogo nuevo (terreno/catalogo-motor.json), hecho por el generador sobre la red;
        las rutas que vienen del catálogo viejo conservan su id (y sus récords) */
-    const USADAS = new Set(), MARCAS = marcasCat(), TER = { llano: 'predominio llano', media: 'media montaña', alta: 'alta montaña', super: '🔥 super ruta' };
-    if (CATN) for (const z of CATN.zonas) { const L_ = CATN.rutas.filter(r => r.zona === z).sort((a, b) => a.dur - b.dur || ['llano', 'media', 'alta', 'super'].indexOf(a.ter) - ['llano', 'media', 'alta', 'super'].indexOf(b.ter)); if (!L_.length) continue; ZONAS.push([z, z]);
+    if (PTD.rmax == null) PTD.rmax = '0'; /* P137 */ const USADAS = new Set(), MARCAS = marcasCat(), TER = { llano: 'predominio llano', media: 'media montaña', alta: 'alta montaña', super: '🔥 super ruta' };
+    if (CATN) for (const z of CATN.zonas) { const L_ = CATN.rutas.filter(r => r.zona === z).filter(r => !(+PTD.rmax > 0) || r.r100 == null || r.r100 <= +PTD.rmax) /* P137: filtro de rampa máxima */.sort((a, b) => a.dur - b.dur || ['llano', 'media', 'alta', 'super'].indexOf(a.ter) - ['llano', 'media', 'alta', 'super'].indexOf(b.ter)); if (!L_.length) continue; ZONAS.push([z, z]);
       items[z] = L_.map(r => { const m_ = MARCAS[r.id], hecha = m_ && m_.mejor ? ' · ✔ ' + hms(m_.mejor) : '';
-        return { k: 'k:' + r.id, cat: r, grupo: r.zona === 'Madrid' ? 'Anillo ciclista' : r.ter === 'super' ? 'Super rutas · retos' : r.dur + ' minutos', nom: r.nombre, sub: (TER[r.ter] || r.ter) + (r.lineal ? ' · lineal, en los dos sentidos' : '') + ' · ' + String(r.km).replace('.', ',') + ' km · +' + r.up + ' m' + hecha, km: r.km, sube: r.up, sentidos: r.lineal ? ['ida', 'vuelta'] : ['ida', 'al revés'] }; }); }
+        return { k: 'k:' + r.id, cat: r, grupo: r.zona === 'Madrid' ? 'Anillo ciclista' : r.ter === 'super' ? 'Super rutas · retos' : r.dur + ' minutos', nom: r.nombre, sub: (TER[r.ter] || r.ter) + (r.lineal ? ' · lineal, en los dos sentidos' : '') + ' · ' + String(r.km).replace('.', ',') + ' km · +' + r.up + ' m' + (r.r100 != null ? ' · rampa máx. ' + String(r.r100).replace('.', ',') + ' %' : '') + hecha, km: r.km, sube: r.up, sentidos: r.lineal ? ['ida', 'vuelta'] : ['ida', 'al revés'] }; }); }
     /* 9-dic (Carlos: «¿has metido los anillos ciclistas en Madrid y la conexión con Colmenar Viejo o San Martín de la Vega?»): Madrid = anillo (con sus conexiones por carril bici), critérium y ciclocrós */
     { const ANI = RUTAS.filter(m => /^ruta-anillo/.test(m.id)).map(m => ({ k: 'r:' + m.id, grupo: 'Anillo ciclista', nom: m.nombre, sub: 'predominio llano · ' + (m.L / 1000).toFixed(1).replace('.', ',') + ' km · +' + Math.round(m.sube).toLocaleString('es-ES') + ' m', km: m.L / 1000, sube: m.sube, max: m.max, min: m.min, Z: m.perfil, sentidos: ['ida', 'vuelta'], ir: `data-r="${m.id}"` }));
       const zi = ZONAS.findIndex(z => z[0] === 'Madrid'); if (zi >= 0) ZONAS.splice(zi, 1); items.Madrid = ANI.concat(items.Madrid || []); }
@@ -1286,13 +1286,13 @@ header .sz-logo{white-space:nowrap}.sz-volver{white-space:nowrap}.sz-logo{font:8
     const nomZona = (ZONAS.find(z => z[0] === PTD.zona) || [0, ''])[1];
     const desp = `<div class="sz-zona"><b>Zona</b><button class="sz-desp${PTD.desp ? ' abierto' : ''}" data-desp="1"><span>${nomZona}</span><i>▾</i></button>`
       + (PTD.desp ? '<div class="sz-menu">' + ZONAS.map(([k, n]) => `<button class="sz-zop${k === PTD.zona ? ' on' : ''}" data-zona="${k}">${n}<small>${k === 'libre' ? 'mapa' : (items[k] || []).length}</small></button>`).join('') + '</div>' : '')
-      + '<p>Rodar libre abre el mapa: tocas un punto o el comienzo de una ruta.</p></div>';
+      + '<p>Rodar libre abre el mapa: tocas un punto o el comienzo de una ruta.</p>' + '<b>Rampa máxima</b><div style="display:flex;flex-wrap:wrap;gap:6px">' + [['0', 'todas'], ['5', '≤ 5 %'], ['7', '≤ 7 %'], ['9', '≤ 9 %'], ['11', '≤ 11 %']].map(([v, t]) => op('rmax', v, t)).join('') + '</div>' + '<p>La rampa más dura de la ruta en 100 m seguidos.</p></div>'; /* P137 */
     let gAnt = null; const izq = '<div class="sz-lista">' + lista.map(x => { const cab = x.grupo && x.grupo !== gAnt ? `<div class="sz-cab">${x.grupo}</div>` : ''; gAnt = x.grupo; return cab + `<button class="sz-it${x.k === sel.k ? ' on' : ''}" data-sel="${x.k}"><span>${x.nom}</span><small>${x.sub || ''}</small></button>`; }).join('') + '</div>';
     let der;
     const dato = (t, v) => `<div class="sz-dato"><small>${t}</small><b>${v}</b></div>`;
     if (sel.Z) der = `<div class="sz-info sz-ruta"><canvas class="sz-mini" data-k="${sel.k}"></canvas><div class="sz-col2"><small class="sz-zn">${nomZona}</small><h2>${sel.nom}</h2>`
-        + (RC ? '<div class="sz-datos">' + dato('Distancia', (+sel.km).toFixed(1).replace('.', ',') + ' km') + dato('Desnivel +', Math.round(sel.sube).toLocaleString('es-ES') + ' m') + dato('Para ti', '≈ ' + tiempoCat(RC)) + dato('Tu mejor', MARCAS[RC.id] && MARCAS[RC.id].mejor ? hms(MARCAS[RC.id].mejor) : '—') + '</div>'
-            + `<p class="sz-linea">${RC.ter === 'super' ? '🔥 super ruta' : RC.dur + ' min de referencia'} · ${{ llano: 'predominio llano', media: 'media montaña', alta: 'alta montaña', super: 'reto' }[RC.ter] || ''}${RC.puertos && RC.puertos.length ? ' · ' + RC.puertos.join(', ') : ''}${RC.np ? ' · ' + RC.np + ' subida' + (RC.np > 1 ? 's' : '') + ' fuertes' : ''}${MARCAS[RC.id] ? ' · hecha ' + MARCAS[RC.id].n + ' ' + (MARCAS[RC.id].n === 1 ? 'vez' : 'veces') : ' · sin hacer'}${RC.vieja ? ' · del catálogo viejo' : ''}</p>` + lineaSectores(sel.P)
+        + (RC ? '<div class="sz-datos"' + (RC.r100 != null ? ' style="grid-template-columns:repeat(5,minmax(0,1fr))"' : '') + '>' + dato('Distancia', (+sel.km).toFixed(1).replace('.', ',') + ' km') + dato('Desnivel +', Math.round(sel.sube).toLocaleString('es-ES') + ' m') + (RC.r100 != null ? dato('Rampa máx.', String(RC.r100).replace('.', ',') + ' %') : '') + dato('Para ti', '≈ ' + tiempoCat(RC)) + dato('Tu mejor', MARCAS[RC.id] && MARCAS[RC.id].mejor ? hms(MARCAS[RC.id].mejor) : '—') + '</div>'
+            + `<p class="sz-linea">${RC.ter === 'super' ? '🔥 super ruta' : RC.dur + ' min de referencia'} · ${{ llano: 'predominio llano', media: 'media montaña', alta: 'alta montaña', super: 'reto' }[RC.ter] || ''}${RC.puertos && RC.puertos.length ? ' · ' + RC.puertos.join(', ') : ''}${RC.np ? ' · ' + RC.np + ' subida' + (RC.np > 1 ? 's' : '') + ' fuertes' : ''}${RC.r100 != null ? ' · rampas: ' + String(RC.r100).replace('.', ',') + ' % en 100 m y ' + String(RC.r500).replace('.', ',') + ' % en 500 m; ' + String(RC.k5).replace('.', ',') + ' km por encima del 5 % y ' + String(RC.k7).replace('.', ',') + ' km del 7 %' + (RC.med != null ? '; media ' + String(RC.med).replace('.', ',') + ' %; al revés, rampa máx. ' + String(RC.r100v).replace('.', ',') + ' %' : '') : ''}${MARCAS[RC.id] ? ' · hecha ' + MARCAS[RC.id].n + ' ' + (MARCAS[RC.id].n === 1 ? 'vez' : 'veces') : ' · sin hacer'}${RC.vieja ? ' · del catálogo viejo' : ''}</p>` + lineaSectores(sel.P)
           : '<div class="sz-datos">' + dato('Distancia', sel.km.toFixed(1).replace('.', ',') + ' km') + dato('Desnivel +', Math.round(sel.sube).toLocaleString('es-ES') + ' m') + dato('Altura máx.', Math.round(sel.max).toLocaleString('es-ES') + ' m') + (sel.vueltas ? dato('Vueltas', sel.vueltas) : dato('Altura mín.', Math.round(sel.min).toLocaleString('es-ES') + ' m')) + '</div>')
         + `<canvas class="sz-perfil" data-z="${sel.Z.join(',')}" data-l="${Math.round((sel.kmMapa || sel.km) * 1000 / (sel.vueltas || 1))}"></canvas>` + filaModo()
         + `<div class="sz-bot"><button id="sz-ir" ${sel.ir} data-sen="0">▶ ${sel.sentidos[0]} ${kb('B', true)}</button><button id="sz-alt" class="alt" ${sel.ir} data-sen="1">↺ ${sel.sentidos[1] || 'al revés'} ${kb('Y')}</button></div></div></div>`;
@@ -1335,7 +1335,7 @@ header .sz-logo{white-space:nowrap}.sz-volver{white-space:nowrap}.sz-logo{font:8
     if (d.i != null) { aplicarCuando(); CIRC.activo = false; const q = aXZ(SITIOS[+d.i][1], SITIOS[+d.i][2]); if (!Rodar.salirDesde(q.x, -q.z)) return; empezar(); } };
   /* 10-dic noche (Carlos: «quítalas, son malas… ya haremos rutas buenas poco a poco; quita las que procedan de rutas antiguas»): las 20 rutas viejas (terreno/rutas-motor: Clásicas, Anillo) ya no se cargan; los ficheros se quedan */
   // fetch('terreno/rutas-motor/indice.json?v=R1').then(r_ => r_.json()).then(L => { RUTAS = L; pintarPortada(); }).catch(() => {});
-  fetch('terreno/catalogo-motor.json?v=K10').then(r_ => r_.json()).then(C => { CATN = C; mezclarMisRutas(); }).catch(() => {});
+  fetch('terreno/catalogo-motor.json?v=K12').then(r_ => r_.json()).then(C => { CATN = C; mezclarMisRutas(); }).catch(() => {});
   /* 13-dic (Carlos: «quiero diseñar rutas sobre el mapa y que se guarden en el catálogo»): las rutas diseñadas (diseno-motor.js) son rutas del catálogo de la zona «Mis rutas» */
   function mezclarMisRutas() { if (!CATN) return; let M = []; try { M = JSON.parse(localStorage.getItem('simulador-mis-rutas') || '[]') || []; } catch (e) {}
     CATN.rutas = CATN.rutas.filter(r => !r.mia).concat(M.map(r => Object.assign({}, r, { mia: true, zona: 'Mis rutas' }))); CATN.zonas = CATN.zonas.filter(z => z !== 'Mis rutas'); if (M.length) CATN.zonas.unshift('Mis rutas');
@@ -2086,7 +2086,7 @@ header .sz-logo{white-space:nowrap}.sz-volver{white-space:nowrap}.sz-logo{font:8
 <script src="recursos/ficha-ajustes-motor.js?v=FA14"></script>
 <script src="recursos/ecg-motor.js?v=EC1"></script>
 <script src="recursos/menus-motor.js?v=ME12u"></script>
-<script src="recursos/tramos-hoja-motor.js?v=TH4"></script>
+<script src="recursos/tramos-hoja-motor.js?v=TH4k11"></script>
 <script src="recursos/diseno-motor.js?v=DR1"></script>
 <script src="recursos/garaje-motor.js?v=GA2"></script>
 <script src="recursos/semana-motor.js?v=S4"></script>
