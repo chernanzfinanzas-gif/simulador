@@ -55,7 +55,7 @@ window.TRAB = { n: {}, max: {}, ult: null };
 <script src="recursos/ventosilla.js?v=V3"></script>
 <script src="recursos/madrid-singulares.js?v=S2"></script>
 <script src="recursos/hitos.js?v=R76"></script><script src="recursos/hitos-parterres.js?v=2"></script><script src="recursos/calles-unidas.js?v=CU3"></script>
-<script src="recursos/calles-segovia.js?v=CS3"></script><script src="recursos/hitos-motor.js?v=H21bar"></script>
+<script src="recursos/calles-segovia.js?v=CS3"></script><script src="recursos/hitos-motor.js?v=H22ron"></script>
 <script src="recursos/sig-monumentos.js?v=S5"></script>
 <script src="recursos/arboles-motor.js?v=A29"></script>
 <script src="recursos/arboles-nuevos.js?v=AN15menus"></script>
@@ -69,7 +69,7 @@ window.TRAB = { n: {}, max: {}, ult: null };
 <script src="recursos/veh-gen.js?v=VG17"></script>
 <script src="recursos/vehiculos-motor.js?v=T16"></script>
 <script src="recursos/pieles.js?v=P1"></script>
-<script src="recursos/mundo-motor.js?v=M286fue"></script>
+<script src="recursos/mundo-motor.js?v=M291via"></script>
 <script src="recursos/monumentos.js?v=N6"></script>
 <script src="recursos/metropolitano.js?v=ME4"></script>
 <script src="recursos/bernabeu.js?v=BE1"></script><script src="recursos/iglesias-gemini.js?v=IG1"></script><script src="recursos/cocheras-metro.js?v=CO1"></script><script src="recursos/principe-pio.js?v=PP2"></script><script src="recursos/palacio-real.js?v=PR1"></script>
@@ -326,7 +326,7 @@ window.TRAB = { n: {}, max: {}, ult: null };
   window.PU = PU;
   /* ===== VÍAS Y TREN (Carlos, 4-dic: «vías rectas que no se adaptan al terreno… el tren aparezca por detrás y le adelante despacio con gente mirando por la ventana… paso a nivel con barreras… mejorar el tren») ===== */
   const TR = { lineas: null, celdas: new Map(), hechas: new Map(), pn: [], pnHechos: new Map(), tren: null, espera: 20, ultPN: new Set() };
-  Promise.all([fetch('terreno/vias-motor.json?v=22dic').then(r => r.json()), fetch('terreno/pasos-nivel.json?v=22dic-sv2').then(r => r.json())]).then(([V, PN]) => {
+  Promise.all([fetch('terreno/vias-motor.json?v=28dic').then(r => r.json()), fetch('terreno/pasos-nivel.json?v=22dic-sv2').then(r => r.json())]).then(([V, PN]) => {
     TR.lineas = V.map(L => { const S = [0]; for (let k = 1; k < L.length; k++) S.push(S[k - 1] + Math.hypot(L[k][0] - L[k - 1][0], L[k][1] - L[k - 1][1])); return { P: L, S, L: S[S.length - 1] }; });
     TR.lineas.forEach((ln, li) => { let cel = null, ini = 0; const P = ln.P; const poner = (c, a, b) => { if (!TR.celdas.has(c)) TR.celdas.set(c, []); TR.celdas.get(c).push([li, a, b]); };
       for (let k = 0; k < P.length; k++) { const c = Math.floor(P[k][0] / 1000) + '_' + Math.floor(P[k][1] / 1000); if (c !== cel) { if (cel !== null) poner(cel, ini, k); cel = c; ini = Math.max(0, k - 1); } } if (cel !== null) poner(cel, ini, P.length - 1); });
@@ -384,7 +384,7 @@ window.TRAB = { n: {}, max: {}, ult: null };
         if (!tun) { grupo.add(cintaVia(P, a, b, 1.8, -1.8, 0.02, 0.02, M.bal, 4.8));   // balasto con traviesas
           if (!pu) for (const o of [1, -1]) grupo.add(cintaVia(P, a, b, o * 1.8, o * 6.3, 0.02, -3.0, M.talud || (M.talud = new THREE.MeshLambertMaterial({ color: 0x8a8270, side: THREE.DoubleSide }))));   // terraplén: la vía siempre asentada
           for (const o of [0.72, -0.72]) { grupo.add(cintaVia(P, a, b, o, o, 0.04, 0.2, M.acero)); grupo.add(cintaVia(P, a, b, o + 0.035, o - 0.035, 0.2, 0.2, M.brillo)); }   // carriles
-          if (pu) for (const o of [2.0, -2.0]) grupo.add(cintaVia(P, a, b, o, o, -1.8, 0.02, M.horm));   // puente: tablero de hormigón
+          if (pu) for (const o of [2.0, -2.0]) grupo.add(cintaVia(P, a, b, o, o, -1.8, 0.02, M.horm)); if (pu) { /* 28-dic P150: pilares cada 35 m donde el puente va a más de 5 m del suelo, nunca sobre una carretera */ let sp = 20; for (let k = a + 1; k < b; k++) { sp += Math.hypot(P[k][0] - P[k - 1][0], P[k][1] - P[k - 1][1]); if (sp < 35) continue; let h = null, cr = null; try { h = P[k][4] != null ? P[k][4] : null; cr = C5.carreteraCerca(P[k][0], P[k][1], true); } catch (e) {} if (h == null || P[k][2] - h < 5) continue; if (cr && cr.d < (cr.w || 4) + 3) continue; sp = 0; const al = P[k][2] - 1.7 - h + 3, pi = new THREE.Mesh(new THREE.BoxGeometry(1.6 + al * 0.02, al, 3.4), M.horm); pi.position.set(P[k][0], h - 3 + al / 2, -P[k][1]); pi.rotation.y = Math.atan2(P[k + 1][1] - P[k - 1][1], P[k + 1][0] - P[k - 1][0]); grupo.add(pi); } }   // puente: tablero de hormigón
           if (P[a][3] & 4) { let s = 0, sig = 0; const hilo = []; for (let k = a; k <= b; k++) { if (k > a) s += Math.hypot(P[k][0] - P[k - 1][0], P[k][1] - P[k - 1][1]); hilo.push(new THREE.Vector3(P[k][0], P[k][2] + 5.6, -P[k][1]));   // catenaria
               if (s >= sig) { sig += 60; const q = P[Math.min(P.length - 1, k + 1)], o = P[Math.max(0, k - 1)], tx = q[0] - o[0], ty = q[1] - o[1], l = Math.hypot(tx, ty) || 1, nx = -ty / l, ny = tx / l;
                 const po = new THREE.Mesh(new THREE.BoxGeometry(0.25, 6.6, 0.25), M.poste); po.position.set(P[k][0] + nx * 3.1, P[k][2] + 3.3, -(P[k][1] + ny * 3.1)); grupo.add(po);
