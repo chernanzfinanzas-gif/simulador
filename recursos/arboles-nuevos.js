@@ -108,8 +108,8 @@ window.ARBOLES_NUEVOS = (function () {
     const P = [], U = [], I = [], tv = TS / TH; const quad = (a, b, c, d, u0, u1, v1) => { const o = P.length / 3; P.push(...a, ...b, ...c, ...d); U.push(u0, 0, u1, 0, u1, v1, u0, v1); I.push(o, o + 1, o + 2, o, o + 2, o + 3); };
     quad([cx - W / 2, 0, cz], [cx + W / 2, 0, cz], [cx + W / 2, H, cz], [cx - W / 2, H, cz], 0, 1 / 3, 1); quad([cx, 0, cz + W / 2], [cx, 0, cz - W / 2], [cx, H, cz - W / 2], [cx, H, cz + W / 2], 1 / 3, 2 / 3, 1);
     const hy = H * 0.72; quad([cx - W / 2, hy, cz + W / 2], [cx + W / 2, hy, cz + W / 2], [cx + W / 2, hy, cz - W / 2], [cx - W / 2, hy, cz - W / 2], 2 / 3, 2 / 3 + TS / (3 * TW), tv);
-    const g = new (T().BufferGeometry)(); g.setAttribute('position', new (T().Float32BufferAttribute)(P, 3)); g.setAttribute('uv', new (T().Float32BufferAttribute)(U, 2)); g.setIndex(I); g.computeBoundingSphere();
-    const m = new (T().MeshBasicMaterial)({ map: RT.texture, alphaTest: 0.4, side: T().DoubleSide }); m.name = 'postal-arbol'; const r = { geo: g, mat: m, rt: RT }; POST.set(k, r); return r; }
+    const g = new (T().BufferGeometry)(); g.setAttribute('position', new (T().Float32BufferAttribute)(P, 3)); g.setAttribute('uv', new (T().Float32BufferAttribute)(U, 2)); g.setAttribute('aHz', new (T().Float32BufferAttribute)([0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1], 1)); g.setIndex(I);   /* P184: aHz = 1 en el plano horizontal */ g.computeBoundingSphere();
+    const m = new (T().MeshBasicMaterial)({ map: RT.texture, alphaTest: 0.4, side: T().DoubleSide }); m.name = 'postal-arbol'; m.pelado = !!estacion(e, est, v === 'raro' ? 0 : +v).sinHoja; m.anchoFoto = TW * 3; m.altoFoto = TH; const r = { geo: g, mat: m, rt: RT }; POST.set(k, r); return r; }
   /* 7-dic (Carlos: «los árboles siguen apareciendo y desapareciendo»): las postales se hacen en segundo plano, y el simulador no cambia nada
      hasta que TODO (modelos y postales de la estación) está listo: entonces cambia todo a la vez, una sola vez */
   const PCOLA = []; let pTrab = false;

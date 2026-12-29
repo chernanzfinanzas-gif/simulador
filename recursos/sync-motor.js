@@ -35,8 +35,12 @@
     return JSON.stringify(o); }
   /* 29-dic P181 (Carlos: «que se borren esos tres apuntes y la reserva vuelva a 34,2 kJ»): los tres subieron 34,2 → 38,7 kJ el 29-dic a las 14:59, 15:01 y 15:04, con vatios de prueba.
      Se quitan aquí y en la copia de la nube: borrándolos sólo aquí, la sincronización (que une las dos listas) los devolvería */
-  const RES_MAL = ['2026-12-29T13:59:07.650Z', '2026-12-29T14:01:53.896Z', '2026-12-29T14:04:41.229Z'], RES_VAL = ['35665', '37165', '38668'];
-  function limpiaReserva(k, v) { if (v == null) return v; if (k === 'simulador-wprima') return RES_VAL.includes(String(v)) ? '34163' : v;
+  const RES_MAL = ['2026-12-29T13:59:07.650Z', '2026-12-29T14:01:53.896Z', '2026-12-29T14:04:41.229Z',
+    /* P186 (Carlos, con el listado delante: «borra todos»): ocho del 10 y 11-dic, de pruebas, sin salida guardada a esas horas */ '2026-12-10T20:06:31.854Z', '2026-12-11T08:16:02.317Z', '2026-12-11T08:16:44.118Z', '2026-12-11T08:33:22.239Z', '2026-12-11T08:33:43.884Z', '2026-12-11T08:34:05.461Z', '2026-12-11T08:34:27.194Z', '2026-12-11T08:34:48.791Z'], RES_VAL = ['35665', '37165', '38668'];
+  /* 29-dic P185 (Carlos: «creo que la reserva es mayor de 17,7 pero déjala ahí, ya la subiré en próximos entrenamientos»): de 34,2 pasa a 17,7 kJ, aquí y en la nube, y queda apuntado. Desde ahí vuelve a aprender sola con la bici de verdad */
+  const RES_AJ = { fecha: '2026-12-29T18:26:00.000Z', de: 34163, a: 17700, motivo: 'ajustada a mano a 17,7 kJ: la irás subiendo en tus entrenamientos' }, RES_SENAL = '2026-12-02T08:35:37.718Z';
+  function limpiaReserva(k, v) { if (v == null) return v; if (k === 'simulador-wprima') return String(v) === '34163' || RES_VAL.includes(String(v)) ? '17700' : v;
+    if (k === 'simulador-wprima-log' && v.includes(RES_SENAL) && !v.includes(RES_AJ.fecha)) { try { const L = JSON.parse(v); if (Array.isArray(L)) { L.push(RES_AJ); L.sort((p, q) => p.fecha < q.fecha ? -1 : 1); v = JSON.stringify(L); } } catch (e) {} }
     if (k === 'simulador-wprima-log' && RES_MAL.some(f => v.includes(f))) { try { return JSON.stringify(JSON.parse(v).filter(e => !(e && RES_MAL.includes(e.fecha)))); } catch (e) {} } return v; }
   function limpiaReservaAqui() { for (const k of ['simulador-wprima', 'simulador-wprima-log']) try { const v = localStorage.getItem(k), n = limpiaReserva(k, v); if (n !== v) localStorage.setItem(k, n); } catch (e) {} }
   limpiaReservaAqui();

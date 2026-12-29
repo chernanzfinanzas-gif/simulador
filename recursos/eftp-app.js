@@ -1,1 +1,1 @@
-window.EFTP_APP = {"ftp": 221, "eftp": null, "umbral": 161, "fiable": false, "fecha": "2026-12-29", "carlos": {"ftp": 221, "eftp": null, "umbral": 161, "fiable": false, "fecha": "2026-12-29"}, "susana": {"ftp": 100, "eftp": 78, "umbral": null, "fiable": false, "fecha": "2026-12-09"}};
+window.EFTP_APP = {"ftp": 221, "eftp": null, "umbral": 161, "fiable": false, "fecha": "2026-12-29", "carlos": {"ftp": 221, "eftp": null, "umbral": 161, "fiable": false, "fecha": "2026-12-29"}, "susana": {"ftp": 100, "eftp": 79, "umbral": null, "fiable": false, "fecha": "2026-12-29"}};

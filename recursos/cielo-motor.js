@@ -65,6 +65,11 @@ window.CIELO = (function () {
     const fase = 0.5, luzLuna = 0.5 - 0.5 * Math.cos(fase * 2 * Math.PI);
     E.sol.position.copy(sd.clone().multiplyScalar(8000)); E.sol.color.copy(mezcla(C(0xffa060), C(0xfff6e8), dia)); E.sol.intensity = 1.7 * Math.max(0, Math.min(1, (eg + 1) / 8)) * (1 - gris * 0.75);
     E.hemi.color.copy(mezcla(C(0x34405c), C(0xcfe3f5), crep)); E.hemi.groundColor.copy(mezcla(C(0x15151a), C(0x5a5040), crep)); E.hemi.intensity = 0.24 + 0.12 * luzLuna + 0.68 * crep * (1 - gris * 0.25) + (gris ? 0.12 * crep : 0);
+    /* 29-dic P184 (Carlos: «cielo rojo y hierba verde intenso, como a mediodía»): con el sol bajo, la luz que baña el suelo coge el tono del horizonte. Sube y baja poco a poco entre 10° y −8° de sol; el verde pierde
+       viveza porque la luz trae menos verde y menos azul. MEJORA_GRAF.luz = 0: como antes */
+    if (window.MEJORA_GRAF) { const MG = window.MEJORA_GRAF, at = MG.luz * Math.min(1, rojo * 1.25) * (1 - gris * 0.8), h0 = E.hemi.color.clone(), i0 = E.hemi.intensity;
+      if (at > 0) { E.hemi.color.lerp(C(0xffa680), at * 0.72); E.hemi.groundColor.lerp(C(0x6b3f33), at * 0.6); E.hemi.intensity *= 1 - 0.03 * at; }
+      const k = Math.min(1, E.sol.intensity / 1.2), q = (a, b) => 1 + ((b * E.hemi.intensity) / Math.max(1e-3, a * i0) - 1) * k; MG.tinte.value.setRGB(q(h0.r, E.hemi.color.r), q(h0.g, E.hemi.color.g), q(h0.b, E.hemi.color.b)); }
     if (E.esc.background && E.esc.background.isColor) E.esc.background.copy(hor); if (E.esc.fog) E.esc.fog.color.copy(hor);
     /* estrellas y luna: la luna sale por el este al ponerse el sol si está llena; su ángulo respecto al sol es la fase */
     estrellas.material.opacity = (1 - crep) * (gris ? 0.08 : 1) + (1 - dia) * crep * 0.15 * (gris ? 0 : 1);

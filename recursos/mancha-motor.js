@@ -1,0 +1,26 @@
+/* mancha-motor.js · 29-dic P184 (Carlos: «la bici parece flotar… un óvalo oscuro difuminado, imagen fija pegada al suelo, bajo mi bici y las de los rivales, todas en una sola pieza de dibujo»).
+   No es una sombra del sol. Una única InstancedMesh; cada óvalo copia sitio, rumbo y cuesta de su bici (sin el balanceo). APAGADA de entrada.
+   En la copia de prueba trae un panel: árboles, luz, mancha y las imágenes por segundo. */
+(function () {
+  const MG = window.MEJORA_GRAF = window.MEJORA_GRAF || { postal: { value: 1 }, luz: 1, tinte: { value: new THREE.Color(1, 1, 1) } }, MAX = 140, LEJOS = 130;
+  const lee = (k, d) => { try { const v = localStorage.getItem('simulador-mejora-' + k); return v == null ? d : +v; } catch (e) { return d; } }, guarda = (k, v) => { try { localStorage.setItem('simulador-mejora-' + k, v); } catch (e) {} };
+  const PRUEBA = /\/prueba\//.test(location.pathname);   /* 29-dic tarde (Carlos: «pasa las mejoras gráficas al bueno»): el panel sólo en la copia de prueba; en el bueno, la mancha se enciende en Ajustes · Ventanas al rodar */
+  if (PRUEBA) { MG.postal.value = lee('arboles', 1); MG.luz = lee('luz', 1); } MG.mancha = lee('mancha', 0); MG.ponMancha = v => { MG.mancha = v ? 1 : 0; guarda('mancha', MG.mancha); };
+  let IM = null, esc = null; const M = new THREE.Matrix4(), f = new THREE.Vector3(), d = new THREE.Vector3(), n = new THREE.Vector3(), p = new THREE.Vector3(), ARR = new THREE.Vector3(0, 1, 0);
+  function textura() { const c = document.createElement('canvas'); c.width = 64; c.height = 192; const x = c.getContext('2d'); const ov = (cy, rx, ry, a) => { x.save(); x.translate(32, cy); x.scale(rx, ry); const g = x.createRadialGradient(0, 0, 0, 0, 0, 1); g.addColorStop(0, 'rgba(0,0,0,' + a + ')'); g.addColorStop(0.45, 'rgba(0,0,0,' + a * 0.62 + ')'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(-1, -1, 2, 2); x.restore(); };
+    ov(96, 31, 94, 0.5); ov(50, 11, 26, 0.55); ov(142, 11, 26, 0.55); return new THREE.CanvasTexture(c); }   /* el óvalo y, dentro, lo más oscuro bajo cada rueda */
+  function montar(E) { const g = new THREE.PlaneGeometry(0.95, 2.35); g.rotateX(-Math.PI / 2); const m = new THREE.MeshBasicMaterial({ map: textura(), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -8, polygonOffsetUnits: -8 }); m.name = 'mancha-bici';
+    IM = new THREE.InstancedMesh(g, m, MAX); IM.name = 'manchas bajo las bicis'; IM.frustumCulled = false; IM.castShadow = IM.receiveShadow = false; IM.renderOrder = 3; IM.count = 0; IM.instanceMatrix.setUsage(THREE.DynamicDrawUsage); E.add(IM); esc = E;
+    const antes = E.onBeforeRender; E.onBeforeRender = function (a, b, cam) { if (antes) antes.apply(this, arguments); try { poner(cam); } catch (e) { MG.error = String(e); } }; }
+  function una(g, cam, i) { if (!g || !g.parent || !g.visible || i >= MAX) return i; const e = g.matrixWorld.elements; p.set(e[12], e[13], e[14]); const D = p.distanceTo(cam.position); if (D > LEJOS) return i;
+    f.set(e[8], e[9], e[10]).normalize(); if (Math.abs(f.y) > 0.5) return i; d.crossVectors(ARR, f).normalize(); n.crossVectors(f, d).normalize(); M.makeBasis(d, n, f); p.addScaledVector(n, 0.012 + D * 0.0009); M.setPosition(p); IM.setMatrixAt(i, M); return i + 1; }
+  function poner(cam) { if (!IM) return; if (!MG.mancha) { IM.visible = false; return; } IM.visible = true; let i = una(window.BICI_SIM, cam, 0); const G = window.GRUPO; if (G && G.sesion && G.sesion.corriendo && G.rivales) for (const r of G.rivales.lista) if (r.g && r.esc === esc) i = una(r.g, cam, i);
+    IM.count = i; IM.instanceMatrix.needsUpdate = true; }
+  /* panel de la copia de prueba */
+  function panel() { const P = document.createElement('div'); P.id = 'panelMejoras'; P.style.cssText = 'position:fixed;left:8px;top:200px;z-index:60;background:rgba(17,21,27,.86);color:#e9edf1;font:600 13px Inter,sans-serif;border-radius:10px;padding:7px 10px;display:flex;gap:8px;align-items:center'; document.body.appendChild(P);
+    const op = [['arboles', 'Árboles', () => MG.postal.value, v => { MG.postal.value = v; }], ['luz', 'Luz', () => MG.luz, v => { MG.luz = v; if (window.CIELO) CIELO.poner({}); }], ['mancha', 'Mancha', () => MG.mancha, v => { MG.mancha = v; }]];
+    const pinta = () => { P.innerHTML = '<span style="color:#9aa6b2">PRUEBA</span>' + op.map((o, i) => '<span data-mj="' + i + '" style="cursor:pointer;border:1px solid ' + (o[2]() ? '#c6f432' : '#39434e') + ';color:' + (o[2]() ? '#c6f432' : '#9aa6b2') + ';border-radius:8px;padding:3px 8px">' + o[1] + (o[2]() ? ' sí' : ' no') + '</span>').join('') + '<span id="mjFps" style="min-width:74px;text-align:right"></span>';
+      P.querySelectorAll('[data-mj]').forEach(b => b.onclick = ev => { ev.stopPropagation(); const o = op[+b.dataset.mj], v = o[2]() ? 0 : 1; o[3](v); guarda(o[0], v); pinta(); }); }; pinta();
+    let k = 0, t0 = performance.now(); const cuenta = () => { k++; const t = performance.now(); if (t - t0 > 2000) { const e = document.getElementById('mjFps'); if (e) e.textContent = Math.round(k * 1000 / (t - t0)) + ' img/s'; k = 0; t0 = t; } requestAnimationFrame(cuenta); }; requestAnimationFrame(cuenta); }
+  const iv = setInterval(() => { if (!window.v3 || !v3.escena || !document.body) return; clearInterval(iv); montar(v3.escena); if (PRUEBA) panel(); }, 500);
+})();
