@@ -52,7 +52,7 @@ const anchoEn = d => { try { const p = puntoEn(d), c = window.C5 && C5.carretera
 const hablarCola = () => {};   /* 10-dic: espSeguido, de verdad, más abajo (ver una carrera) */
 const velocidadRuta = () => velYo.v;   /* tu velocidad la calcula el simulador nuevo (pasoCirc) */
 const leerLogReserva = () => { try { return JSON.parse(localStorage.getItem(CLAVE('simulador-wprima-log')) || '[]'); } catch(e) { return []; } };
-function apuntarReserva(de, a, motivo){ const L = leerLogReserva(); L.push({ fecha: new Date().toISOString(), de, a, motivo }); while (L.length > 100) L.shift(); try { localStorage.setItem(CLAVE('simulador-wprima-log'), JSON.stringify(L)); } catch(e) {} }
+function apuntarReserva(de, a, motivo){ if (!pedaleoReal()) return; const L = leerLogReserva(); L.push({ fecha: new Date().toISOString(), de, a, motivo }); while (L.length > 100) L.shift(); try { localStorage.setItem(CLAVE('simulador-wprima-log'), JSON.stringify(L)); } catch(e) {} }
 const MAD = null, mallaIglesia = () => null, modeloCoche = () => Promise.reject(new Error('sin 3D'));
 const biciDe = u => { try { return CI().biciDe(u); } catch (e) { return u; } }, BICIS = {};
 /* el aparato de comida y los coches de equipo son del 3D (paso 2) */
@@ -67,7 +67,7 @@ const USUARIOS = {
 let USUARIO = 'carlos'; try { const u = localStorage.getItem('simulador-usuario'); if (u && USUARIOS[u]) USUARIO = u; } catch(e) {}
 const U = USUARIOS[USUARIO], CLAVE = k => USUARIO === 'carlos' ? k : k + '-' + USUARIO;
 const FTP = () => { let v = 0; try { v = +localStorage.getItem(CLAVE('simulador-ftp')); } catch(e) {} return Math.max(50, v || U.ftp); };
-const DIVISIONES = [[3.5, 1, 'Pro'], [3.0, 2, 'Continental'], [2.6, 3, 'Élite'], [2.2, 4, 'Máster'], [1.8, 5, 'Amateur'], [0, 6, 'Cicloturista']];
+const DIVISIONES = window.DIVISIONES || [[3.5, 1, 'Pro'], [3.0, 2, 'Continental'], [2.6, 3, 'Élite'], [2.2, 4, 'Máster'], [1.8, 5, 'Amateur'], [0, 6, 'Cicloturista']];
 function divisionDe(wkg){ for (const [m, n, t] of DIVISIONES) if (wkg >= m) return { n, t }; return { n: 6, t: 'Cicloturista' }; }
 let pesoChar = null, pesoBiciKg = null;
 const pesoUsuario = () => { try { if (USUARIO === 'carlos' && localStorage.getItem(CLAVE('simulador-peso-amano')) !== '1') { const b = window.PESO_APP && PESO_APP.carlos; if (b && b.kg > 30) return +b.kg; }
@@ -329,6 +329,11 @@ function colocarmeEnGrupo(s){ if (!sesion.corriendo || sesion.espect) return;
 /* 10-dic (Carlos: «los bots son más grandes que yo… debería ser al revés, parecer yo un pelín más grande»): medido, ellos 1,75 m de alto y tú 1,63. A 0,885 quedan un 5 % por debajo de ti */
 /* 11-dic (Carlos: «ha quedado algo exagerado»): tú 1,63 m y ellos 1,60 (un 2 % por debajo, antes un 5 %) */
 const ESC_RIVAL = 0.913;
+/* 29-dic (Carlos: «comparando los ciclistas… igual tenemos mal la escala»): ese 0,913 era para el muñeco clásico. El cuerpo nuevo mide lo mismo que tú y salía un 8 % pequeño (1,52 m por 1,66): con 0,98 queda el 2 % por debajo que pediste */
+const escRival = av => { try { return (av ? window.CICLISTA_REAL && CICLISTA_REAL.modo === 'nuevo' : rivalNuevo()) ? 0.98 : ESC_RIVAL; } catch (e) { return ESC_RIVAL; } };
+/* 29-dic (Carlos: «que mi casco y el de Susana sean blancos y el del resto de otros colores, así siempre me encontraré»): el casco del rival sigue siendo el de su maillot, salvo que sea claro: entonces, uno vivo */
+const CASCOS_VIVOS = [0xd62828, 0x1450c8, 0x0a8f4a, 0xf07a00, 0x7a1fa2, 0x15181c, 0xc2185b, 0x00838f];
+const cascoRival = (col, n) => { const R = col >> 16 & 255, V = col >> 8 & 255, A = col & 255, mx = Math.max(R, V, A), mn = Math.min(R, V, A); return mx > 150 && mn > mx * 0.55 ? CASCOS_VIVOS[Math.abs(n | 0) % CASCOS_VIVOS.length] : col; };
 function miCarril(bots, vYo, dt){ const yo = ruta.dist, lat = carrera.yoLat || 0, cur = carrera.yoLatObj ?? lat, an = anchoEn(yo), lim = Math.max(0.5, an - 0.6), cl = x => Math.max(-lim, Math.min(lim, x));
   carrera.tSitio = (carrera.tSitio || 0) - dt;
   const cerca = bots.filter(b => !b.llego && b.lat != null && Math.abs(b.d - yo) < 15); if (!cerca.length) { carrera.modoYo = 'solo'; return cur; }
@@ -413,8 +418,13 @@ const colorRes = o => o.vacia ? '#8b949e' : o.wp > 0.6 * o.wpMax ? '#3fb950' : o
 const miRes = { wp: 0, wpMax: 0, vacia: false };
 function wPrimaYo(){ const v = +localStorage.getItem(CLAVE('simulador-wprima')); return v > 3000 ? v : Math.round(80 * FTP()); }
 function arrancarMiReserva(){ miRes.wpMax = wPrimaYo(); miRes.wp = miRes.wpMax; miRes.vacia = false; miRes.reviento = false; }
+/* 29-dic P181 (Carlos: tres apuntes en su reserva «que no son míos»… «que las pruebas no puedan escribir en mi reserva real»): sólo aprende con la bici de verdad.
+   Con el aparato de pruebas, el pedaleo automático o sin bici, la reserva se ve y se gasta, pero no se guarda nada (el mismo candado que los tramos, SM5) */
+const pedaleoReal = () => { try { const A = window.APARATOS; return !!(A && A.potenciaViva && A.potenciaViva() && !A.prueba && !(window.APARATO_PRUEBA && APARATO_PRUEBA.on) && !(window.AUTO_PEDAL && AUTO_PEDAL.on)); } catch(e) { return false; } };
 function pasoMiReserva(dt){ if (!sesion.corriendo || sesion.pausa || !miRes.wpMax) return; const w = Date.now() - vivo.tW < 3000 ? vivo.w : 0;
   pasoReserva(miRes, w, FTP(), dt);
+  if (!sesion.demo && !pedaleoReal()) { miRes.falsa = true; if (miRes.wp < -1400) miRes.wp = -1400; return; }
+  if (miRes.falsa) { miRes.falsa = false; miRes.wp = Math.max(0, miRes.wp); }   /* lo gastado en la prueba no cuenta para aprender */
   if (miRes.wp < -1500 && !sesion.demo) {   // has hecho más de lo que el modelo creía posible: tu W′ era mayor
     const antes = miRes.wpMax; miRes.wpMax = Math.round(miRes.wpMax - miRes.wp); miRes.wp = 0; try { localStorage.setItem(CLAVE('simulador-wprima'), miRes.wpMax); } catch(e) {}
     apuntarReserva(antes, miRes.wpMax, (carreraConf().activa ? 'en carrera' : 'en salida') + (ruta.activa ? ' por ' + ruta.nombre : '') + ': seguiste apretando con la reserva a cero');
@@ -1532,13 +1542,13 @@ function moverRivales3D(dt, dYo){
   rivales.lista.forEach((r, k) => {
     if (r.esperaMu && r.g && rivalNuevo()) { r.esperaMu = false; try { v3.escena.remove(r.g); } catch (e) {} r.g = null; }   /* ya han bajado: se cambia por el nuevo */
     if (!r.g || r.esc !== v3.escena) { const col = new THREE.Color(r.color).getHex();
-      const K = Object.assign({}, COLORES_CICLISTA, { maillot: col, franja: (r.sigla && FRANJA_EQUIPO[r.sigla] != null) ? FRANJA_EQUIPO[r.sigla] : 0xffffff, franjaAncha: r.tipo === 'bot', casco: col, cuadro: r.tipo === 'fantasma' ? 0xf2f2f2 : 0x222222, detalle: col, sexo: r.ficha && r.ficha.sexo, semilla: ((r.dorsal || k) * 7 + ((r.dorsal || k) >> 2)) % 97 }); if (r.tipo === 'bot' && !r.avatar) r.esperaMu = !rivalNuevo() && !!window.CICLISTA_REAL && CICLISTA_REAL.modo === 'nuevo';
+      const K = Object.assign({}, COLORES_CICLISTA, { maillot: col, franja: (r.sigla && FRANJA_EQUIPO[r.sigla] != null) ? FRANJA_EQUIPO[r.sigla] : 0xffffff, franjaAncha: r.tipo === 'bot', casco: cascoRival(col, r.dorsal || k), cuadro: r.tipo === 'fantasma' ? 0xf2f2f2 : 0x222222, detalle: col, sexo: r.ficha && r.ficha.sexo, semilla: ((r.dorsal || k) * 7 + ((r.dorsal || k) >> 2)) % 97 }); if (r.tipo === 'bot' && !r.avatar) r.esperaMu = !rivalNuevo() && !!window.CICLISTA_REAL && CICLISTA_REAL.modo === 'nuevo';
       const AV = r.avatar && USUARIOS[r.avatar], KA = AV && Object.assign({}, COLORES_CICLISTA, AV.colores || {}, { bici: biciDe(r.avatar) }), opA = AV && Object.assign({}, AV.op || {}, { dorsal: String(r.dorsal) });
       r.g = AV ? hacerCiclista(KA, opA) : r.tipo === 'bot' ? ciclistaLigero(K) : hacerCiclista(K, { sencillo: true });
-      if (AV) conCanyon(hacerCiclista(KA, opA), KA).then(g2 => { if (!g2 || !r.g || r.esc !== v3.escena) return; const viejo = r.g; if (r.cartel) { viejo.remove(r.cartel); g2.add(r.cartel); } v3.escena.remove(viejo); g2.scale.setScalar(ESC_RIVAL); v3.escena.add(g2); r.g = g2; }).catch(() => {});
+      if (AV) conCanyon(hacerCiclista(KA, opA), KA).then(g2 => { if (!g2 || !r.g || r.esc !== v3.escena) return; const viejo = r.g; if (r.cartel) { viejo.remove(r.cartel); g2.add(r.cartel); } v3.escena.remove(viejo); g2.scale.setScalar(escRival(true)); v3.escena.add(g2); r.g = g2; }).catch(() => {});
       if (r.tipo === 'fantasma') r.g.traverse(o => { if (o.isMesh) { o.material = o.material.clone(); o.material.transparent = true; o.material.opacity = 0.42; o.material.depthWrite = false; o.castShadow = false; } });
       if (r.tipo === 'bot' && !AV) { r.detalle = r.g.children.slice(); r.sil = siluetaRival(K); r.sil.visible = false; r.g.add(r.sil); r.lejosNivel = false; }
-      r.cartel = cartelNombre((r.dorsal ? r.dorsal + ' ' : '') + r.nombre + (r.sigla ? ' · ' + r.sigla : ''), r.color); r.g.add(r.cartel); if (r.tipo !== 'fantasma') r.g.scale.setScalar(ESC_RIVAL); v3.escena.add(r.g); r.esc = v3.escena; r.dVis = r.d; }
+      r.cartel = cartelNombre((r.dorsal ? r.dorsal + ' ' : '') + r.nombre + (r.sigla ? ' · ' + r.sigla : ''), r.color); r.g.add(r.cartel); if (r.tipo !== 'fantasma') r.g.scale.setScalar(escRival(!!AV)); v3.escena.add(r.g); r.esc = v3.escena; r.dVis = r.d; }
     /* v281 (Carlos: con 36, 48 y 60 corredores «tiemblan adelante y atrás», también sin paisaje): con muchos corredores el cálculo de la carrera llega a saltos;
        antes cada corredor se pegaba a esa posición (y retrocedía si se había adelantado). Ahora lleva su propia velocidad, que se corrige poco a poco, y nunca va hacia atrás */
     { const ahora = performance.now() / 1000; avanzarDibujo(r, dt);

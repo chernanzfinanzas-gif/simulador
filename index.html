@@ -47,7 +47,7 @@ window.TRAB = { n: {}, max: {}, ult: null };
   const si = window.setInterval.bind(window); window.setInterval = function (f, ms, ...r) { if (typeof f !== 'function') return si(f, ms, ...r); const nm = nombre(f);
     return si(function () { const t0 = performance.now(); try { return f.apply(this, arguments); } finally { const d = performance.now() - t0; if (d > 8) { TRAB.n[nm] = (TRAB.n[nm] || 0) + 1; TRAB.max[nm] = Math.max(TRAB.max[nm] || 0, Math.round(d)); TRAB.ult = nm + ' ' + Math.round(d) + ' ms'; } } }, ms, ...r); }; })();
 </script>
-<script src="recursos/sync-motor.js?v=SY1"></script>   <!-- 11-dic: tus salidas al repositorio privado, como el viejo -->
+<script src="recursos/sync-motor.js?v=SY2"></script>   <!-- 11-dic: tus salidas al repositorio privado, como el viejo -->
 <script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script><script src="recursos/noche-motor.js?v=N5"></script>
 <script src="recursos/texturas.js?v=N2"></script>
 <script src="recursos/lugares.js?v=N2"></script>
@@ -65,9 +65,9 @@ window.TRAB = { n: {}, max: {}, ult: null };
 <script src="recursos/aparatos-motor.js?v=B5"></script>
 <script src="recursos/aparato-prueba-motor.js?v=AP8"></script>
 <script src="recursos/gltf-sim.js?v=G1"></script>
-<script src="recursos/ciclista-motor.js?v=G8"></script>
+<script src="recursos/ciclista-motor.js?v=G9"></script>
 <script src="recursos/ciclista-real.js?v=CR2"></script>
-<script src="recursos/redondea.js?v=RD2"></script><script src="recursos/fauna-nueva.js?v=FN1"></script><script src="recursos/animales-motor.js?v=F20"></script>
+<script src="recursos/redondea.js?v=RD2"></script><script src="recursos/fauna-nueva.js?v=FN1"></script><script src="recursos/animales-motor.js?v=F21"></script><script src="recursos/estorninos-motor.js?v=ES1"></script>
 <script src="recursos/veh-gen.js?v=VG17"></script>
 <script src="recursos/coches-nuevos.js?v=CN1"></script><script src="recursos/vehiculos-motor.js?v=T17"></script>
 <script src="recursos/pieles.js?v=P1"></script>
@@ -76,7 +76,7 @@ window.TRAB = { n: {}, max: {}, ult: null };
 <script src="recursos/metropolitano.js?v=ME4"></script>
 <script src="recursos/bernabeu.js?v=BE1"></script><script src="recursos/iglesias-gemini.js?v=IG1"></script><script src="recursos/cocheras-metro.js?v=CO1"></script><script src="recursos/principe-pio.js?v=PP2"></script><script src="recursos/palacio-real.js?v=PR1"></script>
 <script src="recursos/riofrio-gemini.js?v=RF1"></script><script src="recursos/granja-gemini.js?v=LG1"></script><script src="recursos/hitos-tapa.js?v=HT4"></script><script src="recursos/madrid-gemini.js?v=MG2"></script><script src="recursos/madrid-extras.js?v=MX1"></script><script src="recursos/teleferico.js?v=TF2"></script><script src="recursos/puentes-rio.js?v=PR1"></script>
-<script src="recursos/pasarelas.js?v=PS1"></script><script src="recursos/siguenza-plaza.js?v=SP1"></script><script src="recursos/sol-laminas.js?v=SO1"></script><script src="recursos/navacerrada-laminas.js?v=NV1"></script><script src="recursos/nieve-tejados.js?v=NT1"></script><script src="recursos/rocas-sierra.js?v=RS4"></script><script src="recursos/cibeles-gemini.js?v=CB3"></script><script src="recursos/granvia-gemini.js?v=GV2"></script><script src="recursos/retiro-gemini.js?v=RT1"></script><script src="recursos/segovia.js?v=SG2"></script><script src="recursos/segovia-gemini.js?v=SE4"></script><script src="recursos/segovia-iglesias.js?v=SI2"></script><script src="recursos/segovia-acueducto.js?v=SA4"></script><script src="recursos/segovia-conventos.js?v=SN1"></script><script src="recursos/segovia-estacion.js?v=ES2"></script><script src="recursos/relleno-recorte.js?v=RR1"></script><script src="recursos/segovia-plazamayor.js?v=PM2"></script><script src="recursos/segovia-plazas.js?v=PZ2"></script>
+<script src="recursos/pasarelas.js?v=PS1"></script><script src="recursos/siguenza-plaza.js?v=SP1"></script><script src="recursos/sol-laminas.js?v=SO1"></script><script src="recursos/navacerrada-laminas.js?v=NV1"></script><script src="recursos/manzanares-castillo.js?v=MZ1"></script><script src="recursos/nieve-tejados.js?v=NT1"></script><script src="recursos/rocas-sierra.js?v=RS4"></script><script src="recursos/cibeles-gemini.js?v=CB3"></script><script src="recursos/granvia-gemini.js?v=GV2"></script><script src="recursos/retiro-gemini.js?v=RT1"></script><script src="recursos/segovia.js?v=SG2"></script><script src="recursos/segovia-gemini.js?v=SE4"></script><script src="recursos/segovia-iglesias.js?v=SI2"></script><script src="recursos/segovia-acueducto.js?v=SA4"></script><script src="recursos/segovia-conventos.js?v=SN1"></script><script src="recursos/segovia-estacion.js?v=ES2"></script><script src="recursos/relleno-recorte.js?v=RR1"></script><script src="recursos/segovia-plazamayor.js?v=PM2"></script><script src="recursos/segovia-plazas.js?v=PZ2"></script>
 <script src="recursos/peso-app.js?v=P1"></script>
 <script src="recursos/peso-menu-motor.js?v=PM1"></script>
 <script src="recursos/rodar-motor.js?v=RM23dic"></script>
@@ -2103,7 +2103,7 @@ header .sz-logo{white-space:nowrap}.sz-volver{white-space:nowrap}.sz-logo{font:8
 <div id="fichaR" hidden><div class="lz"></div></div>
 <div id="pantallaFicha" hidden><div id="fiVisor" hidden><canvas id="fiLienzo" width="300" height="360"></canvas><div id="fiCredito"></div></div></div>
 <input type="file" id="ficheroFit" accept=".fit" multiple style="display:none">
-<script src="recursos/estado-motor.js?v=ES6"></script><script src="recursos/tramos-ficha-motor.js?v=TF1"></script><script src="recursos/ficha-vieja-motor.js?v=FV10"></script>
+<script src="recursos/estado-motor.js?v=ES6"></script><script src="recursos/tramos-ficha-motor.js?v=TF1"></script><script src="recursos/ficha-vieja-motor.js?v=FV11"></script>
 <style>/* 10-dic (Carlos: «no hay rebufo, ni indicadores de cómo voy en el pelotón, con cuánto aire quitado, ni posiciones»): el panel de carrera del viejo (#rivales3d), con su estilo */
   #rivales3d .radar, #rivalesFila .radar { background:rgba(13,17,23,.85); border-radius:8px; padding:4px 6px; width:320px; pointer-events:none; } .radar .rt { font-size:12px; color:#e6edf3; }
   .mires { background:rgba(13,17,23,.85); border-radius:8px; padding:3px 8px; font-size:12px; color:#e6edf3; display:flex; gap:8px; align-items:center; width:320px; box-sizing:border-box; } .mires .bar { flex:1; height:6px; background:#21262d; border-radius:3px; overflow:hidden; } .mires .bar i { display:block; height:100%; }
@@ -2112,7 +2112,7 @@ header .sz-logo{white-space:nowrap}.sz-volver{white-space:nowrap}.sz-logo{font:8
 </style>
 <div id="rivales3d"></div>
 <script src="recursos/bots.js"></script>
-<script src="recursos/grupo-motor.js?v=GR55riv"></script>
+<script src="recursos/grupo-motor.js?v=GR58"></script>
 <script src="recursos/ficha-ajustes-motor.js?v=FA14"></script>
 <script src="recursos/ecg-motor.js?v=EC1"></script>
 <script src="recursos/menus-motor.js?v=ME12u"></script>

@@ -375,7 +375,7 @@ async function conCanyon(g, Kc){
   } catch(e) { log('3D: no se pudo poner la Canyon (' + e.message + '); queda la bici dibujada.'); }
   return g;
 }
-const coloresUsuario = () => Object.assign({}, COLORES_CICLISTA, U.colores || {}, coloresRopa(USUARIO));
+const coloresUsuario = () => Object.assign({}, COLORES_CICLISTA, U.colores || {}, coloresRopa(USUARIO), { casco: (U.colores || {}).casco || COLORES_CICLISTA.casco });   /* 29-dic (Carlos: «que mi casco y el de Susana sean blancos… así siempre me encontraré»): blanco con cualquier ropa */
 function girarCanyon(u, avance){
   const C = u.canyon; if (!C) return; const q = new THREE.Quaternion();
   C.giroRueda += avance / 0.35;

@@ -33,6 +33,13 @@
     if (/^simulador-bots-tramos/.test(k)) { const dia = marca.slice(0, 10); for (const c in o) { const M = o[c]; if (M && typeof M === 'object') for (const d in M) if (!Array.isArray(M[d]) || !M[d][1] || M[d][1] < dia) delete M[d]; if (!Object.keys(M || {}).length) delete o[c]; } return JSON.stringify(o); }
     for (const id in o) { const x = o[id]; if (Array.isArray(x)) { o[id] = x.filter(e => e && e.fecha && e.fecha >= marca); if (!o[id].length) delete o[id]; } else if (x && typeof x === 'object' && x.fecha && x.fecha < marca) delete o[id]; }
     return JSON.stringify(o); }
+  /* 29-dic P181 (Carlos: «que se borren esos tres apuntes y la reserva vuelva a 34,2 kJ»): los tres subieron 34,2 → 38,7 kJ el 29-dic a las 14:59, 15:01 y 15:04, con vatios de prueba.
+     Se quitan aquí y en la copia de la nube: borrándolos sólo aquí, la sincronización (que une las dos listas) los devolvería */
+  const RES_MAL = ['2026-12-29T13:59:07.650Z', '2026-12-29T14:01:53.896Z', '2026-12-29T14:04:41.229Z'], RES_VAL = ['35665', '37165', '38668'];
+  function limpiaReserva(k, v) { if (v == null) return v; if (k === 'simulador-wprima') return RES_VAL.includes(String(v)) ? '34163' : v;
+    if (k === 'simulador-wprima-log' && RES_MAL.some(f => v.includes(f))) { try { return JSON.stringify(JSON.parse(v).filter(e => !(e && RES_MAL.includes(e.fecha)))); } catch (e) {} } return v; }
+  function limpiaReservaAqui() { for (const k of ['simulador-wprima', 'simulador-wprima-log']) try { const v = localStorage.getItem(k), n = limpiaReserva(k, v); if (n !== v) localStorage.setItem(k, n); } catch (e) {} }
+  limpiaReservaAqui();
   function idDe(x) { return x && typeof x === 'object' ? (x.id || x.fecha || JSON.stringify(x)) : JSON.stringify(x); }
   function unirListas(a, b, bGana) { const m = new Map(); for (const x of a) m.set(idDe(x), x); for (const x of b) { const k = idDe(x); if (!m.has(k) || bGana) m.set(k, x); }
     const r = [...m.values()]; if (r.every(x => x && x.fecha)) r.sort((p, q) => p.fecha < q.fecha ? -1 : p.fecha > q.fecha ? 1 : 0); return r; }
@@ -58,7 +65,7 @@
     try { for (let intento = 0; intento < 3; intento++) {
         syncEstado('sincronizando…'); const R = await bajarSim(c), L = datosLocales(), J = {}; let cambiaLocal = false, cambiaRemoto = !R.sha;
         const marcaDe = k => { const a = (L[k] || {}).v, b = (R.claves[k] || {}).v; return a && b ? (a > b ? a : b) : (a || b || null); };
-        for (const k of new Set([...Object.keys(L), ...Object.keys(R.claves)])) { const x = Object.assign({}, fusionarClave(k, L[k], R.claves[k])); { const m = marcaBorradoDe(k, marcaDe); if (m) x.v = purgarRecord(k, x.v, m); } J[k] = x;
+        for (const k of new Set([...Object.keys(L), ...Object.keys(R.claves)])) { const x = Object.assign({}, fusionarClave(k, L[k], R.claves[k])); { const m = marcaBorradoDe(k, marcaDe); if (m) x.v = purgarRecord(k, x.v, m); } x.v = limpiaReserva(k, x.v); J[k] = x;
           if (!L[k] || L[k].v !== x.v) cambiaLocal = true; if (!R.claves[k] || R.claves[k].v !== x.v || R.claves[k].t !== x.t) cambiaRemoto = true; }
         if (cambiaLocal) { SYNC_SIM.aplicando = true; try { for (const k in J) { if (J[k].v == null) localStorage.removeItem(k); else if (localStorage.getItem(k) !== J[k].v) localStorage.setItem(k, J[k].v); SYNC_SIM.horas[k] = J[k].t; }
           localStorage.setItem('simulador-sync-horas', JSON.stringify(SYNC_SIM.horas)); } finally { SYNC_SIM.aplicando = false; } }
@@ -93,7 +100,7 @@
   async function importarTexto(txt) { const J = JSON.parse(txt); if (!J || J.tipo !== 'salidas-simulador' || !J.claves) throw new Error('no es un fichero de salidas del simulador');
     const antes = (() => { try { return JSON.parse(localStorage.getItem('simulador-historial') || '[]').length; } catch (e) { return 0; } })();
     const L = datosLocales(); for (const k in J.claves) { if (!SYNC_RE.test(k) || k.startsWith('simulador-intervals')) continue;
-      const x = fusionarClave(k, L[k], J.claves[k]); if (!x || x.v == null) continue;
+      const x = Object.assign({}, fusionarClave(k, L[k], J.claves[k])); if (x.v == null) continue; x.v = limpiaReserva(k, x.v);
       if (localStorage.getItem(k) !== x.v) localStorage.setItem(k, x.v); }
     let nf = 0; for (const k in (J.fichas || {})) { try { if (await ponerFichaSiFalta(k, J.fichas[k])) nf++; } catch (e) {} }
     const despues = (() => { try { return JSON.parse(localStorage.getItem('simulador-historial') || '[]').length; } catch (e) { return 0; } })();
