@@ -1281,8 +1281,7 @@ window.PLANTAS_ESTADIOS = {"metropolitano": {"ext": [128.8, 130.1, 131.8, 134.6,
     { k: 'pToledo', nombre: 'Puente de Toledo', lat: 40.399625, lon: -3.714924, az: 19, r: 0, sonda: 10, tab: 12 },
     { k: 'pRey', nombre: 'Puente del Rey', lat: 40.418845, lon: -3.72198, az: 153, r: 0, sonda: 6, tab: 7 },
     { k: 'pFranceses', nombre: 'Puente de los Franceses', lat: 40.433667, lon: -3.735766, az: 96, r: 0, sonda: 6, tab: 14 },
-    { k: 'pArganzuela', nombre: 'Pasarela de Arganzuela', lat: 40.398088, lon: -3.71122, az: 35, r: 0, sonda: 6, tab: 6 },
-    { k: 'pCascara', nombre: 'Puente del Matadero', lat: 40.391107, lon: -3.70013, az: 57, r: 0, sonda: 6, tab: 0.6 }];
+    { k: 'pArganzuela', nombre: 'Pasarela de Arganzuela', lat: 40.398088, lon: -3.71122, az: 35, r: 0, sonda: 6, tab: 6 }];   // 29-dic P171: los puentes cáscara van en puentes-rio.js, a la altura del camino
   // lo que estos sustituyen en recursos/hitos.js (por nombre)
   const TAPAN = new Set(['Palacio Real', 'Catedral de la Almudena', 'Museo del Prado (Edificio Villanueva)', 'Banco de España', 'Príncipe Pío', 'Castillo de Manzanares el Real',
     'Fuente de Cibeles', 'Fuente de Neptuno', 'Fuente del Ángel Caído', 'Puente de Toledo', 'Puente de Segovia', 'Puente del Rey', 'Monumento a Alfonso XII']);

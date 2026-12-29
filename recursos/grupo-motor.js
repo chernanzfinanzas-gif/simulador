@@ -314,6 +314,10 @@ function formaPeloton(d, v){ const g = pendAplicada(d), an = typeof anchoEn === 
    el botón marca la fila a la que quieres ir (una más a cada toque); entras en cuanto a tu altura no hay nadie en esa fila; si el hueco está delante, aprietas y al llegar entras */
 function colocarmeEnGrupo(s){ if (!sesion.corriendo || sesion.espect) return;
   if (!rivales.lista.some(r => r.tipo === 'bot')) { aviso3d('↔ Colocarte en el grupo: solo cuando ruedas con bots'); return; }
+  /* 29-dic P174 (Carlos: «a veces me ponía en el centro, a veces en un lado… ¿una forma más fácil?»): en el pelotón, dos posiciones y nada te mueve de ellas: izquierdo = a cubierto (a rueda), derecho = por fuera (al viento, para adelantar).
+     Sin nadie a menos de 25 m, los botones te mueven a un lado u otro de la carretera, como antes */
+  if (rivales.lista.some(r => r.tipo === 'bot' && !r.llego && Math.abs(r.d - ruta.dist) < 25)) { const ya = carrera.posYo === (s > 0 ? 'fuera' : 'dentro') && !carrera.manual; carrera.posYo = s > 0 ? 'fuera' : 'dentro'; carrera.manual = null; carrera.tCarrilYo = 0; carrera.tSitio = 0; if (!ya) carrera.ladoYo = 0;
+    aviso3d(s > 0 ? '💨 Por fuera: al viento, para adelantar' : '🛡 A cubierto: a rueda dentro del grupo', 2500); return; }
   const an = anchoEn(ruta.dist), lim = Math.max(0.5, an - 0.6), base = carrera.manual ? carrera.manual.lat : (carrera.yoLatObj ?? carrera.yoLat ?? 0);
   const lat = Math.max(-lim, Math.min(lim, Math.round((base + s * CARRIL) / CARRIL) * CARRIL)); carrera.manual = { lat, puesto: false, hasta: Infinity, tAviso: sesion.tTotal };
   const solo = !rivales.lista.some(r => r.tipo === 'bot' && !r.llego && Math.abs(r.d - ruta.dist) < 25);   /* 10-dic: escapado o descolgado, al momento */
@@ -330,16 +334,15 @@ function miCarril(bots, vYo, dt){ const yo = ruta.dist, lat = carrera.yoLat || 0
   const cerca = bots.filter(b => !b.llego && b.lat != null && Math.abs(b.d - yo) < 15); if (!cerca.length) { carrera.modoYo = 'solo'; return cur; }
   const lats = cerca.map(b => b.lat).sort((a, b) => a - b), lMin = lats[0], lMax = lats[lats.length - 1], centro = lats[lats.length >> 1];
   const vs = cerca.map(b => b.v || 0).sort((a, b) => a - b), vG = vs[vs.length >> 1], hayDelante = cerca.some(b => b.d - yo > 1.5);
-  /* con margen de tiempo: hay que apretar 2 s seguidos para salir por fuera, y dejar de apretar 2 s para volver; sin nadie delante 2 s para ponerte en cabeza */
-  const dv = vYo - vG; carrera.tAprieta = dv > 0.5 ? (carrera.tAprieta || 0) + dt : 0; carrera.tSuelta = dv < 0.1 ? (carrera.tSuelta || 0) + dt : 0; carrera.tSolo = !hayDelante ? (carrera.tSolo || 0) + dt : 0;
-  const aprieta = carrera.modoYo === 'fuera' ? carrera.tSuelta < 2 : carrera.tAprieta >= 2;
-  if (aprieta && (hayDelante || carrera.modoYo === 'fuera') && !(carrera.modoYo === 'fuera' && carrera.tSolo >= 2)) { if (carrera.modoYo !== 'fuera') { let lado = lat >= centro ? 1 : -1; if ((lado > 0 && lMax + 1 > lim) || (lado < 0 && lMin - 1 < -lim)) lado = -lado; carrera.ladoYo = lado; }
-    carrera.modoYo = 'fuera'; carrera.tSitio = 0; return cl(carrera.ladoYo > 0 ? lMax + 1.0 : lMin - 1.0); }
-  if (!hayDelante && (carrera.tSolo >= 2 || carrera.modoYo === 'cabeza')) { carrera.modoYo = 'cabeza'; return cl(centro); }
+  if (carrera.posYo === 'fuera') { if (!carrera.ladoYo) { let lado = lat >= centro ? 1 : -1; if ((lado > 0 && lMax + 1 > lim) || (lado < 0 && lMin - 1 < -lim)) lado = -lado; carrera.ladoYo = lado; }
+    const L = cl(carrera.ladoYo > 0 ? lMax + 1.0 : lMin - 1.0); if (carrera.modoYo === 'fuera' && Math.abs(L - cur) < 0.5) return cur; carrera.modoYo = 'fuera'; return L; }
+  if (!hayDelante) { carrera.modoYo = 'cabeza'; return cur; }   /* sin nadie delante sigues recto en tu fila */
   const filas = []; for (const l of lats) if (!filas.some(f => Math.abs(f - l) < 0.4)) filas.push(l);
   const ocupado = L => cerca.some(b => Math.abs(b.lat - L) < 0.55 && Math.abs(b.d - yo) < 1.6);
+  const conRueda = cerca.some(b => Math.abs(b.lat - cur) < 0.7 && b.d - yo >= 1.5 && b.d - yo < 12 && (b.v || 0) > vYo - 0.5);   /* con una rueda delante que no estorba, no se cambia de fila */
+  if (carrera.modoYo === 'dentro' && conRueda && !ocupado(cur)) { carrera.tSitio = 4; return cur; }
   if (carrera.modoYo === 'dentro' && carrera.tSitio > 0 && !ocupado(cur) && cur >= lMin - 0.3 && cur <= lMax + 0.3) return cur;
-  let mejor = null; for (const L of filas) { let p = -Math.abs(L - centro) * 0.8 + (Math.abs(L - cur) < 0.6 ? 2.5 : 0);
+  let mejor = null; for (const L of filas) { let p = -Math.abs(L - centro) * 0.3 - Math.abs(L - cur) * 1.2 + (Math.abs(L - cur) < 0.6 ? 2.5 : 0);
     if (ocupado(L)) p -= 10; if (cerca.some(b => Math.abs(b.lat - L) < 0.55 && b.d - yo >= 1.6 && b.d - yo < 4)) p += 3;
     if (cerca.some(b => Math.abs(b.lat - L) < 0.55 && b.d - yo >= 1.6 && b.d - yo < 7 && (b.v || 0) < vYo - 0.4)) p -= 4;
     if (!mejor || p > mejor.p) mejor = { L, p }; }
@@ -502,8 +505,17 @@ function crearBotsFichas(c){
     if (esp) { elegidos = elegidos.filter(f => f.equipo !== 2 || f.dorsal > 22); if (c.n <= 6) elegidos = elegidos.filter(f => f.equipo !== 2).slice(0, 4);
       const porEq = c.n <= 6 ? 0 : Math.max(1, Math.min(5, Math.round(c.n / 12))); elegidos = [sus, car, ...elegidos.filter(f => f.equipo === 2).slice(0, Math.max(0, porEq - 2)), ...elegidos.filter(f => f.equipo !== 2)]; }
     else elegidos = elegidos.map(f => f.dorsal !== 21 ? f : USUARIO === 'susana' ? car : sus); }
-  /* reparto por toda la categoría: el orden lo da la ficha (papel, talento y tipo, con algo de azar para que no ganen siempre los mismos) y el puesto en ese orden, los W/kg */
-  const CA = catCarrera(c), NIV = new Map(); if (CA) { const o = elegidos.filter(f => !(sesion.espect && f.avatar === USUARIO)).map(f => [(ROL_NIVEL[f.rol] || 0) + f.talento + (PERFILES[f.tipo].fw - 1) * 0.3 + (azar() - 0.5) * 0.03, f]).sort((p, q) => p[0] - q[0]); o.forEach(([, f], k) => NIV.set(f, CA.lo + (CA.hi - CA.lo) * (k + 0.5) / o.length)); }
+  /* 29-dic P173 (Carlos: «eran todos los americanos los que iban primero… un líder de equipo, un outsider que pueda ganar, y el resto gregarios con más o menos categoría»): el nivel se reparte POR EQUIPOS dentro del
+     margen de la categoría. Cada selección lleva un líder y un outsider en la parte alta, y sus gregarios escalonados debajo (uno bueno, uno medio, uno flojo). Quién manda entre los líderes cambia en cada carrera */
+  const CA = catCarrera(c), NIV = new Map(); { const EQ = new Map(); for (const f of elegidos) { if (sesion.espect && f.avatar === USUARIO) continue; (EQ.get(f.equipo) || EQ.set(f.equipo, []).get(f.equipo)).push(f); }
+    const papel = new Map(), nota = f => f.talento * 12 + (PERFILES[f.tipo].fw - 1) * 1.5 + (azar() - 0.5) * 0.7, alta = [], baja = [];
+    for (const m of EQ.values()) { const lid = m.find(f => f.rol === 'lider'), ot = m.filter(f => f !== lid).map(f => [(f.avatar ? 9 : f.rol === 'outsider' ? 1 : 0) + nota(f) * 0.5, f]).sort((p, q) => q[0] - p[0]).map(p => p[1]); if (lid) { papel.set(lid, 'lider'); alta.push([0.86 + nota(lid) * 0.22, lid]); }
+      if (ot.length) { const o = ot.shift(); papel.set(o, 'outsider'); alta.push([0.76 + nota(o) * 0.3, o]); }
+      ot.map(f => [nota(f), f]).sort((p, q) => q[0] - p[0]).forEach(([, f], k) => { papel.set(f, 'gregario'); baja.push([0.58 - (ot.length > 1 ? k / (ot.length - 1) : 0.5) * 0.46 + (azar() - 0.5) * 0.16, f]); }); }
+    if (c.n > 6) elegidos = elegidos.map(f => { if (!papel.has(f) || papel.get(f) === f.rol) return f; const g = Object.assign({}, f, { rol: papel.get(f) }); for (const L of [alta, baja]) for (const p of L) if (p[1] === f) p[1] = g; return g; });
+    if (CA) { const o = [...alta, ...baja].sort((p, q) => p[0] - q[0]); o.forEach(([, f], k) => NIV.set(f, CA.lo + (CA.hi - CA.lo) * (k + 0.5) / o.length)); } }
+  /* la parrilla se llena en este orden, de atrás adelante: antes iba por número de equipo y Estados Unidos (el 12) salía siempre en cabeza. Ahora, mezclados, con los líderes algo más adelante */
+  if (c.n > 6) elegidos = elegidos.map(f => [azar() + (f.rol === 'lider' ? 0.35 : f.rol === 'outsider' ? 0.15 : 0), f]).sort((p, q) => p[0] - q[0]).map(p => p[1]);
   return elegidos.map((f, i) => { const P = PERFILES[f.tipo], yoMismo = sesion.espect && f.avatar === USUARIO, kg = yoMismo ? (pesoCiclista() || f.peso) : f.peso, fw = 1 + (P.fw - 1) * 0.3;   // v217: antes 0,5 · 10-dic (Carlos: «ver una carrera: el muñeco corre solo con sus características de jefe de equipo»): tu muñeco, con tu peso y tu FTP
     const ftp = yoMismo && FTP() ? FTP() : NIV.has(f) ? NIV.get(f) * kg : c.nivel * kg * (1 + (ROL_NIVEL[f.rol] || 0) + f.talento) * fw, wpMax = Math.round(1.15 * ftp * Math.max((P.c[3] - 1) * 60, (P.c[4] - 1) * 240));
     return { tipo: 'bot', ficha: f, dorsal: f.dorsal, equipo: f.equipo, pais: f.pais, bandera: f.bandera, sigla: SIGLA_PAIS[f.pais] || '', rol: f.rol, agresividad: f.agresividad, fondo: f.fondo, punta: f.punta,
@@ -1161,7 +1173,7 @@ function neutralizada(){ if (sesion.zwoRuta) return false; if (libreSinCarrera()
   const dentro = (ruta.dist - (carrera.dSalida || 0)) < M_NEUTRA || (sesion.tTotal || 0) < 5;
   if (!dentro && !carrera.salidaReal && sesion.corriendo) { carrera.salidaReal = true; aviso3d('🏁 ¡Salida real!'); narrar('alta', rivales.lista.some(r => r.grupeta) ? 'Fin de la neutralizada: la grupeta se pone a su ritmo' : '¡Bajan la bandera! Salida real: empieza la carrera', 'salidaReal'); }
   return dentro; }
-function prepararCarrera(){ Object.assign(carrera, { grupeta: null, turnoYo: 0, cuentaRel: 0, ajuste: 1, lento: 0, tFuera: 0, wYo: null, tAvPulso: 0, dSalida: ruta.dist || 0, salidaReal: false, avNeutra: false, yoLat: 0, yoLatObj: 0, tCarrilYo: 0, metas: [], yoPrev: ruta.dist || 0, pasosYo: [], fuerte: 0, cd: 0, montYo: 0, reguYo: 0 });
+function prepararCarrera(){ Object.assign(carrera, { grupeta: null, turnoYo: 0, cuentaRel: 0, ajuste: 1, lento: 0, tFuera: 0, wYo: null, tAvPulso: 0, dSalida: ruta.dist || 0, salidaReal: false, avNeutra: false, yoLat: 0, yoLatObj: 0, posYo: 'dentro', ladoYo: 0, manual: null, modoYo: null, tCarrilYo: 0, metas: [], yoPrev: ruta.dist || 0, pasosYo: [], fuerte: 0, cd: 0, montYo: 0, reguYo: 0 });
   const bots = rivales.lista.filter(r => r.tipo === 'bot'); if (!bots.length || bots[0].grupeta) return;
   const T = ruta.total;
   const segsC = (tramos.lista || []).filter(t => t.tipo === 'segmento');
@@ -1366,7 +1378,7 @@ function moverRivales(dt){
     if (carrera.manual && sesion.tTotal > carrera.manual.hasta) { carrera.manual = null; aviso3d('↔ Vuelves a colocarte solo'); }
     if (carrera.manual) { const M = carrera.manual, solo = !bots.some(b => !b.llego && Math.abs(b.d - ruta.dist) < 25);   /* v235: entras en tu fila cuando a tu altura hay hueco */
       if (solo) { M.puesto = true; M.hasta = Infinity; M.solo = true; carrera.yoLatObj = M.lat; }
-      else if (M.solo) { M.solo = false; M.puesto = false; M.hasta = Infinity; }   /* te alcanzan o los alcanzas: a buscar hueco en esa fila */
+      else if (M.solo) { carrera.manual = null; carrera.tSitio = 0; }   /* te alcanzan o los alcanzas: vuelves a tu posición elegida (a cubierto o por fuera) */
       else if (!M.puesto) { const ocupa = bots.some(b => !b.llego && b.lat != null && Math.abs(b.lat - M.lat) < 0.6 && Math.abs(b.d - ruta.dist) < 2.3);
         if (!ocupa) { M.puesto = true; M.hasta = sesion.tTotal + 90; carrera.yoLatObj = M.lat; aviso3d('✓ Dentro: ya vas en esa fila', 1500); }
         else if (sesion.tTotal - (M.tAviso || 0) > 5) { M.tAviso = sesion.tTotal; aviso3d('↔ Esperando hueco en esa fila · si lo ves delante, aprieta y entras al llegar', 2200); } }
@@ -1374,7 +1386,7 @@ function moverRivales(dt){
         M.choque = ocupa ? (M.choque || 0) + dt : 0;
         if (M.choque > 0.4) { M.puesto = false; M.choque = 0; carrera.tCarrilYo = 0; aviso3d('↔ Te han cerrado el hueco: esperas otro en esa fila', 2000); } else carrera.yoLatObj = M.lat; } }
     if (!(carrera.manual && carrera.manual.puesto) && carrera.tCarrilYo <= 0) {   /* mientras esperas el hueco, te sigues colocando solo (esquivando) */ carrera.tCarrilYo = 0.5; const A = viento.kmh && (carrera.nGrupoYo || 0) > 3 ? abanicoEn(ruta.dist) : null, j = A ? Math.round((carrera.fGrupoYo || 0) * (carrera.nGrupoYo - 1)) : 0;
-      carrera.yoLatObj = A && A.c > 0.5 ? (j < A.K ? A.s * (-A.Lmax + 2 * A.Lmax * j / Math.max(1, A.K - 1)) : A.s * A.Lmax) : miCarril(bots, vYo, 0.5); }
+      carrera.yoLatObj = A && A.c > 0.5 && carrera.posYo !== 'fuera' ? (j < A.K ? A.s * (-A.Lmax + 2 * A.Lmax * j / Math.max(1, A.K - 1)) : A.s * A.Lmax) : miCarril(bots, vYo, 0.5); }
     carrera.yoLat = (carrera.yoLat || 0) + ((carrera.yoLatObj || 0) - (carrera.yoLat || 0)) * Math.min(1, dt / 1.2); }
   { const rObj = sesion.corriendo ? rebufoEn(ruta.dist, rivales.lista.filter(r => r.tipo !== 'fantasma' && !r.llego).map(r => r.tipo === 'bot' ? r : r.d), bots.length ? carrera.yoLat || 0 : 0, bots.length && (carrera.nGrupoYo || 0) > 1 ? Math.round((carrera.fGrupoYo || 0) * (carrera.nGrupoYo - 1)) : null) : 0; vivo.rebufoObj = rObj; vivo.rebufo = sesion.corriendo ? (vivo.rebufo || 0) + (rObj - (vivo.rebufo || 0)) * Math.min(1, (dt || 0.25) * 0.8) : 0;
     if (sesion.corriendo && !sesion.pausa) { sesion.tRodado = (sesion.tRodado || 0) + (dt || 0.25); if (vivo.rebufo > 0.05) sesion.tRueda = (sesion.tRueda || 0) + (dt || 0.25); } }   /* v368: cuánto vas a rueda */   /* v301 (Carlos: «con el grupo empezaron otra vez» los tirones): dentro de un grupo el rebufo saltaba de 0 a 0,45 de un cuarto de segundo a otro y tu velocidad hasta 3 m/s; ahora entra y sale en un par de segundos */
@@ -1449,7 +1461,8 @@ function fusionarPorMaterial(g){ g.updateMatrixWorld(true); const grupos = new M
 // rival ligero: lo que no se mueve (cuadro, cuerpo, brazos, cabeza) fundido en una pieza por material; piernas, bielas y ruedas sueltas para que pedalee
 // v150 (Carlos: «personas hundidas en el terreno»): pies a la altura del punto MÁS ALTO bajo su silueta, no solo del punto central
 const sueloAlto = (h, x, z, r = 0.4) => h ? Math.max(h(x, z), h(x + r, z), h(x - r, z), h(x, z + r), h(x, z - r)) : 0;
-function ciclistaLigero(K){ const g = conPocoDetalle(() => hacerCiclista(K, { sencillo: true })), u = g.userData;   /* 10-dic (Carlos: «deja las cosas como estaban en el modelo viejo»): el bot del viejo tal cual */ if (u.brazoComer && u.brazoComer.bidon) u.brazoComer.bidon.visible = false;   /* 10-dic (Carlos: «¿qué es eso blanco que llevan en la mano?»): el bidón de beber, escondido antes de fundir (fundido ya no se podía esconder) */
+/* 29-dic P175: rivales con nuestro cuerpo (ciclista-real.js) sobre su bici de siempre */ const rivalNuevo = () => { try { return !!(window.CICLISTA_REAL && CICLISTA_REAL.rivalListo && CICLISTA_REAL.rivalListo()); } catch (e) { return false; } };
+function ciclistaLigero(K){ const g = conPocoDetalle(() => hacerCiclista(K, { sencillo: true })), u = g.userData, nuevo = rivalNuevo(); if (nuevo) CICLISTA_REAL.soloBici(g);   /* 10-dic (Carlos: «deja las cosas como estaban en el modelo viejo»): el bot del viejo tal cual */ if (u.brazoComer && u.brazoComer.bidon) u.brazoComer.bidon.visible = false;   /* 10-dic (Carlos: «¿qué es eso blanco que llevan en la mano?»): el bidón de beber, escondido antes de fundir (fundido ya no se podía esconder) */
   const mueve = new Set();   /* 10-dic (Carlos: «¿qué bots has puesto? cuadrados… coge el muñeco del viejo que estaba bien»): el muñeco completo, sin «sencillo» ni rebaja a un tercio; las piezas quietas se siguen fundiendo y de lejos va la silueta */
   const marcar = o => { if (o) o.traverse(x => mueve.add(x)); };
   for (const p of u.piernas) [p.biela, p.muslo, p.musloPiel, p.rodilla, p.tibia, p.calcetin, p.pie].forEach(marcar);   /* v336 (Carlos: «el gemelo izquierdo de los bots no se mueve»): la tibia se fundía con lo quieto */ for (const w of u.ruedas) marcar(w);
@@ -1457,6 +1470,7 @@ function ciclistaLigero(K){ const g = conPocoDetalle(() => hacerCiclista(K, { se
   for (const o of g.children.slice()) { if (mueve.has(o)) continue; let tiene = false; o.traverse(x => { if (mueve.has(x)) tiene = true; }); if (tiene) continue; quieto.add(o.clone()); g.remove(o); }
   const fus = fusionarPorMaterial(quieto); fus.children.forEach(m => { m.castShadow = true; }); g.add(fus);
   for (const w of u.ruedas) { const T = new THREE.Group(); for (const c of w.children.slice()) { T.add(c.clone()); w.remove(c); } const fw = fusionarPorMaterial(T); for (const m of fw.children.slice()) w.add(m); }   // cada rueda gira entera: sus piezas, fundidas g.traverse(o => { if (o.isMesh) o.castShadow = true; });
+  if (nuevo) CICLISTA_REAL.vestirRival(g, K);
   return g; }
 // carteles: se dibujan una vez por nombre, color y estado, y se reutilizan
 const cacheCarteles = new Map();
@@ -1472,7 +1486,7 @@ function cartelNombreNuevo(txt, color, estado){ const c = document.createElement
 // Cerca (40 m en calidad media, 60 en alta, 25 en baja) va el bot completo y pedaleando; más lejos, una silueta de UNA sola pieza (~3.000 triángulos)
 // con los mismos colores, que a esa distancia no se distingue. Así el pelotón entero pasa a unas 500 piezas.
 function siluetaRival(K){
-  const g = conPocoDetalle(() => conPocoDetalle(() => hacerCiclista(K, { sencillo: true }))); g.updateMatrixWorld(true);
+  const g = conPocoDetalle(() => conPocoDetalle(() => hacerCiclista(K, { sencillo: true }))), nuevo = rivalNuevo(); if (nuevo) CICLISTA_REAL.soloBici(g, true); g.updateMatrixWorld(true);
   const P = [], N = [], C = [];
   g.traverse(o => { if (!o.isMesh || !o.visible) return; const m = [].concat(o.material)[0]; if (!m || m.transparent) return;
     if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); const esc = new THREE.Vector3().setFromMatrixScale(o.matrixWorld); if (o.geometry.boundingSphere.radius * Math.max(esc.x, esc.y, esc.z) < 0.045) return;   // a 40 m no se ve: dedos, labios, rueda del casco, cremallera…
@@ -1484,7 +1498,7 @@ function siluetaRival(K){
     const ka = a.join(), kb = b.join(), kc = c.join(); if (ka === kb || kb === kc || ka === kc) continue; const kt = [ka, kb, kc].sort().join('|'); if (vis.has(kt)) continue; vis.add(kt);
     P2.push(...a, ...b, ...c); for (let k = 0; k < 9; k++) { N2.push(N[t + k]); C2.push(C[t + k]); } }
   const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(P2, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(C2, 3)); geo.computeVertexNormals();
-  const me = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true })); me.castShadow = true; me.name = 'silueta'; return me; }
+  const me = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true })); me.castShadow = true; me.name = 'silueta'; if (nuevo) me.add(CICLISTA_REAL.cuerpoLejos(K)); return me; }
 const UMBRAL_DETALLE = () => ({ alta: 60, media: 40, baja: 25 })[$('calidad3d') ? $('calidad3d').value : 'media'] || 40;
 /* v249 (Carlos: «van a saltos, no es fluido el movimiento de los corredores»): la carrera se calcula 4 veces por segundo; el dibujo perseguía
    cada salto y aceleraba y frenaba 4 veces por segundo. Ahora entre cálculo y cálculo sigue a su velocidad (estimada) y corrige poco a poco */
@@ -1516,8 +1530,9 @@ function moverRivales3D(dt, dYo){
       else { const cand = [la, r.latObj, la + 0.55, la - 0.55, la + 1.1, la - 1.1].filter(x => x != null && Math.abs(x - la) < 1.15 && Math.abs(x) < an0 - 0.5); const libre = cand.find(x => !choca(x, d));   /* primero, el hueco que ya tenía */ if (libre != null) lo = libre; else { const del = hechos.slice(-10).filter(o => Math.abs(o.latObj - la) < 0.55); if (del.length) d = Math.min(d, Math.min(...del.map(o => o.dVis)) - 1.6); if (contraYo(lo, d)) d = d < dYD ? dYD - 1.9 : dYD + 1.9; } }
       r.latObj = lo; const k2 = Math.min(1, dt * 1.4); r.latDib = r.latDib == null ? lo : r.latDib + (lo - r.latDib) * k2; const off = d - r.dVis; r.offDib = r.offDib == null ? off : r.offDib + (off - r.offDib) * k2; r.dDib = r.dVis + r.offDib; hechos.push(r); } }
   rivales.lista.forEach((r, k) => {
+    if (r.esperaMu && r.g && rivalNuevo()) { r.esperaMu = false; try { v3.escena.remove(r.g); } catch (e) {} r.g = null; }   /* ya han bajado: se cambia por el nuevo */
     if (!r.g || r.esc !== v3.escena) { const col = new THREE.Color(r.color).getHex();
-      const K = Object.assign({}, COLORES_CICLISTA, { maillot: col, franja: (r.sigla && FRANJA_EQUIPO[r.sigla] != null) ? FRANJA_EQUIPO[r.sigla] : 0xffffff, franjaAncha: r.tipo === 'bot', casco: col, cuadro: r.tipo === 'fantasma' ? 0xf2f2f2 : 0x222222, detalle: col });
+      const K = Object.assign({}, COLORES_CICLISTA, { maillot: col, franja: (r.sigla && FRANJA_EQUIPO[r.sigla] != null) ? FRANJA_EQUIPO[r.sigla] : 0xffffff, franjaAncha: r.tipo === 'bot', casco: col, cuadro: r.tipo === 'fantasma' ? 0xf2f2f2 : 0x222222, detalle: col, sexo: r.ficha && r.ficha.sexo, semilla: ((r.dorsal || k) * 7 + ((r.dorsal || k) >> 2)) % 97 }); if (r.tipo === 'bot' && !r.avatar) r.esperaMu = !rivalNuevo() && !!window.CICLISTA_REAL && CICLISTA_REAL.modo === 'nuevo';
       const AV = r.avatar && USUARIOS[r.avatar], KA = AV && Object.assign({}, COLORES_CICLISTA, AV.colores || {}, { bici: biciDe(r.avatar) }), opA = AV && Object.assign({}, AV.op || {}, { dorsal: String(r.dorsal) });
       r.g = AV ? hacerCiclista(KA, opA) : r.tipo === 'bot' ? ciclistaLigero(K) : hacerCiclista(K, { sencillo: true });
       if (AV) conCanyon(hacerCiclista(KA, opA), KA).then(g2 => { if (!g2 || !r.g || r.esc !== v3.escena) return; const viejo = r.g; if (r.cartel) { viejo.remove(r.cartel); g2.add(r.cartel); } v3.escena.remove(viejo); g2.scale.setScalar(ESC_RIVAL); v3.escena.add(g2); r.g = g2; }).catch(() => {});
@@ -1551,7 +1566,7 @@ function moverRivales3D(dt, dYo){
       if (r.cartel && r.cartelEst !== est) { r.g.remove(r.cartel); r.cartel = cartelNombre((r.dorsal ? r.dorsal + ' ' : '') + r.nombre + (r.sigla ? ' · ' + r.sigla : ''), r.color, est); r.g.add(r.cartel); r.cartelEst = est; }
       if (!r.llego && (r.vacia || (r.gl && r.gl.paj)) && !sesion.pausa) {   /* v308 (Carlos: «veo muñecos cabeceando por cansancio cuando la carrera lleva 1,9 km… un profesional no puede cansarse tanto tan pronto»): antes bastaba con bajar del 25 % de la reserva de esfuerzo, que pasa en cualquier ataque; ahora solo reventados o en pájara */ r.balanceo = (r.balanceo || 0) + dt * 7; r.g.rotateZ(Math.sin(r.balanceo) * 0.09); } }
     const u = r.g.userData, vel = (r.tipo === 'liebre' || r.tipo === 'bot') && sesion.corriendo && !sesion.pausa ? (r.v || velocidadFisica(r.w || 100, pendAplicada(r.d))) : (sesion.corriendo && !sesion.pausa ? 7 : 0);
-    if (vel > 0 && cerca) { u.giro += 85 / 60 * Math.PI * 2 * dt; posarPiernas(r.g); { const T = (r.b && r.b.gl && r.b.gl.toma) || (r.gl && r.gl.toma) || null; posarBrazo(r.g, T ? gestoComer(T) : 0, T && T.que); } for (const w of u.ruedas) w.rotation.x += vel * dt / 0.335; if (u.canyon) girarCanyon(u, vel * dt); } });   /* v351 (Carlos: «que giren los pedales con los pies y las ruedas»): en los rivales, plato, bielas y ruedas de la Canyon también giran · v247: los rivales también se llevan la mano a la boca */
+    if (vel > 0 && cerca) { if (u.real) u.real.lejos = lejos; u.giro += 85 / 60 * Math.PI * 2 * dt; posarPiernas(r.g); { const T = (r.b && r.b.gl && r.b.gl.toma) || (r.gl && r.gl.toma) || null; posarBrazo(r.g, T ? gestoComer(T) : 0, T && T.que); } for (const w of u.ruedas) w.rotation.x += vel * dt / 0.335; if (u.canyon) girarCanyon(u, vel * dt); } });   /* v351 (Carlos: «que giren los pedales con los pies y las ruedas»): en los rivales, plato, bielas y ruedas de la Canyon también giran · v247: los rivales también se llevan la mano a la boca */
 }
 // al terminar: si has completado la ruta y es tu mejor tiempo, pasa a ser tu fantasma (si no hay ninguna completa, se guarda la última)
 function etiquetaBici(r){ if (!r || !r.tipo) return ''; const T = TIPOS_BICI[r.tipo] || {}; return (T.ic || '') + ' ' + (T.nombre || r.tipo).toLowerCase() + (r.rueda != null ? (r.rueda >= 50 ? ' · 🌀 en grupo (' + r.rueda + ' % a rueda)' : r.rueda >= 10 ? ' · 🌀 ' + r.rueda + ' % a rueda' : ' · en solitario') : ''); }
