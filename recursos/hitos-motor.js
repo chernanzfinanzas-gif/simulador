@@ -885,7 +885,7 @@ window.hitosMotor = (function () {
   function lista(api) {   /* api: xy(lat, lon) → [X, Y] del motor; suelo(X, Y) altura que se ve; cerca(X, Y) → {d, w, sup, px, py, tx, ty} o null */
     const out = [], H = (window.RECURSOS_SIM && RECURSOS_SIM.hitos) || [], TAP = window.MONUMENTOS_TAPAN || new Set();
     const hV = (x, z) => { const h = api.suelo(x, -z); return h == null ? 0 : h; };   /* coordenadas de three (z = −norte) */
-    const ruta = (x, z) => { const c = api.cerca(x, -z); return c && c.sup !== 5 ? c : null; };
+    const ruta = (x, z) => { if (window.EN_PASARELA && EN_PASARELA(x, -z)) return null; const c = api.cerca(x, -z); return c && c.sup !== 5 ? c : null; };
     const [SX, SY] = api.xy(40.41669, -3.70357);   /* 6-dic: de momento sólo Madrid (a menos de 6 km de Sol) y sin la Plaza Mayor de Chinchón (la bici la atravesaba: hay que rehacerla) */
     H.forEach((h, i) => { if (TAP.has(h.nombre) || h.tipo === 'barrio' || h.tipo === 'iglesia' || h.tipo === 'ermita' || h.tipo === 'plaza') return;
       { const [hx, hy] = api.xy(h.lat, h.lon); if (Math.hypot(hx - SX, hy - SY) > 6000 && (api.soloMadrid !== false || !/^(castillo|torre|puerta|toros|puente|suelo)$/.test(h.tipo))) return; }   /* 23-dic: y los suelos (calles de Segovia) */   /* 21-dic (Carlos: «trae al simulador los monumentos de fuera de Madrid»): con soloMadrid:false, también castillos, torres, puertas (arco de Medinaceli), plazas de toros y puentes de fuera */

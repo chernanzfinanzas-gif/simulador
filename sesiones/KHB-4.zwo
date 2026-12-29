@@ -1,87 +1,59 @@
 <workout_file>
   <author>KH&amp;Claude</author>
-  <name>KHB S15 · Rodaje de Año Nuevo · 130'</name>
-  <description>Semana 15 (Crucero 3 de 3 · Fin de año). Potencia principal 70 % de la FTP. Pulso el pulso manda hasta 132: si se pasa, baja con el boton -. Carga prevista 98 (objetivo de la app 100). Tras dos dias libres (31 y 1). Para llegar a los 388 en cuatro dias este rodaje va al 70 %: 145 W durante 130'. Es mas que la base del largo (130-137 W) y mas tiempo que el lunes. Si el pulso pasa de 132, baja con el boton -: manda el pulso, no la carga. QUE PERSIGUE: base aerobica, que el corazon haga menos esfuerzo por cada vatio. COMO: vatios fijos en zona 2 con ERG, largos y constantes; los minutos a 100 rpm son tecnica, con los mismos vatios. Lo que se mira despues: la deriva (pulso de la 2a mitad contra la 1a) por debajo del 5 %.</description>
+  <name>KHB S15 · Rodaje extra · 90'</name>
+  <description>Semana 15 (Crucero 3 de 3 · Fin de año). Potencia principal 62 % de la FTP. Pulso el pulso manda hasta 132: si se pasa, baja con el boton -. Carga prevista 53 (objetivo de la app 54). OPCIONAL, para hacer a continuacion del largo si te ves bien: 90' mas a 137 W. Con el largo y este llegas al 91 % de la semana, que basta para que la descarga se quede en su fecha. Para el 100 % harian falta cinco horas en total. Si el pulso pasa de 132, baja con el boton - o cortalo: lo hecho cuenta igual. QUE PERSIGUE: base aerobica, que el corazon haga menos esfuerzo por cada vatio. COMO: vatios fijos en zona 2 con ERG, largos y constantes; los minutos a 100 rpm son tecnica, con los mismos vatios. Lo que se mira despues: la deriva (pulso de la 2a mitad contra la 1a) por debajo del 5 %.</description>
   <sportType>bike</sportType>
   <tags><tag name="KHB"/></tags>
   <workout>
     <Warmup Duration="600" PowerLow="0.45" PowerHigh="0.62">
       <textevent timeoffset="0" message="Si notas presion en el oido, zumbido nuevo o inestabilidad: para. Se repite otro dia."/>
     </Warmup>
-    <SteadyState Duration="540" Power="0.70" Cadence="86">
+    <SteadyState Duration="540" Power="0.62" Cadence="86">
       <textevent timeoffset="0" message="Z2: ritmo de poder hablar. El pulso manda: si pasa del techo, baja la intensidad con el boton -."/>
       <textevent timeoffset="30" message="Cadencia 86 rpm o mas en todo el bloque, no solo en los minutos a 100. Cuesta un par de pulsaciones: es lo que se busca."/>
     </SteadyState>
-    <SteadyState Duration="60" Power="0.70" Cadence="100">
+    <SteadyState Duration="60" Power="0.62" Cadence="100">
       <textevent timeoffset="0" message="Un minuto a 95-100 rpm con la misma potencia. Piernas sueltas, sin apretar."/>
     </SteadyState>
-    <SteadyState Duration="60" Power="0.41" Cadence="86">
+    <SteadyState Duration="60" Power="0.38" Cadence="86">
       <textevent timeoffset="0" message="Un minuto suave para que el pulso baje despues de la cadencia. Respira."/>
     </SteadyState>
-    <SteadyState Duration="540" Power="0.70" Cadence="86"/>
-    <SteadyState Duration="60" Power="0.70" Cadence="100">
+    <SteadyState Duration="540" Power="0.62" Cadence="86"/>
+    <SteadyState Duration="60" Power="0.62" Cadence="100">
       <textevent timeoffset="0" message="Un minuto a 95-100 rpm con la misma potencia. Piernas sueltas, sin apretar."/>
     </SteadyState>
-    <SteadyState Duration="60" Power="0.41" Cadence="86">
+    <SteadyState Duration="60" Power="0.38" Cadence="86">
       <textevent timeoffset="0" message="Un minuto suave para que el pulso baje despues de la cadencia. Respira."/>
     </SteadyState>
-    <SteadyState Duration="540" Power="0.70" Cadence="86"/>
-    <SteadyState Duration="60" Power="0.70" Cadence="100">
+    <SteadyState Duration="540" Power="0.62" Cadence="86"/>
+    <SteadyState Duration="60" Power="0.62" Cadence="100">
       <textevent timeoffset="0" message="Un minuto a 95-100 rpm con la misma potencia. Piernas sueltas, sin apretar."/>
     </SteadyState>
-    <SteadyState Duration="60" Power="0.41" Cadence="86">
+    <SteadyState Duration="60" Power="0.38" Cadence="86">
       <textevent timeoffset="0" message="Un minuto suave para que el pulso baje despues de la cadencia. Respira."/>
     </SteadyState>
-    <SteadyState Duration="540" Power="0.70" Cadence="86"/>
-    <SteadyState Duration="60" Power="0.70" Cadence="100">
+    <SteadyState Duration="540" Power="0.62" Cadence="86"/>
+    <SteadyState Duration="60" Power="0.62" Cadence="100">
       <textevent timeoffset="0" message="Un minuto a 95-100 rpm con la misma potencia. Piernas sueltas, sin apretar."/>
     </SteadyState>
-    <SteadyState Duration="60" Power="0.41" Cadence="86">
+    <SteadyState Duration="60" Power="0.38" Cadence="86">
       <textevent timeoffset="0" message="Un minuto suave para que el pulso baje despues de la cadencia. Respira."/>
     </SteadyState>
-    <SteadyState Duration="540" Power="0.70" Cadence="86"/>
-    <SteadyState Duration="60" Power="0.70" Cadence="100">
+    <SteadyState Duration="540" Power="0.62" Cadence="86"/>
+    <SteadyState Duration="60" Power="0.62" Cadence="100">
       <textevent timeoffset="0" message="Un minuto a 95-100 rpm con la misma potencia. Piernas sueltas, sin apretar."/>
     </SteadyState>
-    <SteadyState Duration="60" Power="0.41" Cadence="86">
+    <SteadyState Duration="60" Power="0.38" Cadence="86">
       <textevent timeoffset="0" message="Un minuto suave para que el pulso baje despues de la cadencia. Respira."/>
     </SteadyState>
-    <SteadyState Duration="540" Power="0.70" Cadence="86"/>
-    <SteadyState Duration="60" Power="0.70" Cadence="100">
+    <SteadyState Duration="540" Power="0.62" Cadence="86"/>
+    <SteadyState Duration="60" Power="0.62" Cadence="100">
       <textevent timeoffset="0" message="Un minuto a 95-100 rpm con la misma potencia. Piernas sueltas, sin apretar."/>
     </SteadyState>
-    <SteadyState Duration="60" Power="0.41" Cadence="86">
+    <SteadyState Duration="60" Power="0.38" Cadence="86">
       <textevent timeoffset="0" message="Un minuto suave para que el pulso baje despues de la cadencia. Respira."/>
     </SteadyState>
-    <SteadyState Duration="540" Power="0.70" Cadence="86"/>
-    <SteadyState Duration="60" Power="0.70" Cadence="100">
-      <textevent timeoffset="0" message="Un minuto a 95-100 rpm con la misma potencia. Piernas sueltas, sin apretar."/>
-    </SteadyState>
-    <SteadyState Duration="60" Power="0.41" Cadence="86">
-      <textevent timeoffset="0" message="Un minuto suave para que el pulso baje despues de la cadencia. Respira."/>
-    </SteadyState>
-    <SteadyState Duration="540" Power="0.70" Cadence="86"/>
-    <SteadyState Duration="60" Power="0.70" Cadence="100">
-      <textevent timeoffset="0" message="Un minuto a 95-100 rpm con la misma potencia. Piernas sueltas, sin apretar."/>
-    </SteadyState>
-    <SteadyState Duration="60" Power="0.41" Cadence="86">
-      <textevent timeoffset="0" message="Un minuto suave para que el pulso baje despues de la cadencia. Respira."/>
-    </SteadyState>
-    <SteadyState Duration="540" Power="0.70" Cadence="86"/>
-    <SteadyState Duration="60" Power="0.70" Cadence="100">
-      <textevent timeoffset="0" message="Un minuto a 95-100 rpm con la misma potencia. Piernas sueltas, sin apretar."/>
-    </SteadyState>
-    <SteadyState Duration="60" Power="0.41" Cadence="86">
-      <textevent timeoffset="0" message="Un minuto suave para que el pulso baje despues de la cadencia. Respira."/>
-    </SteadyState>
-    <SteadyState Duration="540" Power="0.70" Cadence="86"/>
-    <SteadyState Duration="60" Power="0.70" Cadence="100">
-      <textevent timeoffset="0" message="Un minuto a 95-100 rpm con la misma potencia. Piernas sueltas, sin apretar."/>
-    </SteadyState>
-    <SteadyState Duration="60" Power="0.41" Cadence="86">
-      <textevent timeoffset="0" message="Un minuto suave para que el pulso baje despues de la cadencia. Respira."/>
-    </SteadyState>
-    <SteadyState Duration="300" Power="0.70" Cadence="86"/>
+    <SteadyState Duration="540" Power="0.62" Cadence="86"/>
     <Cooldown Duration="300" PowerLow="0.55" PowerHigh="0.40"/>
   </workout>
 </workout_file>

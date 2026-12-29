@@ -65,7 +65,7 @@ function suavizarGente(g) { try { const P = g.attributes.position.array, N = g.a
   async function cargarPoses(L, rnd) {
     if (!(window.RECURSOS_SIM && RECURSOS_SIM.gentePoses)) await script('recursos/gente-poses.js?v=GP1');
     const D = RECURSOS_SIM.gentePoses, col = new THREE.Color();
-    for (const f of D.posed) { const tags = ETQ[f.p]; if (!tags) continue; const cv = dec16(f.cuerpo.v), cm = dec8(f.cuerpo.m);
+    for (const f of D.posed) { const tags = f.p === 'Sitting_Cheering' ? ['sentado'] : null; if (!tags) continue; const cv = dec16(f.cuerpo.v), cm = dec8(f.cuerpo.m);
       for (let ip = 0; ip < f.pelos.length; ip++) { const hv = dec16(f.pelos[ip].v), hm = dec8(f.pelos[ip].m);
         for (let vv = 0; vv < 2; vv++) { const az = L2 => L2[Math.floor(rnd() * L2.length)], tono = [az(PIEL), az(ROPA), az(PANT), 0x1e1e1e, az(PELO), az(ROPA)];
           const nT = (cv.length + hv.length) / 3; let P = new Float32Array(nT * 3), C = new Float32Array(nT * 3); let q = 0;
@@ -73,21 +73,28 @@ function suavizarGente(g) { try { const P = g.attributes.position.array, N = g.a
           try { [P, C] = cara(P, C, hv, cv, f.p, /^Male/.test(f.n)); } catch (e) { GENTE.errorCara = String(e).slice(0, 200); }
           const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('color', new THREE.BufferAttribute(C, 3)); g.computeVertexNormals(); suavizarGente(g); g.computeBoundingSphere();
           L.push({ geo: g, alto: f.h, k: f.n, pose: f.p, tags }); await new Promise(r => setTimeout(r, 0)); } } }
-    for (const f of D.low) { const V = dec16(f.v), Cc = dec8(f.c), n = V.length / 3, P = new Float32Array(n * 3), C = new Float32Array(n * 3);
+    for (const f of []) { const V = dec16(f.v), Cc = dec8(f.c), n = V.length / 3, P = new Float32Array(n * 3), C = new Float32Array(n * 3);
       for (let i = 0; i < n * 3; i++) { P[i] = V[i] / 1000; C[i] = Math.pow(Cc[i] / 255, 2.2); }
       for (let i = 0; i < n * 3; i += 3) { const m = C[i] * .3 + C[i + 1] * .59 + C[i + 2] * .11, s = Math.max(C[i], C[i + 1], C[i + 2]) - Math.min(C[i], C[i + 1], C[i + 2]), k = s > .35 ? .5 : 1; for (let j = 0; j < 3; j++) C[i + j] = m + (C[i + j] - m) * k; }   /* 23-dic: camisas y zapatos fucsia, más apagados */
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('color', new THREE.BufferAttribute(C, 3)); g.computeVertexNormals(); suavizarGente(g); g.computeBoundingSphere();
       L.push({ geo: g, alto: f.h, k: f.n, pose: 'low', tags: f.nino ? ['pueblo'] : ['publico', 'pueblo'] }); } }
+  /* 29-dic (Carlos: «necesito dar a sus formas un aspecto más humano»; «haz más posturas, cambia la ropa»): recursos/gente-h.js, 18 personas con cuerpo de verdad («Universal Base Characters»
+     de Quaternius, CC0), vestidas y en postura. Cada una trae la versión de lejos y la de cerca, el color de cada pieza por separado, y sale con tres vestidos */
+  async function cargarHumanos(L, rnd) { if (!(window.RECURSOS_SIM && RECURSOS_SIM.genteH)) await script('recursos/gente-h.js?v=H2');
+    const az = Q => Q[Math.floor(rnd() * Q.length)], hazGeo = (d, pal) => { const V = dec16(d.p), N = new Int8Array(b64(d.n)), K = dec8(d.k), S = dec8(d.s), n = V.length, P = new Float32Array(n), C = new Float32Array(n), cs = pal.map(h => new THREE.Color().setHex(h));
+      for (let i = 0; i < n; i++) P[i] = V[i] / 1000; for (let i = 0; i < n / 3; i++) { const c = cs[K[(i / 3) | 0]], q = S[i] / 200; C[i * 3] = c.r * q; C[i * 3 + 1] = c.g * q; C[i * 3 + 2] = c.b * q; }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 3, true)); g.setAttribute('color', new THREE.BufferAttribute(C, 3)); g.computeBoundingSphere(); return g; };
+    for (const f of RECURSOS_SIM.genteH) { const nom = Object.keys(f.pal);
+      for (let vv = 0; vv < (f.pose === 'bandera' ? 1 : 3); vv++) { const p = { ...f.pal }; if (vv) { if (p.cami != null) p.cami = az(ROPA); if (p.falda != null) p.falda = p.cami; if (p.pant != null) p.pant = az(PANT); if (p.chaq != null) p.chaq = az(ROPA); if (p.gorra != null) p.gorra = az(ROPA); if (p.franja != null) p.franja = az([0xf0ece0, 0xf0c419, 0x15171a, 0xd9482f]); p.piel = az(PIEL); const t = new THREE.Color().setHex(p.piel); if (p.labio != null) p.labio = new THREE.Color(t.r * .8, t.g * .52, t.b * .5).getHex(); p.pelo = p.ceja = az(PELO); }
+        if (f.pose === 'pastor') Object.assign(p, { piel: f.pal.piel, labio: f.pal.labio, ...[{}, { cami: 0x4f5a4a, pant: 0x3a3a38, sombrero: 0x2c2a28, manta: 0x4a5a48, pelo: 0x2b1d12, ceja: 0x2b1d12 }, { cami: 0x7a6f5e, pant: 0x54483a, sombrero: 0x7a6748, manta: 0x6a5a4a, pelo: 0x6b655e, ceja: 0x6b655e }][vv] }); if (f.pose === 'pastor' && !vv) p.cami = f.pal.cami;
+        const pal = nom.map(q => p[q]); L.push({ geo: hazGeo(f.lejos, pal), hazCerca: () => hazGeo(f.cerca, pal), alto: f.h, k: f.n, pose: f.pose, tags: f.tags, humano: true }); await new Promise(r => setTimeout(r, 0)); } } }
   function cargar() { if (prom) return prom; prom = (async () => {
-      if (!(window.RECURSOS_SIM && RECURSOS_SIM.genteQ)) await script('recursos/gente-q.js?v=Q1');
       if (typeof GLTFLoaderSim === 'undefined') throw new Error('sin GLTFLoaderSim');
       let sem = 11; const rnd = () => (sem = (sem * 16807) % 2147483647) / 2147483647, L = [];
-      for (const [k, d] of Object.entries(RECURSOS_SIM.genteQ)) { const gl = await new Promise((ok, mal) => new GLTFLoaderSim().parse(b64(d.glb), '', ok, mal));
-        for (const [pose, t] of POSES) { for (const f of cocer(gl, k, pose, t, rnd, 2)) L.push(f); await new Promise(r => setTimeout(r, 0)); }
-        await new Promise(r => setTimeout(r, 0)); }
+      await cargarHumanos(L, rnd);
       try { await cargarPoses(L, rnd); } catch (e) { GENTE.errorPoses = String(e).slice(0, 200); }
       /* 23-dic (Carlos: «más grandes que los ciclistas»): medido, 48 cm de hombros y cabeza de 20 frente a 34 del torso del ciclista. Se afinan a lo ancho y al fondo; la altura baja un 3 % */
-      for (const t of L) { const k = POSES.some(p => p[0] === t.pose) ? .80 : t.pose === 'low' ? .88 : /^Fem|^Wom/.test(t.k) ? .92 : .77; if (!t.fino) { t.fino = true; t.geo.scale(k * 1.1, .97 * 1.1, k * 1.1); t.geo.computeBoundingSphere(); t.alto *= .97 * 1.1;   /* 24-dic (Carlos: «haría un 10 % mayores a las personas») */ } }
+      for (const t of L) { if (t.humano) continue; const k = POSES.some(p => p[0] === t.pose) ? .80 : t.pose === 'low' ? .88 : /^Fem|^Wom/.test(t.k) ? .92 : .77; if (!t.fino) { t.fino = true; t.geo.scale(k * 1.1, .97 * 1.1, k * 1.1); t.geo.computeBoundingSphere(); t.alto *= .97 * 1.1;   /* 24-dic (Carlos: «haría un 10 % mayores a las personas») */ } }
       GENTE.listas = L; return L; })().catch(e => { GENTE.error = String(e).slice(0, 200); prom = null; return null; }); return prom; }
   const MAT = () => GENTE._mat || (GENTE._mat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }));
   /* 23-dic (Carlos: «muy cuadradas»): a menos de 45 m, la figura redondeada (cuatro veces más caras, recursos/redondea.js); más lejos, la sencilla. Se reparte cada 0,6 s; la redonda de cada figura se hace la primera vez que hace falta, una por turno */
@@ -95,7 +102,7 @@ function suavizarGente(g) { try { const P = g.attributes.position.array, N = g.a
   function conDetalle(im, t, ps) { im.userData.lod = { t, n: ps.length, M: im.instanceMatrix.array.slice(), im2: null, est: new Uint8Array(ps.length) }; LOD.add(im); }
   function repartir() { if (!window.v3 || !v3.cam || !window.REDONDEA || GENTE.REDONDAS === false) return; const c = v3.cam.position; for (const im of LOD) { if (!im.parent) { LOD.delete(im); continue; } let raiz = im; while (raiz.parent) raiz = raiz.parent; if (!raiz.isScene) { if (!im.userData.lod.nace) im.userData.lod.nace = performance.now(); else if (performance.now() - im.userData.lod.nace > 60000) LOD.delete(im); continue; } im.userData.lod.nace = 0;
       const D = im.userData.lod; im.updateWorldMatrix(true, false); let cambia = false, hay = 0; const nue = new Uint8Array(D.n); for (let i = 0; i < D.n; i++) { v_.set(D.M[i * 16 + 12], D.M[i * 16 + 13], D.M[i * 16 + 14]).applyMatrix4(im.matrixWorld); if (v_.distanceTo(c) < (D.est[i] ? CERCA + 8 : CERCA)) { nue[i] = 1; hay++; } if (nue[i] !== D.est[i]) cambia = true; }
-      if (!cambia) continue; if (hay && !D.t.geoR) { if (!D.t.pide) { D.t.pide = true; REDONDEA_A(D.t.geo).then(g => { D.t.geoR = g; }).catch(e => { GENTE.errorLod = String(e).slice(0, 200); }); } continue; }
+      if (!cambia) continue; if (hay && !D.t.geoR) { if (!D.t.pide) { D.t.pide = true; (D.t.hazCerca ? Promise.resolve().then(D.t.hazCerca) : REDONDEA_A(D.t.geo)).then(g => { D.t.geoR = g; }).catch(e => { GENTE.errorLod = String(e).slice(0, 200); }); } continue; }
       if (hay && !D.im2) { D.im2 = new THREE.InstancedMesh(D.t.geoR, im.material, D.n); D.im2.castShadow = im.castShadow; D.im2.frustumCulled = false; D.im2.position.copy(im.position); D.im2.quaternion.copy(im.quaternion); D.im2.scale.copy(im.scale); im.parent.add(D.im2); }
       D.est = nue; let a = 0, b = 0; for (let i = 0; i < D.n; i++) { m_.fromArray(D.M, i * 16); if (nue[i]) D.im2.setMatrixAt(b++, m_); else im.setMatrixAt(a++, m_); }
       im.count = a; im.visible = a > 0; im.instanceMatrix.needsUpdate = true; if (D.im2) { D.im2.count = b; D.im2.visible = b > 0; D.im2.instanceMatrix.needsUpdate = true; } } GENTE.redondas = [...LOD].reduce((s, im) => s + (im.userData.lod.im2 ? im.userData.lod.im2.count : 0), 0); }

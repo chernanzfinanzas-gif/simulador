@@ -16,13 +16,13 @@
     {
       "hueco": 1,
       "dia": "2026-12-28",
-      "t": "Rodaje de base",
-      "min": 110,
-      "pts": 82,
+      "t": "Rodaje de Año Nuevo",
+      "min": 130,
+      "pts": 98,
       "tipo": "zwo",
       "largo": false,
-      "pulso": "el pulso manda hasta 130",
-      "nota": "Al 70 % como el lunes pasado, y diez minutos mas. Con el FTP nuevo (207) son 145 W en vez de 136: es la primera vez a 145. A 137 W la deriva fue de -1,8 %. Liso. Si el pulso pasa de 130, baja con el boton -: manda el pulso, no la carga. Manana es la carrera.",
+      "pulso": "el pulso manda hasta 132",
+      "nota": "Hecho el lunes 28 (era el del sabado): 138', 141 W, deriva 6,5 %. A 145 W el pulso toca el techo a la hora: tu base esta entre 137 y 145 W.",
       "fichero": "KHB-1.zwo",
       "w": 145
     },
@@ -46,26 +46,26 @@
       "dia": "2026-12-30",
       "t": "Largo variado",
       "min": 150,
-      "pts": 109,
+      "pts": 100,
       "tipo": "zwo",
       "largo": true,
       "pulso": "por debajo de 135 ppm",
-      "nota": "El mismo largo variado del miercoles 23, que salio con 7 objetivos de 7 y 1,0 % de deriva entre controles. Tercer dia seguido: el primer control (minuto 70) te dice como vas; si vas forzado, baja un punto y completa el tiempo. No pases de 150': al acabar, para. Bebe cada 15' y come desde la primera hora.",
+      "nota": "El mismo largo del miercoles 23 y a los mismos vatios: controles a 137 W. El FTP subio ayer a 221, pero tu base no ha cambiado de un dia para otro, asi que va al 62 % y no al 66 %. Solo los cuatro minutos fuertes suben (254 W). Vienes de dos dias duros y de una noche de 4 horas: el primer control (minuto 70) te dice como vas; si vas forzado, baja un punto y completa el tiempo. Bebe cada 15' y come desde la primera hora.",
       "fichero": "KHB-3.zwo",
       "w": 137
     },
     {
       "hueco": 4,
-      "dia": "2027-01-02",
-      "t": "Rodaje de Año Nuevo",
-      "min": 130,
-      "pts": 98,
+      "dia": "2026-12-30",
+      "t": "Rodaje extra",
+      "min": 90,
+      "pts": 53,
       "tipo": "zwo",
       "largo": false,
       "pulso": "el pulso manda hasta 132",
-      "nota": "Tras dos dias libres (31 y 1). Para llegar a los 388 en cuatro dias este rodaje va al 70 %: 145 W durante 130'. Es mas que la base del largo (130-137 W) y mas tiempo que el lunes. Si el pulso pasa de 132, baja con el boton -: manda el pulso, no la carga.",
+      "nota": "OPCIONAL, para hacer a continuacion del largo si te ves bien: 90' mas a 137 W. Con el largo y este llegas al 91 % de la semana, que basta para que la descarga se quede en su fecha. Para el 100 % harian falta cinco horas en total. Si el pulso pasa de 132, baja con el boton - o cortalo: lo hecho cuenta igual.",
       "fichero": "KHB-4.zwo",
-      "w": 145
+      "w": 137
     }
   ]
 }

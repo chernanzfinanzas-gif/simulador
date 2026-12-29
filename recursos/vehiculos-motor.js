@@ -9,7 +9,7 @@
 
   function iniciar(api) {
     const G = new THREE.Group(); G.name = 'vehículos'; api.G.add(G);
-    const VG = window.VehGen, VIVOS = window.TRAFICO_VIVOS = [], PLANT = new Map(), CEL = new Map(), NODO = new Map(); let ridersNow = [], RED = null, A = null, noche = null, tSpawn = 0, sem = 1;
+    const VG = window.VehGen, VIVOS = window.TRAFICO_VIVOS = [], PLANT = new Map(), CEL = new Map(), NODO = new Map(); let ridersNow = [], RED = null, A = null, noche = null, tSpawn = 0, sem = 1, tPausa = 0;
     /* ---- la red: longitudes acumuladas, rejilla de 500 m y nodos ---- */
     function preparar() { if (window.__TRAF_MS) __TRAF_MS.ult = 'preparar'; RED = api.red(); if (!RED || !RED.aristas) return false; A = RED.aristas.map((e, i) => { const P = e.p, S = [0]; for (let k = 1; k < P.length; k++) S.push(S[k - 1] + Math.hypot(P[k][0] - P[k - 1][0], P[k][1] - P[k - 1][1])); return { i, a: e.a, b: e.b, P, S, L: S[S.length - 1] }; });
       for (const e of A) { for (let k = 0; k < e.P.length; k += 4) { const c = Math.floor(e.P[k][0] / 500) + '_' + Math.floor(e.P[k][1] / 500); let L = CEL.get(c); if (!L) CEL.set(c, L = []); if (L[L.length - 1] !== e) L.push(e); } for (const n of [e.a, e.b]) { let L = NODO.get(n); if (!L) NODO.set(n, L = []); L.push(e); } }
@@ -19,15 +19,20 @@
       return { x: p[0] + dx * f, y: p[1] + dy * f, z: p[2] + (q[2] - p[2]) * f, dx: dx / l, dy: dy / l, t: f < 0.5 ? p[3] : q[3], k: lo }; }
     const firmeOk = (v, t) => v.tractor ? (t === 1 || t === 2 || t === 4) : t === 1;
     /* ---- plantillas: unas cuantas de cada tipo, que se clonan (geometría compartida) ---- */
+    /* 29-dic (Carlos: «pondría menos coches en general, están bien como detalle de tanto en tanto. Haz el resto de mejoras»): coches de recursos/coches-nuevos.js (pintura con reflejos,
+       gente dentro, versión ligera de lejos, freno e intermitentes). Su compacto y el todoterreno siguen siendo los de antes. COCHES_VIEJOS = true vuelve a los otros */
+    const CN = window.COCHES && !window.COCHES_VIEJOS ? window.COCHES : null, CAMPO = ['compacto', 'suv', 'utilitario', 'familiar', 'bicolor', 'viejo:corolla', 'todoterreno', 'furgoneta', 'berlina', 'reparto', 'conBicis', 'suv', 'viejo:landcruiser', 'compacto', 'equipo', 'autobus'], MADRID = ['taxi', 'autobus', 'taxi'];
+    const enlaza = g => { g.traverse(o => { if (o.isGroup && o.children[0] && o.children[0].geometry && o.children[0].geometry.type === 'CylinderGeometry' && Math.abs(o.children[0].rotation.x - Math.PI / 2) < 1e-3) o.userData.rueda = o.children[0].geometry.parameters.radiusTop || 0.32; }); if (CN) try { const S = []; g.traverse(o => { if (o.userData.rueda || o.name === 'remolque') S.push(o); }); g.userData.fundido = CN.fundir(g, S); } catch (e) { window.errorFundir = String(e).slice(0, 200); } return g; };
     function plantilla(clase, n) { const k = clase + ':' + n; if (PLANT.has(k)) return PLANT.get(k); let g;
-      if (clase === 'moto') g = VG.moto(1000 + n, undefined, true); else if (clase === 'tractor') g = VG.tractor(2000 + n, ['solo', 'remolque', 'solo', 'remolque', 'pala'][n % 5]);
+      if (clase === 'moto') g = enlaza(VG.moto(1000 + n, undefined, true)); else if (clase === 'tractor') g = enlaza(VG.tractor(2000 + n, ['solo', 'remolque', 'solo', 'remolque', 'pala'][n % 5]));
+      else if (CN) { const t = n < CAMPO.length ? CAMPO[n] : MADRID[n - CAMPO.length]; g = /^viejo:/.test(t) ? enlaza(VG.turismo(n * 7919 + 13, t.slice(6))) : CN.modelo(t, n + 1); }
       else { const T = Object.keys(VG.TIPOS); g = VG.turismo(n * 7919 + 13, VG.ESPECIALES && n % 8 === 2 ? 'corolla' : VG.ESPECIALES && VG.ESPECIALES.landcruiser && n % 8 === 5 ? 'landcruiser' : n % 9 === 4 ? T.find(t => /reparto/.test(t)) || T[n % T.length] : T[n % T.length]); }   /* 8-dic: el modelo del coche de Carlos sale como uno más, en sus colores */
-      g.traverse(o => { if (o.isMesh) { o.castShadow = true; } }); { const B = new THREE.Box3().setFromObject(g); g.userData.del = B.max.x; g.userData.atras = -B.min.x; }   /* 8-dic: lo que mide hacia delante y hacia atrás (el tractor con remolque, ~6 m detrás) */
+      if (!g.userData.nuevo) g.traverse(o => { if (o.isMesh) { o.castShadow = true; } }); { const B = new THREE.Box3().setFromObject(g); g.userData.del = B.max.x; g.userData.atras = -B.min.x; }   /* 8-dic: lo que mide hacia delante y hacia atrás (el tractor con remolque, ~6 m detrás) */
       PLANT.set(k, g); return g; }
-    function ruedas(g) { const L = []; g.traverse(o => { if (o.isGroup && o.children[0] && o.children[0].geometry && o.children[0].geometry.type === 'CylinderGeometry' && Math.abs(o.children[0].rotation.x - Math.PI / 2) < 1e-3) L.push([o, o.children[0].geometry.parameters.radiusTop || 0.32]); }); return L; }
-    function crear(e, s, dir, clase) { const n = Math.floor(hsh(sem++, 7) * (clase === 'turismo' ? 24 : 6)), g = plantilla(clase, n).clone(); G.add(g); if (noche) VG.ponerNoche(true, g); else VG.ponerNoche(false, g);
+    function ruedas(g) { const L = []; g.traverse(o => { if (o.userData.rueda) L.push([o, o.userData.rueda]); else if (o.isGroup && o.children[0] && o.children[0].geometry && o.children[0].geometry.type === 'CylinderGeometry' && Math.abs(o.children[0].rotation.x - Math.PI / 2) < 1e-3) L.push([o, o.children[0].geometry.parameters.radiusTop || 0.32]); }); return L; }
+    function crear(e, s, dir, clase) { const mad = api.enMadrid && (() => { const p = punto(e, s); return api.enMadrid(p.x, p.y); })(), u = hsh(sem++, 7), n = clase !== 'turismo' ? Math.floor(u * 6) : !CN ? Math.floor(u * 24) : mad && u < .3 ? CAMPO.length + Math.floor(u / .3 * MADRID.length) : Math.floor((mad ? (u - .3) / .7 : u) * (CAMPO.length - (mad ? 2 : 0))), g = plantilla(clase, n).clone(); G.add(g); VG.ponerNoche(!!noche, g); if (CN) CN.ponerNoche(!!noche, g);
       const vmax = clase === 'tractor' ? 6.5 + hsh(sem, 3) * 1.5 : clase === 'moto' ? 20 + hsh(sem, 4) * 6 : 15 + hsh(sem, 5) * 7;
-      const v = { g, e, s, dir, clase, tractor: clase === 'tractor', vmax, vel: vmax, lat: 1.7, latObj: 1.7, R: ruedas(g), fin: false, del: g.userData.del || 2.3, atras: g.userData.atras || 2.3, rq: g.getObjectByName ? g.getObjectByName('remolque') : null }; VIVOS.push(v); colocar(v, 0); return v; }
+      const v = { g, e, s, dir, clase, tractor: clase === 'tractor', vmax, vel: vmax, lat: 1.7, latObj: 1.7, R: ruedas(g), fin: false, del: g.userData.del || 2.3, atras: g.userData.atras || 2.3, rq: g.getObjectByName ? g.getObjectByName('remolque') : null, luzF: g.getObjectByName('freno'), luzI: g.getObjectByName('intI'), luzD: g.getObjectByName('intD'), tF: 0 }; if (g.userData.tipo === 'autobus') v.vmax = v.vel = Math.min(v.vmax, 15); VIVOS.push(v); colocar(v, 0); return v; }
     function soltar(v) { G.remove(v.g); v.fin = true; }
     /* ---- dónde está el ciclista ---- */
     const cicl = () => { const R = window.Rodar; if (R && R.pos && R.pos.x != null) return { x: R.pos.x, y: R.pos.y, v: R.v || 0, dx: Math.cos(R.rumbo || 0), dy: Math.sin(R.rumbo || 0) }; const d = api.donde(); return d ? { x: d[0], y: d[1], v: 0, dx: 1, dy: 0 } : null; };
@@ -72,18 +77,19 @@
     /* ---- cada fotograma ---- */
     /* 8-dic (Carlos: «están volviendo los saltos adelante y atrás»): medido, fabricar un modelo de vehículo la primera vez que sale paraba el dibujo hasta 93 ms.
        Ahora se fabrican todos de una vez al arrancar (con la pantalla de carga) y rodando ya sólo se copian */
-    { const t0 = performance.now(); try { for (let n = 0; n < 24; n++) plantilla('turismo', n); for (let n = 0; n < 6; n++) { plantilla('moto', n); plantilla('tractor', n); } } catch (e) {} window.__TRAF_FAB = Math.round(performance.now() - t0); }
+    { const t0 = performance.now(); try { for (let n = 0; n < (CN ? CAMPO.length + MADRID.length : 24); n++) plantilla('turismo', n); for (let n = 0; n < 6; n++) { plantilla('moto', n); plantilla('tractor', n); } } catch (e) {} window.__TRAF_FAB = Math.round(performance.now() - t0); }
     let tA = performance.now();
     const MS = (window.__TRAF_MS = { n: 0, max: 0, sobre8: 0, sobre16: 0, total: 0 }); function paso() { const t0 = performance.now(); try { paso0(); } finally { const d = performance.now() - t0; if (d > 16) (MS.lentos = MS.lentos || []).push([MS.n, Math.round(d), MS.ult || '']); MS.ult = ''; MS.n++; MS.total += d; if (d > MS.max) MS.max = d; if (d > 8) MS.sobre8++; if (d > 16) MS.sobre16++; } }
     function paso0() { requestAnimationFrame(paso); const t = performance.now(), dt = Math.min(0.1, (t - tA) / 1000); tA = t; if (!A && !preparar()) return; if (!G.visible) return; const c = cicl(); if (!c) return; const riders = [c]; ridersNow = riders; try { if (window.CICLISTAS) for (const r of window.CICLISTAS()) if (r && r.x != null) riders.push({ x: r.x, y: r.y, v: r.v || 0, dx: r.dx != null ? r.dx : 1, dy: r.dy || 0 }); } catch (e) {}
-      const madrid = api.enMadrid && api.enMadrid(c.x, c.y), objetivo = madrid ? 6 : 4;   /* 8-dic: antes 10 y 4 (Carlos: pocos coches); 14-dic (Carlos: «hay que meter menos coches, la mitad de los que hay al menos»): de 12 y 8 a 6 y 4 */
+      const madrid = api.enMadrid && api.enMadrid(c.x, c.y), objetivo = CN ? (madrid ? 3 : 1) : madrid ? 6 : 4;   /* 8-dic: antes 10 y 4 (Carlos: pocos coches); 14-dic (Carlos: «hay que meter menos coches, la mitad de los que hay al menos»): de 12 y 8 a 6 y 4 */
       /* 10-dic (Carlos: «en los ciclocrós y critérium quita los coches de las carreteras»): en esos circuitos la calle está cortada: ni salen coches ni se quedan */
       const cortada = (() => { try { const K = window.CIRC; return !!(K && K.activo && K.c && /^(cx|crit)/i.test(K.c.id || '')) || !!(window.GRUPO && GRUPO.sesion && GRUPO.sesion.corriendo) || !!(K && K.activo && window.PTD && /^(liebres|grupeta|carrera|ver)$/.test(PTD.modo || ''));   /* 11-dic (Carlos: «los coches atraviesan personas y vallas» en la salida): también mientras esperas en la salida */ /* 10-dic: con grupeta o carrera, el pelotón ocupa la carretera: coches solo rodando solo */ } catch (e) { return false; } })();
       if (cortada) { for (const v of VIVOS) if (!v.fin) soltar(v); }
-      if ((tSpawn -= dt) <= 0) { tSpawn = 1.2; if (VIVOS.length < objetivo && !cortada) aparecer(c);
-        const n = api.esNoche ? api.esNoche() : false; if (n !== noche) { noche = n; for (const v of VIVOS) VG.ponerNoche(n, v.g); } }
+      /* 29-dic: de uno en uno y con pausas: fuera de Madrid, entre 50 y 130 s sin ninguno tras irse el anterior; en Madrid, entre 12 y 35 s. TRAFICO_PAUSA (1 = así; 0.5, el doble de coches; 2, la mitad) */
+      if (tPausa > 0) tPausa -= dt; if ((tSpawn -= dt) <= 0) { tSpawn = 1.2; if (VIVOS.length < objetivo && !cortada && !(tPausa > 0)) { const n0 = VIVOS.length; aparecer(c); if (VIVOS.length > n0 && CN) tPausa = (madrid ? 12 + hsh(sem++, 31) * 23 : 1) * (window.TRAFICO_PAUSA || 1); }
+        const n = api.esNoche ? api.esNoche() : false; if (n !== noche) { noche = n; for (const v of VIVOS) { VG.ponerNoche(n, v.g); if (CN) CN.ponerNoche(n, v.g); } } }
       for (const v of VIVOS) { if (v.fin) continue;
-        const dc = Math.hypot(v.x - c.x, v.y - c.y); if (dc > 900) { soltar(v); continue; }
+        const dc = Math.hypot(v.x - c.x, v.y - c.y); if (dc > (CN ? 700 : 900)) { soltar(v); if (CN && !madrid) tPausa = (50 + hsh(sem++, 32) * 80) * (window.TRAFICO_PAUSA || 1); continue; }
         let vObj = v.vmax; if (!v.tractor && api.enPueblo(v.x, v.y)) vObj = Math.min(vObj, 11); if (v.tractor && v.p && v.p.t !== 1) vObj = Math.min(vObj, 4.5);   /* tractor: ~25 km/h en asfalto, ~16 por tierra */
         /* 8-dic (Carlos: «a mí me adelantaba, pero a los bots los pasaba por encima»): cualquier ciclista —tú y los demás que haya (window.CICLISTAS)—
            que vaya delante en su carril: si el otro carril está libre (ni coches ni ciclistas de frente en 160 m) le adelanta por el otro carril y no vuelve
@@ -122,6 +128,7 @@
         /* 8-dic: si delante hay alguien dando la media vuelta, para y espera a que termine */
         for (const o of VIVOS) if (o !== v && !o.fin && o.giro > 0) { const ox = o.x - v.x, oy = o.y - v.y, oa = ox * v.dx + oy * v.dy; if (oa > 0 && oa < 90 && Math.abs(ox * v.dy - oy * v.dx) < 8) { const h = Math.max(0, oa - o.atras - o.del - v.del - 3); vObj = Math.min(vObj, h * 0.5); v.vel = Math.min(v.vel, Math.sqrt(2 * 4 * h)); } }   /* frenada firme (4 m/s²) */
         if (v.giro > 0) { v.giro -= dt; vObj = Math.min(vObj, 2.5); }
+        if (v.luzF) { if (vObj < v.vel - 0.8) v.tF = 0.5; else v.tF -= dt; v.luzF.visible = v.tF > 0; const par = (t / 1000) % 0.72 < 0.4; v.luzI.visible = par && (v.giro > 0 || (v.latObj < 0 && v.lat > -1.4)); v.luzD.visible = par && !(v.giro > 0) && v.latObj > 0 && v.lat < 1.2; }   /* frena: luz roja; sale a adelantar: intermitente izquierdo; vuelve a su carril: el derecho */
         v.vel += (vObj - v.vel) * Math.min(1, dt * (vObj < v.vel ? 1.5 : 0.6)); v.lat += (v.latObj - v.lat) * Math.min(1, dt * 0.9);
         v.s += v.vel * dt * v.dir;
         /* 8-dic (Carlos: «si acaba la carretera por conectar con un carril bici o tierra, gira 180 grados, no desaparece»): media vuelta despacio, cruzando al otro carril */
