@@ -17,15 +17,23 @@ window.CIELO = (function () {
   const dirDe = (el, az) => new THREE.Vector3(-Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)).normalize();
   /* fase de la luna: 0 nueva, 0,5 llena (luna nueva de referencia: 6-ene-2000 18:14 UTC; mes sinódico 29,53 días) */
   function faseLuna(f) { const d = ((f || new Date()) - Date.UTC(2000, 0, 6, 18, 14)) / 864e5; return ((d % 29.530588) + 29.530588) % 29.530588 / 29.530588; }
+  /* 28-dic (Carlos: «el cielo despejado podría aprovecharse con alguna nube, está demasiado claro»): nubes sueltas en la cúpula, de un ruido suave sin costuras calculado una sola vez. window.SIN_NUBES = true las quita */
+  function texNubes() { const N = 256, V = new Float32Array(N * N), D = new Uint8Array(N * N * 4); let s = 9; const r = () => (s = s * 16807 % 2147483647) / 2147483647; let am = 1;
+    for (let o = 4; o <= 128; o *= 2) { const L = new Float32Array(o * o).map(r), f = o / N; for (let j = 0; j < N; j++) { const y = j * f, y0 = y | 0, ty = y - y0, wy = ty * ty * (3 - 2 * ty), A = y0 % o * o, B = (y0 + 1) % o * o; for (let i = 0; i < N; i++) { const x = i * f, x0 = x | 0, tx = x - x0, wx = tx * tx * (3 - 2 * tx), x1 = (x0 + 1) % o; V[j * N + i] += am * ((L[A + x0] * (1 - wx) + L[A + x1] * wx) * (1 - wy) + (L[B + x0] * (1 - wx) + L[B + x1] * wx) * wy); } } am *= 0.52; }
+    let a = 1e9, b = -1e9; for (const v of V) { if (v < a) a = v; if (v > b) b = v; } for (let i = 0; i < N * N; i++) { D[i * 4] = D[i * 4 + 1] = D[i * 4 + 2] = (V[i] - a) / (b - a) * 255; D[i * 4 + 3] = 255; }
+    const t = new THREE.DataTexture(D, N, N, THREE.RGBAFormat); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t; }
   function iniciar(o) { E = o; const esc = o.esc;
     /* cúpula */
     const g = new THREE.SphereGeometry(1, 48, 24), m = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false,
-      uniforms: { arriba: { value: C(0x3d7cc9) }, hor: { value: C(0xbcd6ee) }, suelo: { value: C(0x6a7a8a) }, solDir: { value: new THREE.Vector3(0, 1, 0) }, solCol: { value: C(0xfff2cc) }, halo: { value: 1 }, disco: { value: 1 } },
+      uniforms: { arriba: { value: C(0x3d7cc9) }, hor: { value: C(0xbcd6ee) }, suelo: { value: C(0x6a7a8a) }, solDir: { value: new THREE.Vector3(0, 1, 0) }, solCol: { value: C(0xfff2cc) }, halo: { value: 1 }, disco: { value: 1 }, nT: { value: texNubes() }, nK: { value: 0 }, nUmb: { value: 0.6 }, nL: { value: C(0xffffff) }, nS: { value: C(0x9fb0c4) }, nD: { value: new THREE.Vector2(0, 0) } },
       vertexShader: 'varying vec3 vD; void main(){ vD = normalize(position); vec4 p = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * p; gl_Position.z = gl_Position.w * 0.99999; }',
-      fragmentShader: `uniform vec3 arriba, hor, suelo, solDir, solCol; uniform float halo, disco; varying vec3 vD;
+      fragmentShader: `uniform vec3 arriba, hor, suelo, solDir, solCol, nL, nS; uniform float halo, disco, nK, nUmb; uniform sampler2D nT; uniform vec2 nD; varying vec3 vD;
         void main(){ float y = vD.y; vec3 c = y > 0.0 ? mix(hor, arriba, pow(clamp(y, 0.0, 1.0), 0.55)) : mix(hor, suelo, clamp(-y * 4.0, 0.0, 1.0));
           float s = max(dot(normalize(vD), normalize(solDir)), 0.0); c += solCol * (pow(s, 8.0) * 0.35 + pow(s, 64.0) * 0.5) * halo;
-          c = mix(c, vec3(1.0, 0.97, 0.88), smoothstep(0.9993, 0.9997, s) * disco); gl_FragColor = vec4(c, 1.0); }` });
+          c = mix(c, vec3(1.0, 0.97, 0.88), smoothstep(0.9993, 0.9997, s) * disco);
+          if (nK > 0.0 && y > 0.012) { vec2 u = vD.xz / (y + 0.16) * 0.15 + nD, k = solDir.xz * 0.012; float a = texture2D(nT, u).r, b = texture2D(nT, u * 3.7 + 0.31).r, d = a * 0.74 + b * 0.26, m = smoothstep(nUmb, nUmb + 0.13, d);
+            float luz = clamp(0.62 + (d - texture2D(nT, u + k).r * 0.74 - b * 0.26) * 5.0 - (d - nUmb) * 0.9, 0.0, 1.0); m *= smoothstep(0.012, 0.13, y) * nK; c = mix(c, mix(nS, nL, luz), m); }
+          gl_FragColor = vec4(c, 1.0); }` });
     cupula = new THREE.Mesh(g, m); cupula.scale.setScalar(52000); cupula.renderOrder = -100; cupula.frustumCulled = false; cupula.name = 'cielo (cúpula)'; cupula.userData.c5v = 'cielo'; esc.add(cupula);
     /* estrellas: 2.600, más en la franja de la Vía Láctea, de distinto brillo */
     { const N = 2600, P = new Float32Array(N * 3), Cc = new Float32Array(N * 3); let a = 3; const R = () => (a = (a * 16807) % 2147483647) / 2147483647;
@@ -52,6 +60,9 @@ window.CIELO = (function () {
     if (gris) { const g = (t === 'niebla' ? C(0xbfc3c7) : t === 'si' ? C(0x80878f) : C(0x9aa3ad)).multiplyScalar(0.12 + 0.88 * crep); arriba.lerp(g, gris); hor.lerp(g.clone().multiplyScalar(1.08), gris); }
     const U = cupula.material.uniforms, sd = dirDe(el, az); U.arriba.value.copy(arriba); U.hor.value.copy(hor); U.suelo.value.copy(hor.clone().multiplyScalar(0.6)); U.solDir.value.copy(sd);
     U.solCol.value.copy(mezcla(C(0xff7a2e), C(0xfff2cc), dia)); U.halo.value = (1 - gris) * Math.max(0, Math.min(1, (eg + 3) / 4)); U.disco.value = gris > 0.5 ? 0 : Math.max(0, Math.min(1, (eg + 1) / 2));
+    /* nubes: blancas de día, encendidas al amanecer y al atardecer, casi negras de noche; con cielo de nubes, más; con lluvia o niebla ya está cubierto */
+    U.nK.value = window.SIN_NUBES || t === 'si' || t === 'niebla' ? 0 : t === 'nubes' ? 0.8 : 0.9 * (0.25 + 0.75 * crep); U.nUmb.value = t === 'nubes' ? 0.42 : 0.55;
+    U.nL.value.copy(mezcla(mezcla(C(0x1c2438), C(0xffb489), crep), C(0xffffff), dia)); U.nS.value.copy(mezcla(mezcla(C(0x0c111e), C(0x7a5f78), crep), C(0xaebccd), dia)); if (gris) { U.nL.value.lerp(C(0xc4cad1).multiplyScalar(0.12 + 0.88 * crep), 0.6); U.nS.value.lerp(C(0x7e868f).multiplyScalar(0.12 + 0.88 * crep), 0.6); }
     /* luces: sol (blanco de día, naranja al atardecer, nada de noche) y cielo (azul tenue de noche: luz de luna) */
     const fase = faseLuna(f), luzLuna = 0.5 - 0.5 * Math.cos(fase * 2 * Math.PI);
     E.sol.position.copy(sd.clone().multiplyScalar(8000)); E.sol.color.copy(mezcla(C(0xffa060), C(0xfff6e8), dia)); E.sol.intensity = 1.7 * Math.max(0, Math.min(1, (eg + 1) / 8)) * (1 - gris * 0.75);
@@ -63,7 +74,7 @@ window.CIELO = (function () {
     const L = solEn(((hora - fase * 24.84) % 24 + 24) % 24, f); luna.userData.dir = dirDe(L.el, L.az); luna.material.uniforms.fase.value = fase; luna.material.uniforms.op.value = (gris > 0.5 ? 0.15 : 1) * (1 - dia * 0.75);
     C5aviso({ hora, eg: Math.round(eg), fase: Math.round(fase * 100) / 100, tiempo: t }); }
   const C5aviso = o => { if (window.C5) C5.cielo = o; };
-  function paso(dt, camPos) { if (!E) return; actualizarLuz(); const p = camPos || E.cam.position; cupula.position.copy(p); estrellas.position.copy(p);
+  function paso(dt, camPos) { if (!E) return; actualizarLuz(); { const q = cupula.material.uniforms.nD.value; q.x = (q.x + (dt || 0) * 0.0004) % 1; q.y = (q.y + (dt || 0) * 0.00017) % 1; } const p = camPos || E.cam.position; cupula.position.copy(p); estrellas.position.copy(p);
     if (luna.userData.dir) { luna.position.copy(p).addScaledVector(luna.userData.dir, 46000); luna.scale.setScalar(46000 * 0.0095 * 2); luna.lookAt(p); luna.visible = luna.userData.dir.y > -0.05; }
     /* lluvia: gotas alrededor de la cámara */
     const llueve = ajustes.tiempo === 'si';

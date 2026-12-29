@@ -53,28 +53,30 @@ window.TRAB = { n: {}, max: {}, ult: null };
 <script src="recursos/texturas.js?v=N2"></script>
 <script src="recursos/lugares.js?v=N2"></script>
 <script src="recursos/piezas-elegidas.js?v=N3"></script>
+<script src="recursos/siguenza-laminas.js?v=SG1"></script>
 <script src="recursos/ventosilla.js?v=V3"></script>
 <script src="recursos/madrid-singulares.js?v=S2"></script>
 <script src="recursos/hitos.js?v=R76"></script><script src="recursos/hitos-parterres.js?v=2"></script><script src="recursos/calles-unidas.js?v=CU3"></script><script src="recursos/calles-segovia.js?v=CS3"></script>
-<script src="recursos/hitos-motor.js?v=H23ini"></script>
+<script src="recursos/hitos-motor.js?v=H24ver"></script>
 <script src="recursos/sig-monumentos.js?v=S5"></script>
 <script src="recursos/arboles-motor.js?v=A31"></script>
 <script src="recursos/arboles-nuevos.js?v=AN15menus"></script>
 <script src="recursos/decorados.js?v=D9"></script>
-<script src="recursos/cielo-motor.js?v=Q1"></script>
+<script src="recursos/cielo-motor.js?v=NUB1"></script>
 <script src="recursos/aparatos-motor.js?v=B5"></script>
 <script src="recursos/aparato-prueba-motor.js?v=AP8"></script>
 <script src="recursos/gltf-sim.js?v=G1"></script>
 <script src="recursos/ciclista-motor.js?v=G8"></script>
+<script src="recursos/ciclista-real.js?v=CR1"></script>
 <script src="recursos/redondea.js?v=RD2"></script><script src="recursos/animales-motor.js?v=F18"></script>
 <script src="recursos/veh-gen.js?v=VG17"></script>
 <script src="recursos/vehiculos-motor.js?v=T16"></script>
 <script src="recursos/pieles.js?v=P1"></script>
-<script src="prueba/mundo-motor.js?v=M293ini"></script>
+<script src="prueba/mundo-motor.js?v=M299puerto"></script>
 <script src="recursos/monumentos.js?v=N6"></script>
 <script src="recursos/metropolitano.js?v=ME4"></script>
 <script src="recursos/bernabeu.js?v=BE1"></script><script src="recursos/iglesias-gemini.js?v=IG1"></script><script src="recursos/cocheras-metro.js?v=CO1"></script><script src="recursos/principe-pio.js?v=PP2"></script><script src="recursos/palacio-real.js?v=PR1"></script>
-<script src="recursos/riofrio-gemini.js?v=RF1"></script><script src="recursos/granja-gemini.js?v=LG1"></script><script src="recursos/hitos-tapa.js?v=HT4"></script><script src="recursos/madrid-gemini.js?v=MG2"></script><script src="recursos/cibeles-gemini.js?v=CB3"></script><script src="recursos/granvia-gemini.js?v=GV2"></script><script src="recursos/retiro-gemini.js?v=RT1"></script><script src="recursos/segovia.js?v=SG2"></script><script src="recursos/segovia-gemini.js?v=SE4"></script><script src="recursos/segovia-iglesias.js?v=SI2"></script><script src="recursos/segovia-acueducto.js?v=SA3"></script><script src="recursos/segovia-conventos.js?v=SN1"></script><script src="recursos/segovia-estacion.js?v=ES2"></script><script src="recursos/relleno-recorte.js?v=RR1"></script><script src="recursos/segovia-plazamayor.js?v=PM2"></script><script src="recursos/segovia-plazas.js?v=PZ2"></script>
+<script src="recursos/riofrio-gemini.js?v=RF1"></script><script src="recursos/granja-gemini.js?v=LG1"></script><script src="recursos/hitos-tapa.js?v=HT4"></script><script src="recursos/madrid-gemini.js?v=MG2"></script><script src="recursos/madrid-extras.js?v=MX1"></script><script src="recursos/teleferico.js?v=TF2"></script><script src="recursos/siguenza-plaza.js?v=SP1"></script><script src="recursos/sol-laminas.js?v=SO1"></script><script src="recursos/navacerrada-laminas.js?v=NV1"></script><script src="recursos/rocas-sierra.js?v=RS4"></script><script src="recursos/cibeles-gemini.js?v=CB3"></script><script src="recursos/granvia-gemini.js?v=GV2"></script><script src="recursos/retiro-gemini.js?v=RT1"></script><script src="recursos/segovia.js?v=SG2"></script><script src="recursos/segovia-gemini.js?v=SE4"></script><script src="recursos/segovia-iglesias.js?v=SI2"></script><script src="recursos/segovia-acueducto.js?v=SA4"></script><script src="recursos/segovia-conventos.js?v=SN1"></script><script src="recursos/segovia-estacion.js?v=ES2"></script><script src="recursos/relleno-recorte.js?v=RR1"></script><script src="recursos/segovia-plazamayor.js?v=PM2"></script><script src="recursos/segovia-plazas.js?v=PZ2"></script>
 <script src="recursos/peso-app.js?v=P1"></script>
 <script src="recursos/peso-menu-motor.js?v=PM1"></script>
 <script src="recursos/rodar-motor.js?v=RM23dic"></script>
@@ -83,7 +85,7 @@ window.TRAB = { n: {}, max: {}, ult: null };
 <script src="recursos/narrador-motor.js?v=N11"></script>
 <script src="recursos/cultivos.js?v=CU4"></script>
 <script src="recursos/sitios-gen.js?v=SI1"></script>
-<script src="recursos/singulares-motor.js?v=SG9"></script>
+<script src="recursos/singulares-motor.js?v=SG10"></script>
 <script src="recursos/sitios-cartel-motor.js?v=SC1"></script>
 <script src="recursos/senales-motor.js?v=SE6"></script>
 <script src="recursos/hojas-motor.js?v=HO1"></script>
@@ -619,13 +621,15 @@ window.TRAB = { n: {}, max: {}, ult: null };
   /* ===== CIRCUITOS (Carlos, 4-dic: «circuitos de ciclocross en Vicálvaro, Cerro Almodóvar, Prádena; en Madrid el Critérium… como pistas para tenerlas en el catálogo») ===== */
   const CIRC = { lista: null, activo: false, hechos: new Map() }; window.CIRC = CIRC;
   const COLPISTA = { 4: 0xa07a4e, 1: 0x4a5058, 6: 0x8d8a86, 0: 0xa8443a };
+  let TIECX = null; function texTierraCX() { if (TIECX) return TIECX; const u = window.RECURSOS_SIM && RECURSOS_SIM.texturas && RECURSOS_SIM.texturas.tierra; if (!u) return null; TIECX = new THREE.TextureLoader().load(u); TIECX.wrapS = TIECX.wrapT = THREE.RepeatWrapping; TIECX.colorSpace = THREE.SRGBColorSpace; TIECX.anisotropy = 8; return TIECX; }
   function hacerPista(ci) { const c = CIRC.lista[ci]; let P = c.p; try { P = ajustarAlturas(c.p.map(q => q.slice())); } catch (e) {} const grupo = new THREE.Group(); grupo.name = 'pista ' + c.nombre; grupo.userData.c5v = 'queda';
-    let k = 1; while (k < P.length) { if (!(P[k][4] && P[k - 1][4])) { k++; continue; } const a = k - 1, f = P[k][3]; let b = k; while (b + 1 < P.length && P[b + 1][4] && P[b + 1][3] === f) b++;
-      const w = f === 4 ? 1.2 : 1.7,   /* 5-dic: pistas asfaltadas de los circuitos más estrechas (salían como losas grises) */ pos = [], idx = []; for (let j = a; j <= b; j++) { let jo = j, jq = j; while (jo > a && Math.hypot(P[jo][0] - P[j][0], P[jo][1] - P[j][1]) < 2.5) jo--; while (jq < b && Math.hypot(P[jq][0] - P[j][0], P[jq][1] - P[j][1]) < 2.5) jq++;   /* 5-dic: dirección con puntos a 2,5 m (antes, con puntos pegados, la cinta salía con picos y solapas) */
+    /* 28-dic (Carlos: «en los senderos del Retiro sale ese marrón sólido sin textura»): donde el circuito va por un camino o una calle que ya se dibuja con el mismo firme, no se pinta otra cinta encima; donde va campo a través, con la foto de la tierra */
+    const yaHay = q => { try { const c = C5.carreteraCerca && C5.carreteraCerca(q[0], q[1], true); return !!c && c.d < c.w * 0.75 && (q[3] === 4 ? c.sup === 2 || c.sup === 4 : c.sup === 1 || c.sup === 3); } catch (e) { return false; } }, TAPA = P.map(yaHay); let k = 1; while (k < P.length) { if (!(P[k][4] && P[k - 1][4]) || (TAPA[k] && TAPA[k - 1])) { k++; continue; } const a = k - 1, f = P[k][3]; let b = k; while (b + 1 < P.length && P[b + 1][4] && P[b + 1][3] === f && !(TAPA[b + 1] && TAPA[b])) b++;
+      const w = f === 4 ? 1.2 : 1.7,   /* 5-dic: pistas asfaltadas de los circuitos más estrechas (salían como losas grises) */ pos = [], uvs = [], idx = []; let sA = 0; for (let j = a; j <= b; j++) { if (j > a) sA += Math.hypot(P[j][0] - P[j - 1][0], P[j][1] - P[j - 1][1]); uvs.push(-w / 6, sA / 6, w / 6, sA / 6); let jo = j, jq = j; while (jo > a && Math.hypot(P[jo][0] - P[j][0], P[jo][1] - P[j][1]) < 2.5) jo--; while (jq < b && Math.hypot(P[jq][0] - P[j][0], P[jq][1] - P[j][1]) < 2.5) jq++;   /* 5-dic: dirección con puntos a 2,5 m (antes, con puntos pegados, la cinta salía con picos y solapas) */
         const q = P[jq], o = P[jo], tx = q[0] - o[0], ty = q[1] - o[1], l = Math.hypot(tx, ty) || 1, nx = -ty / l * w, ny = tx / l * w;
         pos.push(P[j][0] + nx, P[j][2] + 0.03, -(P[j][1] + ny), P[j][0] - nx, P[j][2] + 0.03, -(P[j][1] - ny)); if (j > a) { const i = (j - a - 1) * 2; idx.push(i, i + 1, i + 2, i + 1, i + 3, i + 2); } }
-      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
-      grupo.add(new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: COLPISTA[f] || 0xa07a4e, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -6 }))); k = b + 1; }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2)); g.setIndex(idx); g.computeVertexNormals();
+      const mT = f === 4 ? texTierraCX() : null; grupo.add(new THREE.Mesh(g, new THREE.MeshLambertMaterial({ map: mT, color: mT ? 0xe2e2e2 : COLPISTA[f] || 0xa07a4e, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -6 }))); k = b + 1; }
     esc.add(grupo); return grupo; }
   fetch('terreno/circuitos-motor.json?v=24dic-seg1').then(r => r.json()).then(L => { CIRC.lista = L;
     }).catch(() => {});
@@ -1412,9 +1416,9 @@ header .sz-logo{white-space:nowrap}.sz-volver{white-space:nowrap}.sz-logo{font:8
   const NOMCAM = ['Cámara 1: detrás', 'Cámara 2: de lado', 'Cámara 3: de frente', 'Cámara 4: dron', 'Cámara 5: ojos', 'Cámara 6: cenital'];
   const AJC = (() => { try { return JSON.parse(localStorage.getItem('motor-camaras') || 'null') || { modo: 0, aj: {} }; } catch (e) { return { modo: 0, aj: {} }; } })();
   function guardarCam() { AJC.modo = VISTA.modo; AJC.aj[VISTA.modo] = { dist: VISTA.dist, giro: VISTA.giro, incl: VISTA.incl || 0 }; try { localStorage.setItem('motor-camaras', JSON.stringify(AJC)); } catch (e) {} }
-  function ponerCamara(m, normal) { guardarCam(); VISTA.modo = m; const a = null;   /* 9-dic (Carlos: «la transición entre zooms es muy lenta, al cambiar de vista se debería cambiar a la posición normal de ese zoom»): cada cámara entra con su zoom y giro normales y de golpe, sin deslizarse */ VISTA.dist = a ? a.dist : 1; VISTA.giro = a ? a.giro : 0; VISTA.incl = a ? a.incl : 0; VS.dron = null; VS.dp = null; if (m === 3) { VISTA.giro = 0; VISTA.incl = 0; VS.giro = 0; VS.incl = 0; }   /* 6-dic (Carlos): al activar el dron, siempre con el corredor en el centro; luego él la mueve */ VS.dist = VISTA.dist; VS.giro = 0; VS.incl = 0; camPos = null; camMira = null; guardarCam(); aviso(NOMCAM[m]); }
+  function ponerCamara(m, normal) { guardarCam(); VISTA.modo = m; const a = null;   /* 9-dic (Carlos: «la transición entre zooms es muy lenta, al cambiar de vista se debería cambiar a la posición normal de ese zoom»): cada cámara entra con su zoom y giro normales y de golpe, sin deslizarse */ VISTA.dist = a ? a.dist : 1; VISTA.giro = a ? a.giro : 0; VISTA.incl = a ? a.incl : 0; VS.dron = null; VS.dp = null; VS.dth = null; if (m === 3) { VISTA.giro = 0; VISTA.incl = 0; VS.giro = 0; VS.incl = 0; }   /* 6-dic (Carlos): al activar el dron, siempre con el corredor en el centro; luego él la mueve */ VS.dist = VISTA.dist; VS.giro = 0; VS.incl = 0; camPos = null; camMira = null; guardarCam(); aviso(NOMCAM[m]); }
   /* 6-dic (Carlos: «que empiece siempre con la cámara 1 y detrás del corredor con el zoom por defecto»): al abrir y al empezar a rodar, cámara 1, detrás y zoom normal */
-  function camaraInicial() { VISTA.modo = 0; VISTA.dist = 1; VISTA.giro = 0; VISTA.incl = 0; VS.giro = 0; VS.dron = null; VS.dp = null; }
+  function camaraInicial() { VISTA.modo = 0; VISTA.dist = 1; VISTA.giro = 0; VISTA.incl = 0; VS.giro = 0; VS.dron = null; VS.dp = null; VS.dth = null; }
   setTimeout(() => { try { camaraInicial(); } catch (e) {} }, 0);
   const aviso = t => { try { avisoVuelta(t); } catch (e) {} }; window.GRUPO_AVISO = aviso;   /* 10-dic: los avisos del motor de grupo, en pantalla */
   addEventListener('keydown', ev => { if (!rodando || !window.GRUPO || !GRUPO.conBots()) return; if (false) {} else if ((ev.key === 'J' || ev.key === 'j') && ev.shiftKey) { GRUPO.relevos(); ev.preventDefault(); } else if ((ev.key === 'J' || ev.key === 'j') && !ev.ctrlKey && !ev.altKey) { if (GRUPO.turnoMio && GRUPO.turnoMio()) GRUPO.pasar(); else aviso('Relevos: Mayús+J (o 2 s el 1B izq.) para pedirlos'); ev.preventDefault(); } else if (GRUPO.orden && GRUPO.hayEquipo() && ['0', '7', '8', '9', 'x', 'X'].includes(ev.key) && !ev.ctrlKey && !ev.altKey) { GRUPO.orden({ '0': 'tren', '7': 'venid', '8': 'tirad', '9': 'esperadme', x: 'libres', X: 'libres' }[ev.key]); ev.preventDefault(); ev.stopImmediatePropagation(); } });   /* 10-dic: órdenes a tu equipo, 7 venid, 8 tirad, 9 esperadme, X libres y 0 tren (Carlos: el 6 es la cámara cenital, no se pisa) */
@@ -1462,6 +1466,7 @@ header .sz-logo{white-space:nowrap}.sz-volver{white-space:nowrap}.sz-logo{font:8
     ['Tiempo', [['no', 'Despejado'], ['nubes', 'Nubes'], ['niebla', 'Niebla'], ['si', 'Lluvia']], PTD.tiempo, v => { PTD.tiempo = v; aplicarCuando(); }],
     ['Época', [['hoy', 'Hoy'], ['primavera', 'Primavera'], ['verano', 'Verano'], ['otono', 'Otoño'], ['invierno', 'Invierno']], PTD.epoca, v => { PTD.epoca = v; aplicarCuando(); }],
     ['Calidad', [['alta', 'Alta'], ['media', 'Media · 80 % de resolución'], ['baja', 'Baja · 60 % de resolución']], CALIDAD.v, v => ponerCalidad(v)],   /* 14-dic (Carlos: «GPU al 96 % todo el rato… empieza a ir a saltos»): selector de calidad */
+    ['Ciclista', [['nuevo', 'Nuevo'], ['clasico', 'Clásico']], (window.CICLISTA_REAL && CICLISTA_REAL.modo) || 'clasico', v => { if (window.CICLISTA_REAL) CICLISTA_REAL.estilo(v); }],   /* 29-dic (Carlos: «dejar al viejo como opción gráfica») */
     ['Webcam', [['no', 'Apagada'], ['si', '📷 Encendida']], window.GRABAR_SIM && GRABAR_SIM.camaraOn() ? 'si' : 'no', v => { if (window.GRABAR_SIM && (v === 'si') !== GRABAR_SIM.camaraOn()) GRABAR_SIM.alternarCamara(); }],   /* 12-dic: como el menú TV del diseño */
     ['Grabar', [['no', 'Parado'], ['si', '⏺ Grabando']], window.GRABAR_SIM && GRABAR_SIM.grabando() ? 'si' : 'no', v => { if (window.GRABAR_SIM && (v === 'si') !== GRABAR_SIM.grabando()) GRABAR_SIM.grabar(false); }],
     ['Pedaleo', [['bici', '🚴 Con la bici'], [100, 'Solo 100 W'], [150, 'Solo 150 W'], [200, 'Solo 200 W'], [250, 'Solo 250 W']], window.AUTO_PEDAL && AUTO_PEDAL.on ? AUTO_PEDAL.w : 'bici', v => { const A_ = window.AUTO_PEDAL; if (!A_) return; if (v === 'bici') { A_.on = false; if (!(APARATOS.potenciaViva && APARATOS.potenciaViva())) Rodar.pedalea = false; } else { A_.on = true; A_.w = +v; } }]].concat(window.GRUPO && rodando && GRUPO.conBots() ? [['Relevos', [['no', 'No'], ['si', 'Conmigo']], GRUPO.carrera && GRUPO.carrera.relevosYo ? 'si' : 'no', v => { const on = !!(GRUPO.carrera && GRUPO.carrera.relevosYo); if ((v === 'si') !== on) GRUPO.relevos(); }]] : []);   /* 10-dic: «Relevos conmigo» en el menú Y, como el viejo (con bots) */   /* 9-dic: pedalear solo */
@@ -1473,9 +1478,9 @@ header .sz-logo{white-space:nowrap}.sz-volver{white-space:nowrap}.sz-logo{font:8
     const completa = ['Pantalla completa', [['no', 'No'], ['si', 'Sí']], document.fullscreenElement ? 'si' : 'no', v => { if ((v === 'si') !== !!document.fullscreenElement) { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(() => {}); } }];
     const pausa = ['Pausa', [['no', 'Rodando'], ['si', '⏸ En pausa']], VISTA.pausa ? 'si' : 'no', v => { VISTA.pausa = v === 'si'; }];
     const acc = (t, fn) => [t, null, null, fn];
-    return [['App', 'calidad y ventanas', [F['Calidad'], ritmo, completa, acc('Recolocar ventanas', () => { try { recolocarVentanas(); } catch (e) {} })]],
+    return [['App', 'calidad y ventanas', [F['Calidad'], F['Ciclista'], ritmo, completa, acc('Recolocar ventanas', () => { try { recolocarVentanas(); } catch (e) {} })]],
       ['TV', 'narradores, webcam y grabar', [narra, voz, F['Webcam'], F['Grabar']]],
-      ['Actividad', 'pausa, pedaleo, terminar', [pausa, F['Pedaleo'], ...(F['Relevos'] ? [F['Relevos']] : []), acc('Terminar la salida', () => { cerrarMenu(); try { pedirSalir(); } catch (e) {} })]],
+      ['Actividad', 'pausa, pedaleo, terminar', [pausa, F['Pedaleo'], ...(F['Relevos'] ? [F['Relevos']] : []), ...(window.POTENCIAS_SIM ? [['Mejores potencias', [['carrera', 'En las carreras'], ['siempre', 'Siempre'], ['no', 'Nunca']], POTENCIAS_SIM.modo(), v => POTENCIAS_SIM.poner(v)]] : []), acc('Terminar la salida', () => { cerrarMenu(); try { pedirSalir(); } catch (e) {} })]],
       ['Mundo', 'cámara, hora, tiempo, época', [F['Cámara'], F['Hora'], F['Tiempo'], F['Época']]]].map(g => [g[0], g[1], g[2].filter(Boolean)]); }
   /* 15-dic (Carlos: «ese menú lo quiero como salía en la vieja… usa la plantilla que tenía antes la app»): el menú Y es la plantilla del viejo (index-mundo, #menuR, v177/v301) copiada:
      mismos estilos, grupos numerados a la izquierda, panel de filas con secciones e interruptores, pie con las teclas y recuadro de vatios y km. Fondo opaco: no se ve nada detrás.
@@ -1892,10 +1897,8 @@ header .sz-logo{white-space:nowrap}.sz-volver{white-space:nowrap}.sz-logo{font:8
           else if (m === 2) { const d = 7 * D; pos = V3(p.x + fx * d, p.y + fy * d, p.z + 1.6 + pend * d); mira = V3(p.x, p.y, p.z + 1.0); suave = 8; }
           else if (m === 3) {   /* 6-dic (Carlos: «la cámara de dron debería seguir al corredor pero sin girar con la carretera de forma brusca… va alta y enfocando al corredor… luego las flechas mueven la cámara, no el dron»):
                el dron va «atado» al corredor a 25 m: si la carretera gira, sigue en línea recta y se recoloca poco a poco; mira siempre al corredor; las flechas giran (← →) e inclinan (↑ ↓) la cámara, no el dron */
-            const d = 25 * D; if (!VS.dp || Math.hypot(p.x - VS.dp.x, p.y - VS.dp.y) > 600) VS.dp = { x: p.x - Math.cos(VS.rumbo) * d, y: p.y - Math.sin(VS.rumbo) * d };
-            { const vx = p.x - VS.dp.x, vy = p.y - VS.dp.y, L = Math.hypot(vx, vy) || 1, k = (L - d) * Math.min(1, dt * 2.0); VS.dp.x += vx / L * k; VS.dp.y += vy / L * k; }
-            /* 12-dic (Carlos: «con la cámara de dron a veces no se ve a los corredores; en lugar de ir encima debería ir por detrás cuando mira hacia delante… y estar delante cuando se mire hacia detrás»):
-               al girar (← →) el dron da la vuelta alrededor del ciclista en vez de girar sobre sí mismo: siempre queda al otro lado de hacia donde mira, más bajo (22 m) y mirando un poco por delante de él */
+            /* 28-dic (Carlos: «el dron un poco en tirones, al subir por la Castellana»): la correa medía la distancia en cada imagen y la cámara perseguía a la bici con retraso; con imágenes de distinta duración ese retraso bailaba. Ahora el dron va a distancia fija y sólo gira poco a poco hacia el rumbo (~1,5 s), pegado a la bici dibujada */
+            const d = 25 * D; if (VS.dth == null) VS.dth = VS.rumbo; { let q = VS.camR - VS.dth; while (q > Math.PI) q -= 2 * Math.PI; while (q < -Math.PI) q += 2 * Math.PI; VS.dth += q * (1 - Math.exp(-dt * 0.7)); } VS.dp = { x: p.x - Math.cos(VS.dth) * d, y: p.y - Math.sin(VS.dth) * d };
             const bx = VS.dp.x - p.x, by = VS.dp.y - p.y, gg = VS.giro, cg = Math.cos(gg), sg = Math.sin(gg), ox = bx * cg - by * sg, oy = bx * sg + by * cg, Lo = Math.hypot(ox, oy) || 1;
             pos = V3(p.x + ox, p.y + oy, p.z + 22 * D); mira = V3(p.x - ox / Lo * 8, p.y - oy / Lo * 8, p.z + 1); suave = 10; }
           else if (m === 4) { const bal = Math.sin(performance.now() / 1000 * Math.PI * 1.5) * 0.03 * (Rodar.pedalea ? 1 : 0); pos = V3(p.x + fx * 0.3 + rx * bal, p.y + fy * 0.3 + ry * bal, p.z + 1.6); mira = V3(p.x + fx * 20, p.y + fy * 20, p.z + 1.4 + pend * 20); suave = 20; }
@@ -1908,7 +1911,7 @@ header .sz-logo{white-space:nowrap}.sz-volver{white-space:nowrap}.sz-logo{font:8
           /* 10-dic (registro y vídeo de Carlos en Sepúlveda, cámara lateral a 50 km/h: el ciclista iba de un lado a otro de la pantalla imagen a imagen, con la cámara casi sin girar;
              la bici avanza sin brincos —medido—, lo que oscilaba era la cámara persiguiéndola con límite de paso y «pegarse/soltarse»): de lado y de frente, la cámara va FIJA a la bici
              en cada imagen (posición y mirada relativas a la bici dibujada); sólo su orientación sigue el rumbo suavizado. En la media vuelta, como antes */
-          if ((m === 1 || m === 2) && !VUELTA) { const bx = bici.position.x, by = -bici.position.z, bz = bici.position.y - 0.035, dx = bx - p.x, dy = by - p.y, dz = bz - p.z;
+          if ((m === 1 || m === 2 || m === 3) && !VUELTA) { const bx = bici.position.x, by = -bici.position.z, bz = bici.position.y - 0.035, dx = bx - p.x, dy = by - p.y, dz = bz - p.z;
             camPos = pos.clone(); camPos.x += dx; camPos.z -= dy; camPos.y += dz; camMira = mira.clone(); camMira.x += dx; camMira.z -= dy; camMira.y += dz;  cam.position.copy(camPos); cam.up.set(0, 1, 0); cam.lookAt(camMira); }
           VS.incl = (VS.incl || 0) + ((VISTA.incl || 0) - (VS.incl || 0)) * Math.min(1, dt * 4); if (VS.incl && m !== 5) cam.rotateX(VS.incl);
           bici.visible = m !== 4; }
@@ -2041,7 +2044,7 @@ header .sz-logo{white-space:nowrap}.sz-volver{white-space:nowrap}.sz-logo{font:8
 </script>
 <script src="recursos/catalogo.js?v=C2"></script>
 <script src="recursos/sectores-motor.js?v=SM6"></script>
-<script src="recursos/hud-motor.js?v=H27cad"></script><script src="recursos/bici-aviso-motor.js?v=BA1"></script>
+<script src="recursos/hud-motor.js?v=H27cad"></script><script src="recursos/potencias-motor.js?v=PT1"></script><script src="recursos/bici-aviso-motor.js?v=BA1"></script>
 <script src="recursos/grabar-motor.js?v=GB2"></script>
 <script src="recursos/resumen-motor.js?v=RS6"></script>
 <style>

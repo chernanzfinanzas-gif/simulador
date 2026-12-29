@@ -63,6 +63,8 @@ window.SINGULARES = (function () {
     const g = new THREE.Group(); g.name = 'singular ' + o.n; g.position.set(p[0], p[2] - 0.1, -p[1]); g.rotation.y = hsh(o.xy[0] * 3, o.xy[1]) * 6.283; g.scale.setScalar(esc);
     for (const q of L) { const m = new THREE.Mesh(q.geo, q.mat || q.src); m.matrixAutoUpdate = false; m.matrix.copy(MV); m.castShadow = m.receiveShadow = true; g.add(m); }
     G.add(g); PUESTOS.set(o, { g, k, b: B ? B.g : null, rp, B, t: performance.now(), mov: 0 }); return true; }
+  /* 29-dic P161 (el árbol de tronco gigante en mitad de la Puerta del Sol): en el centro de Madrid los sitios son plazas, palacios y puentes hechos a mano; ni árbol centenario ni pieza genérica. SINGULARES_MADRID = true: como antes */
+  const enCiudad = o => !window.SINGULARES_MADRID && Math.hypot(o.xy[0] - 45052, o.xy[1] - 44335) < 4200;
   function paso() { try {
       if (!window.C5 || !C5.guia || !window.v3 || !v3.escena || !C5.sueloVis) return; if (!G) { G = new THREE.Group(); G.name = 'árboles singulares'; v3.escena.add(G); }
       if (window.SINGULARES_OFF) { G.visible = false; return; } G.visible = true;
@@ -72,7 +74,7 @@ window.SINGULARES = (function () {
       if (!window.SINGULARES_SIN_REPASO) for (const [o, v] of PUESTOS) { const x = v.g.position.x, y = -v.g.position.z; let cs = false; try { cs = !!(C5.casaEn && C5.casaEn(x, y)); } catch (e2) {} if (cs && !v.casa) { v.casa = 1; G.remove(v.g); if (v.b) G.remove(v.b); PUESTOS.delete(o); continue; } let z = posa(x, y); if (window.SINGULARES_PIE !== false && v.rp) { const A = asiento(x, y, v.rp); if (A) { z = A.z; const ah = performance.now();
             if (A.mx - A.mn > 0.6 && v.mov < 3 && ah - v.t > 6000) { v.t = ah; v.mov++; const p2 = sitio(o, v.B, v.rp); if (p2 && p2[3] != null && p2[3] < (A.mx - A.mn) - 0.25 && Math.hypot(p2[0] - x, p2[1] - y) > 1) { v.g.position.set(p2[0], p2[2] - 0.1, -p2[1]); continue; } } } }
           if (z != null && z === z && Math.abs(v.g.position.y - (z - 0.1)) > 0.12) v.g.position.y = z - 0.1; if (v.b) { const zb2 = posa(v.b.position.x, -v.b.position.z); if (zb2 != null && zb2 === zb2 && Math.abs(v.b.position.y - (zb2 - 0.3)) > 0.12) v.b.position.y = zb2 - 0.3; } }
-      let n = 0; for (const o of C5.guia) { if (o.t !== 'singular' && o.t !== 'fuente') continue; if (PUESTOS.has(o)) continue; if (Math.abs(o.xy[0] - X) > PON || Math.abs(o.xy[1] - Y) > PON || Math.hypot(o.xy[0] - X, o.xy[1] - Y) > PON) continue;
+      let n = 0; for (const o of C5.guia) { if (o.t !== 'singular' && o.t !== 'fuente') continue; if (PUESTOS.has(o) || enCiudad(o)) continue; if (Math.abs(o.xy[0] - X) > PON || Math.abs(o.xy[1] - Y) > PON || Math.hypot(o.xy[0] - X, o.xy[1] - Y) > PON) continue;
         if (poner(o)) { n++; if (n >= 2) break; } }
       SINGULARES.estado = { puestos: PUESTOS.size, nombres: [...PUESTOS.keys()].map(o => o.n + ' (' + PUESTOS.get(o).k + (PUESTOS.get(o).b ? ' + edificio' : '') + ')').slice(0, 8) };
     } catch (e) { SINGULARES.error = String(e).slice(0, 200); } }
