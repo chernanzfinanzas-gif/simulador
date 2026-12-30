@@ -28,10 +28,24 @@ window.Rodar = (function () {
 
   R.salirDesde = function (X, Y) { if (!preparar()) return false; let mejor = null, bd = 1e9;
     for (const t of ARI) for (let k = 0; k < t.P.length; k += 3) { const d = Math.hypot(t.P[k][0] - X, t.P[k][1] - Y); if (d < bd) { bd = d; mejor = [t, t.D[k]]; } }
-    if (!mejor) return false; e = mejor[0]; s = mejor[1]; dir = 1; R.v = 0; R.km = 0; R.listo = true; R.distanciaSalida = Math.round(bd); return true; };
+    if (!mejor) return false; cola = []; e = mejor[0]; s = mejor[1]; dir = 1; R.v = 0; R.km = 0; R.listo = true; R.distanciaSalida = Math.round(bd); return true; };
 
   /* salidas posibles al llegar al final del tramo actual (sin dar la vuelta, salvo calle sin salida) */
-  function opciones() { return opcionesDe(e, dir); }
+  let cola = [];   /* 30-dic P196: tramos cortos ya decididos en un cruce doble */
+  function opciones() { if (cola.length) { const o = opcionesDe(e, dir).find(z => z.t === cola[0].t && z.fin === cola[0].fin); if (o) return [o]; cola = []; } return opcionesJuntas(e, dir); }
+  /* 30-dic P196 (Carlos, junto a la base de San Pedro: «en este cruce no salen todas las opciones; pasó algo así en Vicálvaro»): dos cruces a menos de 25 m se preguntan como uno solo, con todas las salidas.
+     Cada salida lleva en «antes» los tramos cortos que hay que pasar para llegar a ella. Rodar.JUNTAR_CRUCES = 0: como antes */
+  R.JUNTAR_CRUCES = 25;
+  function opcionesJuntas(e, dir) { const O = opcionesDe(e, dir), M = R.JUNTAR_CRUCES; if (!M || O.length < 2) return O; const n0 = String(dir > 0 ? e.b : e.a), fin0 = dir > 0 ? 1 : 0, otro = o => String(o.fin === 0 ? o.t.b : o.t.a), corto = o => o.t.L <= M && otro(o) !== n0 && (ADJ.get(otro(o)) || []).length > 2;
+    if (!O.some(corto)) return O; const visto = new Map([[n0, { d: 0, via: [] }]]), porVer = [n0], S = [];
+    while (porVer.length) { porVer.sort((a, b) => visto.get(a).d - visto.get(b).d); const n = porVer.shift(), V = visto.get(n); if (V.hecho) continue; V.hecho = true;
+      for (const o of ADJ.get(n) || []) { const m = otro(o), d = V.d + o.t.L; if (o.t.L > M || d > M || m === n || (ADJ.get(m) || []).length < 3) continue; const W = visto.get(m); if (!W || (!W.hecho && d < W.d)) { visto.set(m, { d, via: V.via.concat([{ t: o.t, fin: o.fin }]) }); porVer.push(m); } } }
+    const llegada = rumboSalida(e, fin0) + Math.PI;
+    for (const [n, V] of visto) for (const o of ADJ.get(n) || []) { if (o.t === e && o.fin === fin0) continue; if (visto.has(otro(o)) && o.t.L <= 2 * M) continue; let g = rumboSalida(o.t, o.fin) - llegada; while (g > Math.PI) g -= 2 * Math.PI; while (g < -Math.PI) g += 2 * Math.PI; S.push({ t: o.t, fin: o.fin, giro: g, antes: V.via }); }
+    if (S.length < 2) return O; S.sort((p, q) => q.giro - p.giro); for (const o of S) { const gd = o.giro * 180 / Math.PI; o.texto = Math.abs(gd) < 25 ? 'Recto' : gd > 0 ? (gd > 110 ? 'Cerrada a la izquierda' : 'Izquierda') : (gd < -110 ? 'Cerrada a la derecha' : 'Derecha'); o.nombre = o.t.n; } return S; }
+  const pasosDe = o => (o.antes || []).concat([{ t: o.t, fin: o.fin }]);
+  /* los tramos que vienen, según lo elegido (o lo más recto) en el próximo cruce */ const rutaElegida = () => { if (!e) return []; if (cola.length) return cola.slice(); const O = opciones(); return O.length ? pasosDe(O[R.eleccionHecha ? Math.min(O.length - 1, R.eleccion) : R.recto(O)]) : []; };
+  /* para el cartel de la carretera: las salidas juntas de quien llega a un cruce doble por el tramo i (null si el cruce es normal) */ R.salidas = (i, fin) => { if (!preparar()) return null; const t = ARI.find(q => q.i === i); if (!t) return null; const O = opcionesJuntas(t, fin === 0 ? -1 : 1); return O.some(o => o.antes && o.antes.length) ? O : null; };
   function opcionesDe(e, dir) { const nudo = String(dir > 0 ? e.b : e.a), L = ADJ.get(nudo) || [], llegada = dir > 0 ? rumboSalida(e, 1) + Math.PI : rumboSalida(e, 0) + Math.PI;
     let O = L.filter(o => !(o.t === e && o.fin === (dir > 0 ? 1 : 0))).map(o => { let g = rumboSalida(o.t, o.fin) - llegada; while (g > Math.PI) g -= 2 * Math.PI; while (g < -Math.PI) g += 2 * Math.PI; return { t: o.t, fin: o.fin, giro: g }; });
     if (!O.length) O = L.map(o => ({ t: o.t, fin: o.fin, giro: Math.PI }));   /* calle sin salida: media vuelta */
@@ -61,18 +75,18 @@ window.Rodar = (function () {
     while (avance > 0) { const resta = dir > 0 ? e.L - s : s; if (avance < resta) { s += dir * avance; avance = 0; break; }
       avance -= resta; const O = opciones(); if (!O.length) { s = dir > 0 ? e.L : 0; avance = 0; break; }
       const k = eleccionForzada != null ? Math.min(O.length - 1, eleccionForzada) : (R.eleccionHecha ? Math.min(O.length - 1, R.eleccion) : R.recto(O)), o = O[k];
-      if (O.length > 1) R.cruces++; e = o.t; dir = o.fin === 0 ? 1 : -1; s = o.fin === 0 ? 0 : e.L; R.eleccionHecha = false; }
+      if (O.length > 1) R.cruces++; const Q = cola.length ? cola : pasosDe(o), q0 = Q[0]; cola = Q.slice(1); e = q0.t; dir = q0.fin === 0 ? 1 : -1; s = q0.fin === 0 ? 0 : e.L; R.eleccionHecha = false; }
     const p = punto(e, s); R.pos = p; R.rumbo = Math.atan2(dir * p.dy, dir * p.dx); R.tramo = e.n; R.aFinal = dir > 0 ? e.L - s : s; return p; };
   /* elegir salida en el próximo cruce (← →) */
   R.elegir = function (paso) { const O = opciones(); if (O.length < 2) return; if (!R.eleccionHecha) { R.eleccion = R.recto(O); R.eleccionHecha = true; } R.eleccion = Math.max(0, Math.min(O.length - 1, R.eleccion + paso)); };
   /* 10-dic (Carlos: «sin mapa, ni perfil»): rodando libre sin recorrido, lo que viene por delante (recto en los cruces, o lo elegido en el próximo)
      y las carreteras de alrededor para el mapa pequeño del panel */
-  R.adelante = function (L) { if (!e) return null; let t = e, ss = s, dr = dir, d = 0, primero = true, sig = 0; const out = [];
+  R.adelante = function (L) { if (!e) return null; let t = e, ss = s, dr = dir, d = 0, sig = 0; const out = [], RE_ = rutaElegida();
     const zv = (t_, x) => { const kz = claveZ('_zv'); if (!t_[kz]) pendVieja(t_, 0, 1); const Z = t_[kz], n = Z.length, f = Math.max(0, Math.min(n - 1, x / 10)), i = Math.floor(f), j = Math.min(n - 1, i + 1); return Z[i] + (Z[j] - Z[i]) * (f - i); };
     for (let g = 0; g < 60; g++) { const resta = dr > 0 ? t.L - ss : ss;
       while (sig <= L && sig - d <= resta) { const x = ss + dr * (sig - d), p = punto(t, x); out.push({ d: sig, x: p.x, y: p.y, z: zv(t, x) }); sig += 10; }
       d += resta; if (sig > L) break; const O = opcionesDe(t, dr); if (!O.length) break;
-      const o = O[primero && R.eleccionHecha ? Math.min(O.length - 1, R.eleccion) : R.recto(O)]; primero = false; t = o.t; dr = o.fin === 0 ? 1 : -1; ss = o.fin === 0 ? 0 : t.L; }
+      const q_ = RE_.shift(), o = (q_ && O.find(z => z.t === q_.t && z.fin === q_.fin)) || O[R.recto(O)]; t = o.t; dr = o.fin === 0 ? 1 : -1; ss = o.fin === 0 ? 0 : t.L; }
     return out; };
   let cercaC = null;
   R.carreterasCerca = function (X, Y, rad) { if (!preparar()) return []; const kx = Math.round(X / 250), ky = Math.round(Y / 250); if (cercaC && cercaC.kx === kx && cercaC.ky === ky && cercaC.rad === rad) return cercaC.v;
@@ -82,8 +96,8 @@ window.Rodar = (function () {
   R.zSuave = function () { if (!e) return null; const k5 = claveZ('_z5'); let Z = e[k5]; if (!Z) { const L = Math.max(10, e.L || 10), n = Math.floor(L / 10) + 1, zb = []; for (let k = 0; k < n; k++) zb.push(punto(e, Math.min(L, k * 10)).z);
       Z = []; for (let k = 0; k < n; k++) Z.push(mediaZ(zb, k, 5)); e[k5] = Z; }
     const n = Z.length, f = Math.max(0, Math.min(n - 1, s / 10)), i = Math.floor(f), j = Math.min(n - 1, i + 1); return Z[i] + (Z[j] - Z[i]) * (f - i); };
-  R.estado = () => ({ e, s, dir }); const RED_ = { punto, opciones: opcionesDe, estado: R.estado }; R.red = () => preparar() ? RED_ : null; /* P194: para ciclistas-libres.js */
+  R.estado = () => ({ e, s, dir }); const RED_ = { punto, opciones: opcionesDe, estado: R.estado, ruta: rutaElegida }; R.red = () => preparar() ? RED_ : null; /* P194: para ciclistas-libres.js */
   /* MOTOR (Carlos, 4-dic: «el botón de dar la vuelta y la dinámica de la vuelta»): media vuelta en el sitio; el dibujo del semicírculo lo hace la página */
-  R.darVuelta = function () { if (!e) return false; dir = -dir; R.eleccionHecha = false; const p = punto(e, s); R.pos = p; R.rumbo = Math.atan2(dir * p.dy, dir * p.dx); R.aFinal = dir > 0 ? e.L - s : s; return true; };
+  R.darVuelta = function () { if (!e) return false; cola = []; dir = -dir; R.eleccionHecha = false; const p = punto(e, s); R.pos = p; R.rumbo = Math.atan2(dir * p.dy, dir * p.dx); R.aFinal = dir > 0 ? e.L - s : s; return true; };
   return R;
 })();

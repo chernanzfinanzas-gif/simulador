@@ -45,7 +45,7 @@
   S.preparar = (P) => { S.lista = []; S.activos = []; S.listo = false; const go = () => { if (!S.todos) { setTimeout(go, 500); return; } const G = leer(); S.lista = sinRepes(buscar(P)).map(x => Object.assign(x, { mejor: mejorDe(G, x.g.id), sp: pasosDe(G, x.g.id), hecho: false, t0: null })); S.listo = true; S.sUlt = 0; }; go(); };
   S.quitar = () => { S.lista = []; S.activos = []; pintar(null); };
   function guardar(x, t, w, p) { const real = !!(window.APARATOS && APARATOS.potenciaViva && APARATOS.potenciaViva() && !APARATOS.prueba && !(window.AUTO_PEDAL && AUTO_PEDAL.on)); if (!real) return { guardado: false };   /* SM5 26-dic: con el aparato de pruebas se cronometra pero no se guarda, igual que la salida */
-    const G = leer(), k = 'seg-' + x.g.id, H = G[k] || [], ant = mejorDe(G, x.g.id), r = { fecha: new Date().toISOString(), t: Math.round(t), w: w ? Math.round(w) : null, p: p ? Math.round(p) : null, efic: w && p ? +(w / p).toFixed(2) : null, dif: 100, simulador: 'nuevo' };
+    const G = leer(), k = 'seg-' + x.g.id, H = G[k] || [], ant = mejorDe(G, x.g.id), r = { fecha: new Date().toISOString(), t: Math.round(t), w: w ? Math.round(w) : null, p: p ? Math.round(p) : null, efic: w && p ? +(w / p).toFixed(2) : null, dif: 100, simulador: 'nuevo', crono: 7 };
     H.push(r); while (H.length > 40) H.shift(); G[k] = H; if (ant == null || t < ant) G[k + '#mejor@100'] = Object.assign({ t: +t.toFixed(1), w: r.w, p: r.p, fecha: r.fecha }, x.pas && x.pas.length > 15 ? { sp: x.pas.concat(Array(21 - x.pas.length).fill(+t.toFixed(1))).slice(0, 20).concat(+t.toFixed(1)) } : {});
     try { localStorage.setItem(clave(), JSON.stringify(G)); } catch (e) {} return { guardado: true, ant }; }
   /* cada cuarto de segundo: el reloj del sector (sólo corre rodando y sin pausa) */
@@ -118,7 +118,17 @@
       for (const k of toc) { const H = G[k].filter(x => x && !x.noCuenta && (x.dif ?? 100) === 100); let b = null; for (const x of H) if (!b || x.t < b.t) b = x; G[k + '#mejor@100'] = b ? { t: b.t, w: b.w, p: b.p, fecha: b.fecha } : null; }
       if (toc.size) { try { localStorage.setItem(cl, JSON.stringify(G)); tocados += toc.size; } catch (e) {} } }
     if (tocados) S.limpiezaPrueba = (S.limpiezaPrueba || 0) + tocados; return tocados; }
+  /* SM8 · 30-dic (Carlos: «sí» a apartarlas): rodando libre del 13 al 30-dic el reloj paraba 50-75 m antes de la meta y las marcas salían cortas. Las de esas salidas suyas (por hora, según su historial) se marcan
+     `noCuenta` y `corto`, sin borrarlas, y se rehace el mejor tiempo. Las nuevas llevan `crono: 7` (medidas de línea a línea) y no se tocan. Si la sincronización devuelve un mejor tiempo que ya no cuenta, se vuelve a rehacer */
+  const LIBRES_CORTAS = [['2026-12-13T17:50', '2026-12-13T19:27'], ['2026-12-18T09:40', '2026-12-18T12:21'], ['2026-12-28T08:45', '2026-12-28T11:09'], ['2026-12-29T12:01', '2026-12-29T13:11'], ['2026-12-30T09:15', '2026-12-31T00:00']];
+  function apartarCortas() { const cl = 'simulador-segmentos'; let G = null; try { G = JSON.parse(localStorage.getItem(cl) || 'null'); } catch (e) {} if (!G || typeof G !== 'object') return 0; let n = 0, m = 0;
+    for (const k in G) { if (k.indexOf('seg-') !== 0 || k.indexOf('#') >= 0 || !Array.isArray(G[k])) continue; let hay = false;
+      for (const x of G[k]) { if (!x || !x.fecha) continue; if (!x.noCuenta && !x.crono && x.simulador === 'nuevo' && LIBRES_CORTAS.some(([a, b]) => x.fecha >= a && x.fecha < b)) { x.noCuenta = true; x.corto = true; n++; } if (x.corto) hay = true; }
+      if (!hay) continue; const M = G[k + '#mejor@100'], mala = M && M.fecha && G[k].some(x => x && x.corto && x.fecha === M.fecha); if (!mala) continue;
+      let b = null; for (const x of G[k]) if (x && !x.noCuenta && (x.dif ?? 100) === 100 && (!b || x.t < b.t)) b = x; G[k + '#mejor@100'] = b ? { t: b.t, w: b.w, p: b.p, fecha: b.fecha } : null; m++; }
+    if (n || m) try { localStorage.setItem(cl, JSON.stringify(G)); } catch (e) {} S.apartadas = (S.apartadas || 0) + n; return n; }
+  S.apartarCortas = apartarCortas;
   S.limpiarPrueba = limpiarPrueba;
-  for (const ms of [1500, 20000, 60000, 180000, 600000]) setTimeout(() => { try { limpiarPrueba(); } catch (e) {} }, ms);
+  for (const ms of [1500, 20000, 60000, 180000, 600000]) setTimeout(() => { try { limpiarPrueba(); } catch (e) {} /* 30-dic: apartarCortas() NO se llama: Carlos no lo había entendido; pendiente de que decida */ }, ms);
   window.SECTORES = S;
 })();
