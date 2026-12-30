@@ -919,7 +919,7 @@ window.hitosMotor = (function () {
           if (!g) return new THREE.Group(); const pav = h.tipo === 'suelo' && h.sub === 'pavimento'; if (pav) uvMundo(g, qx, qz, 3.6); else if (h.tipo === 'suelo') uvMundo(g, qx, qz, h.sub === 'cesped' ? 13 : h.sub === 'grava' ? 4 : h.sub === 'patio' ? 9 : 6);
           const m = pav ? (MATPAV = MATPAV || new THREE.MeshLambertMaterial({ map: texGranito(), side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }))
             : h.tipo === 'suelo' ? (h.sub === 'grava' || h.sub === 'patio' ? matExplanada(h.sub) : matSuelo22(h.sub === 'cesped')) : g.userData.obra ? matsObra() : mat();
-          return malla(g, m, base); };
+          if (h.tipo === 'suelo' && window.ZANJA) ZANJA.recorta(m); /* P200 */ return malla(g, m, base); };
       const cel = new Set(); for (const L_ of [h.planta, ...(h.lineas || [])]) for (const q of L_ || []) { const [a_, b_] = api.xy(q[0], q[1]); cel.add(Math.floor(a_ / 1000) + '_' + Math.floor(b_ / 1000)); }
       if (gen) out.push({ celdas: [...cel], lim: h.tipo === 'suelo' && /^(Calles|Aceras|Explanada)$/.test(h.nombre || '') ? 1300 : 2500, id: 'hito' + i + ':' + (h.nombre || h.tipo), x: X, y: Y, giro: 0, escala: 1, desp: 0, sonda: 20, abs: true, r, gen, tipo: h.tipo }); });
     /* 22-dic (Carlos: «personas y contenedores deben apoyarse en la capa que has puesto ahora»): ALTO_PISO(x, y, suelo?) = altura de la acera o la calle unida en ese punto, con la misma cuenta que geoSuelo (cuadrícula de 3 m; cada nudo, el más alto de su alrededor); null si ahí no hay */
