@@ -1741,6 +1741,7 @@ window.GRUPO.seguirOpciones = () => { try { if (!sesion.corriendo || sesion.espe
   const gm = G.reduce((a, b) => b.n > a.n ? b : a); if (gm && gm.n >= 3 && !gm.yo) out.push({ k: 'peloton', txt: 'el pelotón', r: medio(gm) });
   const cola = B.reduce((a, b) => b.d < a.d ? b : a); if (cola !== cab) out.push({ k: 'cola', txt: 'el último', r: cola });
   return out.filter(o => o.r && !o.r.yo); } catch (e) { return []; } };
+window.GRUPO.muneco = { cerca: K => ciclistaLigero(K), lejos: K => siluetaRival(K), cartel: (t, c) => cartelNombre(t, c), get escala() { return escRival(false); } }; /* 30-dic P194: ciclistas-libres.js */
 window.GRUPO.mapaGrupos = () => { try { if (!sesion.corriendo) return null;
   if (rivales.lista.some(r => r.tipo === 'bot')) { const { G } = calcularGrupos(); return { grupos: G.map(g => ({ rel: (g.yo && !sesion.espect ? ruta.dist : g.cab.d) - ruta.dist, yo: !!g.yo, n: g.n, i: g.i, dif: g.dif })), quien: sesion.espect ? ((espSeguido() || {}).nombre || '').split(' ')[0] : 'Tú' }; }
   return { otros: rivales.lista.filter(r => !sesion.zwoRuta && (r.tipo === 'liebre' || r.tipo === 'fantasma')).map(r => ({ rel: Math.max(0, r.d || 0) - ruta.dist, color: r.color || '#c9d1d9' })) }; } catch (e) { return null; } };

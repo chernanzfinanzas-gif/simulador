@@ -288,7 +288,7 @@
       const t = ACL.currentTime + 0.05, f = 430 + Math.random() * 90; uno(t, f, 3.1 + Math.random() * 0.9, 1); if (Math.random() < 0.8) uno(t + 1.1 + Math.random() * 0.9, f * (1.12 + Math.random() * 0.16), 2.7 + Math.random() * 0.9, 0.6); if (Math.random() < 0.4) uno(t + 2.4 + Math.random(), f * 0.88, 3, 0.45); LAD.aullidos = (LAD.aullidos || 0) + 1; } catch (e) { LAD.error = String(e).slice(0, 200); } }
   /* 24-dic (Carlos: «veo los animales un poco pequeños, no se distinguen bien»): un 35 % más grandes; vacas y caballos, 18 %; el pastor, 10 %, como la gente. window.ANIMALES_ESCALA los sube o baja todos */
   const GRANDE = { vaca: 1.18, caballo: 1.18, toro: 1.18, ciervo: 1.2, ternero: 1.25, potro: 1.25 }, tamano = esp => esp === "pastor" ? 1.1 : (ALTO[esp] || 1) * (GRANDE[esp] || 1.35) * (window.ANIMALES_ESCALA || 1);
-  const HUYE = { urraca: 16, perdiz: 13, pato: 9 };   /* metros a los que se asusta */
+  const HUYE = { urraca: 16, perdiz: 13, pato: 9, paloma: 12, gorrion: 9, cuervo: 18, ciguena: 14 }; /* 30-dic P194 (Carlos: que las palomas también salgan volando a mi paso) */   /* metros a los que se asusta */
   const ALTO = { urraca: 1.2, perdiz: 1.2, pato: 1.15, conejo: 1.4, gallina: 1.4, gallo: 1.4, paloma: 1.5 };   /* los pequeños, algo mayores para que se vean */
   const hsh = (x, y, k) => { let h = (Math.imul(x | 0, 73856093) ^ Math.imul(y | 0, 19349663) ^ Math.imul(k | 0, 83492791)) >>> 0; h = Math.imul(h ^ (h >>> 15), 2246822507) >>> 0; h = Math.imul(h ^ (h >>> 13), 3266489909) >>> 0; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
   const pick = (L, r) => { let t = 0; for (const g of L) t += g[3]; let a = r * t; for (const g of L) { if ((a -= g[3]) <= 0) return g; } return L[L.length - 1]; };

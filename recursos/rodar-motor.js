@@ -55,7 +55,7 @@ window.Rodar = (function () {
     /* 10-dic (registro de Carlos en Sepúlveda: −21,5 % y 78 km/h a 150 W rodando libre): como el viejo (cargarRuta v287 y pendAplicada): altura promediada en ±300 m,
        pendiente sobre 100 m y, al bajar, la mitad (en la física y en la bici). Antes: la pendiente de 5 m tal cual */
     const pend = pendVieja(e, s, dir); R.pendiente = pend; const pendF = pend < 0 && window.BAJADA_REAL === false ? pend / 2 : pend; R.pendienteAplicada = pendF;   /* 18-dic (Carlos: «a −5/−6 % no paso de 35 km/h»): la física baja con la pendiente ENTERA (velocidad real; el freno por toques la regula); el rodillo sigue recibiendo la mitad al bajar (index). window.BAJADA_REAL = false: como antes */
-    const W = R.pedalea ? R.W * TRANS : 0, v = Math.max(R.v, 0.5), va = R.v + (R.vientoCara || 0), resist = MASA * G * (CRR + pendF) + 0.5 * RHO * CDA * va * Math.abs(va);   /* 9-dic: el aire con el viento de cara (+) o de espalda (−), viento-motor.js */
+    const W = R.pedalea ? R.W * TRANS : 0, v = Math.max(R.v, 0.5), va = R.v + (R.vientoCara || 0), resist = MASA * G * (CRR + pendF) + 0.5 * RHO * CDA * (1 - (R.rebufo || 0)) * va * Math.abs(va); /* 30-dic P194: a rueda de los ciclistas de rodar libre */   /* 9-dic: el aire con el viento de cara (+) o de espalda (−), viento-motor.js */
     R.v = Math.max(0, R.v + (W / v - resist) / MASA * dt); if (R.tope != null && R.v > R.tope) R.v = Math.max(R.tope, R.v - 3 * dt);   /* 9-dic: esperando detrás de un vehículo lento (sin poder adelantar): frena hasta su velocidad */ if (!R.pedalea && R.v < 0.05) R.v = 0;
     let avance = R.v * dt; R.km += avance / 1000; R.cruces = R.cruces || 0;
     while (avance > 0) { const resta = dir > 0 ? e.L - s : s; if (avance < resta) { s += dir * avance; avance = 0; break; }
@@ -82,7 +82,7 @@ window.Rodar = (function () {
   R.zSuave = function () { if (!e) return null; const k5 = claveZ('_z5'); let Z = e[k5]; if (!Z) { const L = Math.max(10, e.L || 10), n = Math.floor(L / 10) + 1, zb = []; for (let k = 0; k < n; k++) zb.push(punto(e, Math.min(L, k * 10)).z);
       Z = []; for (let k = 0; k < n; k++) Z.push(mediaZ(zb, k, 5)); e[k5] = Z; }
     const n = Z.length, f = Math.max(0, Math.min(n - 1, s / 10)), i = Math.floor(f), j = Math.min(n - 1, i + 1); return Z[i] + (Z[j] - Z[i]) * (f - i); };
-  R.estado = () => ({ e, s, dir });
+  R.estado = () => ({ e, s, dir }); const RED_ = { punto, opciones: opcionesDe, estado: R.estado }; R.red = () => preparar() ? RED_ : null; /* P194: para ciclistas-libres.js */
   /* MOTOR (Carlos, 4-dic: «el botón de dar la vuelta y la dinámica de la vuelta»): media vuelta en el sitio; el dibujo del semicírculo lo hace la página */
   R.darVuelta = function () { if (!e) return false; dir = -dir; R.eleccionHecha = false; const p = punto(e, s); R.pos = p; R.rumbo = Math.atan2(dir * p.dy, dir * p.dx); R.aFinal = dir > 0 ? e.L - s : s; return true; };
   return R;
