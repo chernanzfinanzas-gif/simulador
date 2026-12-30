@@ -1,6 +1,6 @@
 /* autovias-bajas.js · 30-dic P200 (Carlos: «hazlo como dices»): donde el carril cruza una autovía por encima, la autovía va hundida bajo la pasarela. El suelo se recorta con un hueco limpio (planos de corte) y dentro se construye la calzada
    baja con muros y pretil; el recorrido no cambia de altura. x, y: centro; th: rumbo de la autovía; w: medio ancho; D: lo que baja (m); l: medio llano; R: rampa. AUTOVIAS_BAJAS_OFF = true antes de cargar lo quita. AB3 */
-(function () { if (window.AUTOVIAS_BAJAS_OFF || !window.THREE) return; const Z = [{"id":"m607","x":44473.58,"y":59610.08,"th":-1.03359,"w":17.8,"D":5.5,"l":12,"R":68}];
+(function () { if (window.AUTOVIAS_BAJAS_OFF || !window.THREE) return; const Z = [{"id":"m607","x":44473.58,"y":59610.08,"th":-1.03359,"w":17.8,"D":5.5,"l":12,"R":68},{"id":"hor","x":49551.49,"y":51432.17,"th":2.90086,"w":14.87,"D":2.4,"l":16,"R":42},{"id":"ra2","x":53468.8,"y":47358.8,"th":0.949,"w":9.2,"D":5.0,"l":7,"R":46}];
   for (const z of Z) { z.ux = Math.cos(z.th); z.uy = Math.sin(z.th); z.H = z.l + z.R; }
   const hondo = (z, s) => { const u = (Math.abs(s) - z.l) / z.R; return u <= 0 ? z.D : u >= 1 ? 0 : z.D * (1 - u) * (1 - u) * (1 + 2 * u); }, sitio = (z, x, y) => { const a = x - z.x, b = y - z.y; return [a * z.ux + b * z.uy, -a * z.uy + b * z.ux]; };
   /* los cuatro planos del hueco más cercano a la bici: se recorta lo que queda dentro de los cuatro (clipIntersection) */
