@@ -1503,9 +1503,9 @@ function siluetaRival(K){
     const geo = (o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone()); geo.applyMatrix4(o.matrixWorld); if (!geo.attributes.normal) geo.computeVertexNormals();
     const c = m.color || new THREE.Color(0x888888), n = geo.attributes.position.count; P.push(...geo.attributes.position.array); N.push(...geo.attributes.normal.array); for (let i = 0; i < n; i++) C.push(c.r, c.g, c.b); geo.dispose(); });
   // simplificación por celdillas de 3 cm: se juntan los vértices de cada celdilla y se tiran los triángulos que quedan aplastados
-  const Q = 0.03, P2 = [], N2 = [], C2 = [], qz = v => Math.round(v / Q) * Q, vis = new Set();
+  const Q = 0.03, P2 = [], N2 = [], C2 = [], qz = v => Math.round(v / Q) * Q, vis = new Set(), kz = (x, y, z) => (Math.round(x / Q) + 512) * 1048576 + (Math.round(y / Q) + 512) * 1024 + Math.round(z / Q) + 512;
   for (let t = 0; t < P.length; t += 9) { const a = [qz(P[t]), qz(P[t + 1]), qz(P[t + 2])], b = [qz(P[t + 3]), qz(P[t + 4]), qz(P[t + 5])], c = [qz(P[t + 6]), qz(P[t + 7]), qz(P[t + 8])];
-    const ka = a.join(), kb = b.join(), kc = c.join(); if (ka === kb || kb === kc || ka === kc) continue; const kt = [ka, kb, kc].sort().join('|'); if (vis.has(kt)) continue; vis.add(kt);
+    const ka = kz(...a), kb = kz(...b), kc = kz(...c); if (ka === kb || kb === kc || ka === kc) continue; const lo = Math.min(ka, kb, kc), hi = Math.max(ka, kb, kc), kt = lo + '|' + (ka + kb + kc - lo - hi) + '|' + hi; if (vis.has(kt)) continue; vis.add(kt);
     P2.push(...a, ...b, ...c); for (let k = 0; k < 9; k++) { N2.push(N[t + k]); C2.push(C[t + k]); } }
   const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(P2, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(C2, 3)); geo.computeVertexNormals();
   const me = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true })); me.castShadow = true; me.name = 'silueta'; if (nuevo) me.add(CICLISTA_REAL.cuerpoLejos(K)); return me; }
@@ -1521,6 +1521,16 @@ function avanzarDibujo(r, dt){ if (r._dvImg === v3.nImg) return; r._dvImg = v3.n
       const obj = r.d + S.v * Math.min(1.5, ahora - S.t);
       if (r.dVis == null || obj - r.dVis > 60 || obj - r.dVis < -15) { r.dVis = obj; r._vv = S.v; }   /* v286: si el dibujo va más de 15 m por delante (al volver de ×10 a ×1), se recoloca en vez de quedarse parado esperando */
       else { const err = obj - r.dVis, quiere = Math.max(0, S.v + err * 0.8); r._vv = (r._vv == null ? S.v : r._vv) + (quiere - (r._vv == null ? S.v : r._vv)) * Math.min(1, dt * 3); r.dVis += Math.max(0, r._vv) * dt; } } }
+let SIL_IMG = -1; function hacerRival3D(r, k) { if (r.esperaMu && r.g && rivalNuevo()) { r.esperaMu = false; try { v3.escena.remove(r.g); } catch (e) {} r.g = null; }   /* ya han bajado: se cambia por el nuevo */
+    if (!r.g || r.esc !== v3.escena) { const col = new THREE.Color(r.color).getHex();
+      const K = Object.assign({}, COLORES_CICLISTA, { maillot: col, franja: (r.sigla && FRANJA_EQUIPO[r.sigla] != null) ? FRANJA_EQUIPO[r.sigla] : 0xffffff, franjaAncha: r.tipo === 'bot', casco: cascoRival(col, r.dorsal || k), cuadro: r.tipo === 'fantasma' ? 0xf2f2f2 : 0x222222, detalle: col, sexo: r.ficha && r.ficha.sexo, semilla: ((r.dorsal || k) * 7 + ((r.dorsal || k) >> 2)) % 97 }); if (r.tipo === 'bot' && !r.avatar) r.esperaMu = !rivalNuevo() && !!window.CICLISTA_REAL && CICLISTA_REAL.modo === 'nuevo';
+      const AV = r.avatar && USUARIOS[r.avatar], KA = AV && Object.assign({}, COLORES_CICLISTA, AV.colores || {}, { bici: biciDe(r.avatar) }), opA = AV && Object.assign({}, AV.op || {}, { dorsal: String(r.dorsal) });
+      r.g = AV ? hacerCiclista(KA, opA) : r.tipo === 'bot' ? ciclistaLigero(K) : hacerCiclista(K, { sencillo: true });
+      if (AV) conCanyon(hacerCiclista(KA, opA), KA).then(g2 => { if (!g2 || !r.g || r.esc !== v3.escena) return; const viejo = r.g; if (r.cartel) { viejo.remove(r.cartel); g2.add(r.cartel); } v3.escena.remove(viejo); g2.scale.setScalar(escRival(true)); v3.escena.add(g2); r.g = g2; }).catch(() => {});
+      if (r.tipo === 'fantasma') r.g.traverse(o => { if (o.isMesh) { o.material = o.material.clone(); o.material.transparent = true; o.material.opacity = 0.42; o.material.depthWrite = false; o.castShadow = false; } });
+      if (r.tipo === 'bot' && !AV) { r.detalle = r.g.children.slice(); r.sil = null; r.lejosNivel = false; r.hazSil = () => { r.hazSil = null; r.sil = siluetaRival(K); r.sil.visible = false; r.g.add(r.sil); }; if (window.RIVALES_DE_GOLPE) r.hazSil(); }
+      r.cartel = cartelNombre((r.dorsal ? r.dorsal + ' ' : '') + r.nombre + (r.sigla ? ' · ' + r.sigla : ''), r.color); r.g.add(r.cartel); if (r.tipo !== 'fantasma') r.g.scale.setScalar(escRival(!!AV)); v3.escena.add(r.g); r.esc = v3.escena; r.dVis = r.d; } }
+setInterval(() => { try { if (!window.CARGA_MUNDO || window.RIVALES_DE_GOLPE || !window.v3 || !v3.escena || !rivales || !rivales.lista || !rivales.lista.length) return; if (!!window.CICLISTA_REAL && CICLISTA_REAL.modo === 'nuevo' && !rivalNuevo()) return; const r = rivales.lista.find(q => q.tipo === 'bot' && (!q.g || q.esc !== v3.escena)); if (r) { hacerRival3D(r, rivales.lista.indexOf(r)); if (r.g) r.g.visible = false; window._rivPre = (window._rivPre || 0) + 1; } } catch (e) { window.GRUPO_ERROR_PRE = String(e && e.stack || e).slice(0, 300); } }, 40);
 function moverRivales3D(dt, dYo){
   if (!v3.escena) return;   /* v235: mientras se rehace el 3D (recorrido libre, cambio de escenario) no hay escena donde ponerlos */
   // carteles (20-nov: «aquí molestan los nombres»): sin cartel a menos de 40 m; de cada grupo, solo el que va en cabeza
@@ -1539,16 +1549,9 @@ function moverRivales3D(dt, dYo){
       if (!choca(pref, d)) lo = pref;
       else { const cand = [la, r.latObj, la + 0.55, la - 0.55, la + 1.1, la - 1.1].filter(x => x != null && Math.abs(x - la) < 1.15 && Math.abs(x) < an0 - 0.5); const libre = cand.find(x => !choca(x, d));   /* primero, el hueco que ya tenía */ if (libre != null) lo = libre; else { const del = hechos.slice(-10).filter(o => Math.abs(o.latObj - la) < 0.55); if (del.length) d = Math.min(d, Math.min(...del.map(o => o.dVis)) - 1.6); if (contraYo(lo, d)) d = d < dYD ? dYD - 1.9 : dYD + 1.9; } }
       r.latObj = lo; const k2 = Math.min(1, dt * 1.4); r.latDib = r.latDib == null ? lo : r.latDib + (lo - r.latDib) * k2; const off = d - r.dVis; r.offDib = r.offDib == null ? off : r.offDib + (off - r.offDib) * k2; r.dDib = r.dVis + r.offDib; hechos.push(r); } }
-  rivales.lista.forEach((r, k) => {
-    if (r.esperaMu && r.g && rivalNuevo()) { r.esperaMu = false; try { v3.escena.remove(r.g); } catch (e) {} r.g = null; }   /* ya han bajado: se cambia por el nuevo */
-    if (!r.g || r.esc !== v3.escena) { const col = new THREE.Color(r.color).getHex();
-      const K = Object.assign({}, COLORES_CICLISTA, { maillot: col, franja: (r.sigla && FRANJA_EQUIPO[r.sigla] != null) ? FRANJA_EQUIPO[r.sigla] : 0xffffff, franjaAncha: r.tipo === 'bot', casco: cascoRival(col, r.dorsal || k), cuadro: r.tipo === 'fantasma' ? 0xf2f2f2 : 0x222222, detalle: col, sexo: r.ficha && r.ficha.sexo, semilla: ((r.dorsal || k) * 7 + ((r.dorsal || k) >> 2)) % 97 }); if (r.tipo === 'bot' && !r.avatar) r.esperaMu = !rivalNuevo() && !!window.CICLISTA_REAL && CICLISTA_REAL.modo === 'nuevo';
-      const AV = r.avatar && USUARIOS[r.avatar], KA = AV && Object.assign({}, COLORES_CICLISTA, AV.colores || {}, { bici: biciDe(r.avatar) }), opA = AV && Object.assign({}, AV.op || {}, { dorsal: String(r.dorsal) });
-      r.g = AV ? hacerCiclista(KA, opA) : r.tipo === 'bot' ? ciclistaLigero(K) : hacerCiclista(K, { sencillo: true });
-      if (AV) conCanyon(hacerCiclista(KA, opA), KA).then(g2 => { if (!g2 || !r.g || r.esc !== v3.escena) return; const viejo = r.g; if (r.cartel) { viejo.remove(r.cartel); g2.add(r.cartel); } v3.escena.remove(viejo); g2.scale.setScalar(escRival(true)); v3.escena.add(g2); r.g = g2; }).catch(() => {});
-      if (r.tipo === 'fantasma') r.g.traverse(o => { if (o.isMesh) { o.material = o.material.clone(); o.material.transparent = true; o.material.opacity = 0.42; o.material.depthWrite = false; o.castShadow = false; } });
-      if (r.tipo === 'bot' && !AV) { r.detalle = r.g.children.slice(); r.sil = siluetaRival(K); r.sil.visible = false; r.g.add(r.sil); r.lejosNivel = false; }
-      r.cartel = cartelNombre((r.dorsal ? r.dorsal + ' ' : '') + r.nombre + (r.sigla ? ' · ' + r.sigla : ''), r.color); r.g.add(r.cartel); if (r.tipo !== 'fantasma') r.g.scale.setScalar(escRival(!!AV)); v3.escena.add(r.g); r.esc = v3.escena; r.dVis = r.d; }
+  /* 31-dic P221 (medido: los 59 rivales se hacían todos en la primera imagen de la carrera y la paraban varios segundos): ahora se van haciendo mientras se ve la pantalla de carga y, si falta alguno, de los más cercanos a los más lejanos y sin pasarse del cupo de cada imagen. window.RIVALES_DE_GOLPE = true: como antes */
+  { const t0 = performance.now(), P = rivales.lista.filter(r => !r.g || r.esc !== v3.escena || (r.esperaMu && rivalNuevo())); if (P.length) { const d = r => Math.abs((r.dVis != null ? r.dVis : r.d) - dYo); P.sort(P.length > 15 ? (a, b) => (b.d || 0) - (a.d || 0) : (a, b) => d(a) - d(b)); for (const r of P) { hacerRival3D(r, rivales.lista.indexOf(r)); if (!window.RIVALES_DE_GOLPE && performance.now() - t0 > 14) break; } } }
+  rivales.lista.forEach((r, k) => { if (!r.g || r.esc !== v3.escena) return;
     /* v281 (Carlos: con 36, 48 y 60 corredores «tiemblan adelante y atrás», también sin paisaje): con muchos corredores el cálculo de la carrera llega a saltos;
        antes cada corredor se pegaba a esa posición (y retrocedía si se había adelantado). Ahora lleva su propia velocidad, que se corrige poco a poco, y nunca va hacia atrás */
     { const ahora = performance.now() / 1000; avanzarDibujo(r, dt);
@@ -1560,6 +1563,7 @@ function moverRivales3D(dt, dYo){
       else r._rel = null; }
     if (r.tipo === 'bot' && r.offDib != null) r.dDib = r.dVis + r.offDib;   /* v302: se dibujaba con la posición del fotograma anterior (calculada antes de moverlo) y tu cámara con la de este: un fotograma de desfase que temblaba con cada cambio de ritmo de la pantalla */
     const lejos = Math.abs(r.dVis - dYo); r.g.visible = lejos < 700 && r.dVis > 2; if (!r.g.visible) return;
+    if (!r.sil && r.hazSil && lejos > UMBRAL_DETALLE() - 12 && v3.nImg !== SIL_IMG) { SIL_IMG = v3.nImg; r.hazSil(); }   /* P221: la silueta se hace la primera vez que hace falta, una por imagen */
     if (r.sil) { const ln = lejos > UMBRAL_DETALLE(); if (ln !== r.lejosNivel) { r.lejosNivel = ln; r.sil.visible = ln; for (const c of r.detalle) c.visible = !ln; } }
     const cerca = lejos < 150 && !r.lejosNivel;   // a más de 150 m (o con la silueta) no se ve pedalear: no se mueven piernas ni ruedas
     if (r.cartel) { let ver;   /* v319 (Carlos: «salen nombres encima de los corredores, pero no duran mucho y no se ven bien»): un cartel que sale dura al menos 5 s; se enciende a más de 40 m y se apaga a menos de 25; crece con la distancia */
