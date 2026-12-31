@@ -72,7 +72,7 @@ window.TRAB = { n: {}, max: {}, ult: null };
 <script src="recursos/veh-gen.js?v=VG17"></script>
 <script src="recursos/coches-nuevos.js?v=CN1"></script><script src="recursos/vehiculos-motor.js?v=T19"></script>
 <script src="recursos/pieles.js?v=P1"></script>
-<script src="prueba/mundo-motor.js?v=M320sur"></script>
+<script src="prueba/mundo-motor.js?v=M321arco"></script>
 <script src="recursos/monumentos.js?v=N8"></script>
 <script src="recursos/metropolitano.js?v=ME4"></script>
 <script src="recursos/bernabeu.js?v=BE1"></script><script src="recursos/iglesias-gemini.js?v=IG1"></script><script src="recursos/cocheras-metro.js?v=CO1"></script><script src="recursos/principe-pio.js?v=PP2"></script><script src="recursos/palacio-real.js?v=PR1"></script>
@@ -185,7 +185,7 @@ window.TRAB = { n: {}, max: {}, ult: null };
         if (im.complete && im.naturalWidth) { const xa = X((txLo(i) - o[1]) * Me.kx), xb = X((txLo(i + 1) - o[1]) * Me.kx), ya = Y((tyLa(j) - o[0]) * Me.ky), yb = Y((tyLa(j + 1) - o[0]) * Me.ky); g.globalAlpha = 0.95; g.filter = 'grayscale(1) contrast(0.85) brightness(1.08)'; g.drawImage(im, xa, ya, xb - xa + 0.5, yb - ya + 0.5); g.filter = 'none'; g.globalAlpha = 1;   /* el mapa del IGN en grises: las rutas destacan */ } } } catch (e) { MAPA.errorIGN = String(e).slice(0, 160); }
     g.lineCap = g.lineJoin = 'round';
     for (const a of R) { const P = a.p; if (MM <= 3) { let cerca = false; for (let k = 0; k < P.length; k += 8) if (Math.abs(P[k][0] - cx) < lim && Math.abs(P[k][1] - cy) < lim) { cerca = true; break; } if (!cerca) continue; }
-      g.globalAlpha = 0.85; g.strokeStyle = COLMAPA[P[P.length >> 1][3]] || '#d6dbe1'; g.lineWidth = MM <= 2 ? (P[0][3] === 1 || P[0][3] === 6 ? 5 : 3.5) : MM === 3 ? 2.6 : 1.6; g.beginPath(); const paso = MM <= 3 ? 1 : 4; for (let k = 0; k < P.length; k += paso) { const x = X(P[k][0]), y = Y(P[k][1]); k ? g.lineTo(x, y) : g.moveTo(x, y); } const u = P[P.length - 1]; g.lineTo(X(u[0]), Y(u[1])); g.stroke(); }
+      g.globalAlpha = 0.85; g.strokeStyle = COLMAPA[P[P.length >> 1][3]] || '#d6dbe1'; g.lineWidth = MM <= 2 ? (P[0][3] === 1 || P[0][3] === 6 ? 5 : 3.5) : MM === 3 ? 2.6 : 1.6; const paso = MM <= 3 ? 1 : 4; /* 31-dic P218b (Carlos: «sale tierra donde se ha cambiado a asfalto en Aranjuez»): cada tramo iba entero del color de su punto de en medio; ahora cambia de color donde cambia el firme */ g.beginPath(); g.moveTo(X(P[0][0]), Y(P[0][1])); let f_ = P[0][3], y_ = 0; for (let k = 1; k < P.length; k++) { const ul = k === P.length - 1, cam = P[k][3] !== f_ && !ul; if (cam || ul || k - y_ >= paso) { const x = X(P[k][0]), y = Y(P[k][1]); g.lineTo(x, y); y_ = k; if (cam) { g.strokeStyle = COLMAPA[f_] || '#d6dbe1'; g.stroke(); f_ = P[k][3]; g.beginPath(); g.moveTo(x, y); } } } g.strokeStyle = COLMAPA[f_] || '#d6dbe1'; g.stroke(); }
     /* 5-dic (Carlos: «el de Prádena no se ve en el mapa»): pistas de los circuitos a trazos, entradas en azul y el circuito que ruedas en naranja */
     if (window.CIRC && CIRC.lista) { const lim2 = MM <= 3 ? [0, 1000, 3000, 8000][MM] * 0.75 : 1e9;
       if (CIRC.activo && CIRC.P) { g.globalAlpha = 0.9; g.strokeStyle = '#ff8a00'; g.lineWidth = MM <= 2 ? 6 : 3.5; g.setLineDash([]); g.beginPath(); CIRC.P.forEach((q, k) => { const x = X(q[0]), y = Y(q[1]); k ? g.lineTo(x, y) : g.moveTo(x, y); }); if (!(CIRC.c && CIRC.c.lineal)) g.closePath(); g.stroke(); }   /* 9-dic (Carlos, Canencia Sur: «no sé qué es esa raya recta»): una ruta de ida no se cierra: unía la meta con la salida en línea recta */
