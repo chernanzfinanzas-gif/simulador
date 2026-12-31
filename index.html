@@ -47,7 +47,7 @@ window.TRAB = { n: {}, max: {}, ult: null };
   const si = window.setInterval.bind(window); window.setInterval = function (f, ms, ...r) { if (typeof f !== 'function') return si(f, ms, ...r); const nm = nombre(f);
     return si(function () { const t0 = performance.now(); try { return f.apply(this, arguments); } finally { const d = performance.now() - t0; if (d > 8) { TRAB.n[nm] = (TRAB.n[nm] || 0) + 1; TRAB.max[nm] = Math.max(TRAB.max[nm] || 0, Math.round(d)); TRAB.ult = nm + ' ' + Math.round(d) + ' ms'; } } }, ms, ...r); }; })();
 </script>
-<script src="recursos/a-salvo-motor.js?v=SV1"></script><script src="recursos/medidor-motor.js?v=MD1"></script><script src="recursos/sync-motor.js?v=SY5"></script>   <!-- 11-dic: tus salidas al repositorio privado, como el viejo -->
+<script src="recursos/a-salvo-motor.js?v=SV1"></script><script src="recursos/medidor-motor.js?v=MD2"></script><script src="recursos/sync-motor.js?v=SY5"></script>   <!-- 11-dic: tus salidas al repositorio privado, como el viejo -->
 <script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script><script src="recursos/noche-motor.js?v=N6"></script>
 <script src="recursos/texturas.js?v=N2"></script>
 <script src="recursos/lugares.js?v=N2"></script>
@@ -80,7 +80,7 @@ window.TRAB = { n: {}, max: {}, ult: null };
 <script src="recursos/peso-app.js?v=P1"></script>
 <script src="recursos/peso-menu-motor.js?v=PM1"></script>
 <script src="recursos/rodar-motor.js?v=RM30dic2"></script>
-<script src="recursos/gente-motor.js?v=GM16"></script>
+<script src="recursos/gente-motor.js?v=GM17"></script>
 <script src="recursos/tramo-motor.js?v=TR12"></script>
 <script src="recursos/narrador-motor.js?v=N11"></script>
 <script src="recursos/cultivos.js?v=CU4"></script>
@@ -406,7 +406,16 @@ window.TRAB = { n: {}, max: {}, ult: null };
                 const br = new THREE.Mesh(new THREE.BoxGeometry(3.3, 0.1, 0.1), M.poste); br.position.set(P[k][0] + nx * 1.55, P[k][2] + 6.2, -(P[k][1] + ny * 1.55)); br.rotation.y = Math.atan2(ny, nx) * -1; grupo.add(br); } }
             grupo.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(hilo), M.hilo)); } }
         a = b; } }
-    esc.add(grupo); return grupo; }
+    if (!window.VIA_SUELTA) fundirGrupo(grupo); esc.add(grupo); return grupo; }
+  /* 31-dic P218 (medido en su PC: Madrid centro a 17 imágenes/s; 1.317 de las 2.214 piezas que se dibujaban eran trocitos de vía): todas las piezas de un trozo de vía que llevan el mismo material se funden en una sola. Se ve igual */
+  function fundirGrupo(grupo) { grupo.updateMatrixWorld(true); const inv = new THREE.Matrix4().copy(grupo.matrixWorld).invert(), por = new Map(), m4 = new THREE.Matrix4();
+    for (const o of grupo.children.slice()) { if (!o.isMesh || o.isInstancedMesh || Array.isArray(o.material) || o.children.length || !o.geometry.attributes.uv) continue; let L = por.get(o.material); if (!L) por.set(o.material, L = []); L.push(o); }
+    for (const [mat, L] of por) { if (L.length < 2) continue; let nv = 0, ni = 0; for (const o of L) { const g = o.geometry; if (!g.attributes.normal) g.computeVertexNormals(); nv += g.attributes.position.count; ni += g.index ? g.index.count : g.attributes.position.count; }
+      const P = new Float32Array(nv * 3), N = new Float32Array(nv * 3), U = new Float32Array(nv * 2), I = new Uint32Array(ni), v = new THREE.Vector3(), nm = new THREE.Matrix3(); let a = 0, b = 0;
+      for (const o of L) { const g = o.geometry, p = g.attributes.position, n = g.attributes.normal, u = g.attributes.uv; m4.multiplyMatrices(inv, o.matrixWorld); nm.getNormalMatrix(m4);
+        for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(m4); P[(a + i) * 3] = v.x; P[(a + i) * 3 + 1] = v.y; P[(a + i) * 3 + 2] = v.z; v.fromBufferAttribute(n, i).applyMatrix3(nm).normalize(); N[(a + i) * 3] = v.x; N[(a + i) * 3 + 1] = v.y; N[(a + i) * 3 + 2] = v.z; U[(a + i) * 2] = u.getX(i); U[(a + i) * 2 + 1] = u.getY(i); }
+        const q = g.index ? g.index.count : p.count; for (let i = 0; i < q; i++) I[b + i] = a + (g.index ? g.index.getX(i) : i); a += p.count; b += q; grupo.remove(o); g.dispose(); }
+      const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.BufferAttribute(P, 3)); G.setAttribute('normal', new THREE.BufferAttribute(N, 3)); G.setAttribute('uv', new THREE.BufferAttribute(U, 2)); G.setIndex(new THREE.BufferAttribute(I, 1)); grupo.add(new THREE.Mesh(G, mat)); } }
   /* paso a nivel: barreras rojas y blancas (bajan cuando viene el tren), luces que parpadean y cruz de San Andrés */
   function texBarrera() { if (TR.texBar) return TR.texBar; const c = document.createElement('canvas'); c.width = 256; c.height = 16; const g = c.getContext('2d'); for (let i = 0; i < 8; i++) { g.fillStyle = i % 2 ? '#ffffff' : '#d01818'; g.fillRect(i * 32, 0, 32, 16); } const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return TR.texBar = t; }
   function hacerPasoNivel(q) { arreglarPN(); const grupo = new THREE.Group(); grupo.name = 'paso a nivel'; if (q.quitado) { esc.add(grupo); return grupo; } const M = matsVia(), barreras = [], luces = [];
