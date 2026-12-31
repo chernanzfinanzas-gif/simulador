@@ -47,7 +47,7 @@ window.TRAB = { n: {}, max: {}, ult: null };
   const si = window.setInterval.bind(window); window.setInterval = function (f, ms, ...r) { if (typeof f !== 'function') return si(f, ms, ...r); const nm = nombre(f);
     return si(function () { const t0 = performance.now(); try { return f.apply(this, arguments); } finally { const d = performance.now() - t0; if (d > 8) { TRAB.n[nm] = (TRAB.n[nm] || 0) + 1; TRAB.max[nm] = Math.max(TRAB.max[nm] || 0, Math.round(d)); TRAB.ult = nm + ' ' + Math.round(d) + ' ms'; } } }, ms, ...r); }; })();
 </script>
-<script src="recursos/a-salvo-motor.js?v=SV1"></script><script src="recursos/sync-motor.js?v=SY5"></script>   <!-- 11-dic: tus salidas al repositorio privado, como el viejo -->
+<script src="recursos/a-salvo-motor.js?v=SV1"></script><script src="recursos/medidor-motor.js?v=MD1"></script><script src="recursos/sync-motor.js?v=SY5"></script>   <!-- 11-dic: tus salidas al repositorio privado, como el viejo -->
 <script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script><script src="recursos/noche-motor.js?v=N6"></script>
 <script src="recursos/texturas.js?v=N2"></script>
 <script src="recursos/lugares.js?v=N2"></script>
@@ -851,7 +851,8 @@ window.TRAB = { n: {}, max: {}, ult: null };
   function arrancarEn(x, y) { if (window.CIRC) CIRC.activo = false; if (!Rodar.salirDesde(x, y)) return; const d = Rodar.distanciaSalida != null ? Rodar.distanciaSalida : 0;   /* 9-dic tarde (fallo «la vía más cercana a 10 km»): se medía desde la posición ANTERIOR de la bici (Rodar.pos aún no se había movido), no desde la vía elegida */
     if (d > 1500) { try { aviso('La vía más cercana está a ' + (d / 1000).toFixed(1).replace('.', ',') + ' km de ese punto: elige otro junto a una carretera o camino'); } catch (e) {} return; }   /* antes te llevaba allí sin avisar */
     MAPA.cerrar(); empezar(); }
-  /* 31-dic P216: seguir una salida a medias desde el último punto guardado */ if (!window.avisoVuelta) window.avisoVuelta = avisoVuelta; window.continuarSalidaSim = (lat, lon) => { try { const Me = C5.meta(), o = Me.origen; if (window.portada && portada.abierta) { portada.abierta = false; const p_ = document.getElementById('portada'); if (p_) p_.hidden = true; } aplicarCuando(); arrancarEn((lon - o[1]) * Me.kx, (lat - o[0]) * Me.ky); return !!rodando; } catch (e) { return false; } };
+  /* 31-dic P216: seguir una salida a medias desde el último punto guardado */ if (!window.avisoVuelta) window.avisoVuelta = avisoVuelta; window.medirSim = { rodar: Rodar, libre: (a, b) => { PTD.modo = 'libre'; return continuarSalidaSim(a, b); }, circuito: (id, modo) => { const i = CIRC.lista.findIndex(c => c.id === id); if (i < 0) return false; PTD.modo = modo; aplicarCuando(); const P0 = iniciarCircuito(i, 0); if (!Rodar.salirDesde(P0[0], P0[1])) return false; empezar(); return true; }, cargando: () => CARGA.on, salir: () => salirYa(false), corredores: () => { try { return window.GRUPO && GRUPO.rivales ? GRUPO.rivales.lista.length : 0; } catch (e) { return 0; } } };   /* P217: para medidor-motor.js */
+  window.continuarSalidaSim = (lat, lon) => { try { const Me = C5.meta(), o = Me.origen; if (window.portada && portada.abierta) { portada.abierta = false; const p_ = document.getElementById('portada'); if (p_) p_.hidden = true; } aplicarCuando(); arrancarEn((lon - o[1]) * Me.kx, (lat - o[0]) * Me.ky); return !!rodando; } catch (e) { return false; } };
   /* 9-dic noche (Carlos: «se ha ido a ella… ni sé cómo arrancar»): al llegar a la salida el ciclista espera parado y se dice cómo arrancar:
      pedaleando en la bici, o B / Enter con cuenta atrás 3-2-1 (sin bici: R también). Así además se ve si el mando responde */
   const LISTO = window.LISTO_SALIDA = { on: false };
