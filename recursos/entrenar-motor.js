@@ -23,7 +23,7 @@
   const ZR = RR.querySelector('.lz');
   const usuario = () => { try { return localStorage.getItem('simulador-usuario') || 'carlos'; } catch (e) { return 'carlos'; } };
   const CLAVE = k => usuario() === 'carlos' ? k : k + '-' + usuario();
-  const FTP = () => { try { return Math.max(50, +localStorage.getItem(CLAVE('simulador-ftp')) || 182); } catch (e) { return 182; } };
+  const FTP = () => { try { return Math.max(50, window.FTP_SIM ? FTP_SIM() : +localStorage.getItem(CLAVE('simulador-ftp')) || 180); } catch (e) { return 180; } };
   const S = { abierta: false, nombre: '', cod: '', bloques: [], idx: 0, tBloque: 0, tTotal: 0, duracion: 0, sesgo: 100, pausa: false, pausaAuto: false, quieto: null, corriendo: false,
     reg: [], pot: [], pulso: [], tUlt: -1, G: null, ult: 0, enviado: null, tEnv: 0, auto: false, ini: null, vuelta: null, escDesc: 0, dist: 0 };
   window.ENTRENAR = { abrir, abierta: () => S.abierta, mando, S };

@@ -50,7 +50,7 @@
   function fusionarClave(k, L, R) { if (!L) return R; if (!R) return L; if (L.v === R.v) return L.t >= R.t ? L : R;
     const rGana = R.t >= L.t, t = Math.max(L.t, R.t);
     if ((SYNC_LISTA.test(k) || SYNC_DICC.test(k)) && L.v != null && R.v != null) { try { const a = JSON.parse(L.v), b = JSON.parse(R.v);
-      if (Array.isArray(a) && Array.isArray(b)) { let u = unirListas(a, b, rGana); if (/^simulador-historial/.test(k)) u = u.slice(-300); return { v: JSON.stringify(u), t }; }
+      if (Array.isArray(a) && Array.isArray(b)) { const u = unirListas(a, b, rGana);   /* 31-dic P216: sin tope de 300 */ return { v: JSON.stringify(u), t }; }
       if (a && b && typeof a === 'object' && typeof b === 'object') { const o = Object.assign({}, a); for (const id in b) o[id] = Array.isArray(o[id]) && Array.isArray(b[id]) ? unirListas(o[id], b[id], rGana) : (o[id] === undefined || rGana ? b[id] : o[id]); return { v: JSON.stringify(o), t }; }
     } catch (e) {} }
     return rGana ? R : L; }
@@ -62,7 +62,7 @@
     const f = (await r.json()).find(x => x.name === nom); if (!f) return { sha: null, claves: {} };
     const r2 = await apiSim(c, 'GET', SYNC_SIM.ruta + '?ref=' + rama, null, 'application/vnd.github.raw'); if (!r2.ok) throw new Error('GitHub ' + r2.status);
     const j = JSON.parse(await ungz(await r2.arrayBuffer())); return { sha: f.sha, claves: (j && j.claves) || {} }; }
-  const rodandoAhora = () => { try { return !!((window.CIRC && CIRC.activo) || (window.ENTRENAR && ENTRENAR.abierta && ENTRENAR.abierta())); } catch (e) { return false; } };
+  const rodandoAhora = () => { try { return !!((window.CIRC && CIRC.activo) || (window.GRAB && GRAB.on) || (window.ENTRENAR && ENTRENAR.abierta && ENTRENAR.abierta())); } catch (e) { return false; } };
   async function sincronizarSim(soloSiCambios) { const c = syncCfg(); if (!c) { syncEstado('sin sincronizar: en este aparato falta la clave de GitHub de la app'); return false; }
     if (!window.CompressionStream) { syncEstado('este navegador no puede comprimir: sin sincronizar'); return false; }
     if (SYNC_SIM.ocupado) { programarSubida(); return false; } SYNC_SIM.ocupado = true;
