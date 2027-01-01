@@ -13,15 +13,17 @@ window.NARRADOR = (function () {
   const activo = () => { const s = estado(); return !!s.rodando && !s.pausa && !s.carga && !document.hidden; };
   const kmAhora = () => (window.Rodar && Rodar.km) || 0;
 
+  /* 1-ene-2027 P224 (Carlos: «los narradores no sé si van muy coordinados con la posición en carrera»): lo que pasa en carrera esperaba su turno en la cola y se contaba hasta medio minuto después, cuando ya no era verdad. Ahora caduca: 9 s lo urgente, 6 s lo demás; y a igual importancia, primero lo último que ha pasado */
+  const vida = (k, prio) => /^(C:)?grupo:/.test(k) && !window.NARRADOR_SIN_CADUCAR ? (prio === 'alta' ? 9000 : 6000) : 0;
   function narrar(prio, texto, clave, sit) {
     if (!texto || PRIO[prio] < (UMBRAL[NARR.nivel] || 2)) return;
     const k = clave || texto, ahora = Date.now(); if (NARR.ult[k] && ahora - NARR.ult[k] < (prio === 'baja' ? 60000 : 20000)) return; NARR.ult[k] = ahora;
-    NARR.cola.push({ prio: PRIO[prio], texto, quien: 'N', sit: sit || null, urg: sit && sit.urg || 0 }); NARR.cola.sort((a, b) => b.prio - a.prio || (b.urg || 0) - (a.urg || 0)); /* N10: a igual importancia, primero el nombre del sitio por el que se pasa */ if (NARR.cola.length > 5) NARR.cola.length = 5; }
+    NARR.cola.push({ prio: PRIO[prio], texto, quien: 'N', sit: sit || null, urg: sit && sit.urg || 0, nac: ahora, vida: vida(k, prio) }); NARR.cola.sort((a, b) => b.prio - a.prio || (b.urg || 0) - (a.urg || 0)); /* N10: a igual importancia, primero el nombre del sitio por el que se pasa */ if (NARR.cola.length > 5) NARR.cola.length = 5; }
   function comentar(prio, texto, clave, cada, sit) {
     if (!texto || PRIO[prio] < (UMBRAL[NARR.nivel] || 2)) return;
     const k = 'C:' + (clave || texto), ahora = Date.now(); if (NARR.ult[k] && ahora - NARR.ult[k] < (cada || 60000)) return;
     if (prio !== 'alta' && ahora - NARR.tCom < 20000) return; NARR.ult[k] = NARR.tCom = ahora;
-    NARR.cola.push({ prio: PRIO[prio], texto, quien: 'C', sit: sit || null, urg: sit && sit.urg || 0 }); NARR.cola.sort((a, b) => b.prio - a.prio || (b.urg || 0) - (a.urg || 0)); if (NARR.cola.length > 5) NARR.cola.length = 5; }
+    NARR.cola.push({ prio: PRIO[prio], texto, quien: 'C', sit: sit || null, urg: sit && sit.urg || 0, nac: ahora, vida: vida(k, prio) }); NARR.cola.sort((a, b) => b.prio - a.prio || (b.urg || 0) - (a.urg || 0)); if (NARR.cola.length > 5) NARR.cola.length = 5; }
 
   /* ---- la voz (como en el viejo: se eligen por nombre; si no hay voz de hombre, a Andrés se le baja el tono) ---- */
   const sinEmojis = t => t.replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}]/gu, '').replace(/\s+/g, ' ').trim();
@@ -49,11 +51,11 @@ window.NARRADOR = (function () {
     document.head.appendChild(st); R = document.createElement('div'); R.id = 'rotulo'; document.body.appendChild(R); return R; }
   function mostrar(t, quien) { const B = rotulo(); B.innerHTML = (quien ? '<span class="qn">' + LOC[quien] + '</span>' : '') + t.replace(/[<>&]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;' })[c]);
     B.classList.toggle('com', quien === 'C'); B.classList.remove('ver'); void B.offsetWidth; B.classList.add('ver'); clearTimeout(B._t); B._t = setTimeout(() => B.classList.remove('ver'), Math.max(4600, t.length * 75)); }
-  setInterval(() => { if (!activo()) { NARR.cola.length = 0; try { if (window.speechSynthesis && speechSynthesis.speaking) speechSynthesis.cancel(); } catch (e) {} return; } if (!NARR.cola.length) return;   /* 10-dic (Carlos: «salgo y los narradores no se callan»): sin rodar, también se corta la frase que estaba sonando (la de la grupeta incluida) */ /* N10 27-dic (Carlos: «me dice que estamos pasando por el acueducto y hemos pasado ya hace un buen rato»): lo que ya queda atrás no se cuenta */ if (window.NARRADOR_SIN_CADUCAR !== true) while (NARR.cola.length) { const q0 = NARR.cola[0].sit; if (!(q0 && q0.r && window.Rodar && Rodar.pos && Math.hypot(Rodar.pos.x - q0.x, Rodar.pos.y - q0.y) > q0.r)) break; NARR.tarde = (NARR.tarde || 0) + 1; NARR.cola.shift(); } if (!NARR.cola.length) return; const ahora = Date.now(), sig = NARR.cola[0];
+  setInterval(() => { if (!activo()) { NARR.cola.length = 0; try { if (window.speechSynthesis && speechSynthesis.speaking) speechSynthesis.cancel(); } catch (e) {} return; } if (!NARR.cola.length) return;   /* 10-dic (Carlos: «salgo y los narradores no se callan»): sin rodar, también se corta la frase que estaba sonando (la de la grupeta incluida) */ /* N10 27-dic (Carlos: «me dice que estamos pasando por el acueducto y hemos pasado ya hace un buen rato»): lo que ya queda atrás no se cuenta */ if (window.NARRADOR_SIN_CADUCAR !== true) while (NARR.cola.length) { const q0 = NARR.cola[0].sit; if (!(q0 && q0.r && window.Rodar && Rodar.pos && Math.hypot(Rodar.pos.x - q0.x, Rodar.pos.y - q0.y) > q0.r)) break; NARR.tarde = (NARR.tarde || 0) + 1; NARR.cola.shift(); } if (!NARR.cola.length) return; const ahora = Date.now(); for (let i = NARR.cola.length - 1; i >= 0; i--) { const q = NARR.cola[i]; if (q.vida && ahora - q.nac > q.vida) { NARR.cola.splice(i, 1); NARR.caducadas = (NARR.caducadas || 0) + 1; } } if (!NARR.cola.length) return; { let j = 0; while (j + 1 < NARR.cola.length && NARR.cola[j + 1].prio === NARR.cola[0].prio && NARR.cola[j + 1].vida && NARR.cola[0].vida) j++; if (j) NARR.cola.unshift(...NARR.cola.splice(j, 1)); } const sig = NARR.cola[0];
     const hab = NARR.voz && window.speechSynthesis && speechSynthesis.speaking && !!NARR.tHab && Date.now() - NARR.tHab < 25000;   /* 13-dic: «hablando» de verdad, no colgado */
     if (hab && !(sig.prio >= 3 && NARR.prioHab < 3)) return;   /* no se pisan, salvo lo urgente */
     if (ahora - NARR.t < (sig.quien === 'C' ? 1500 : sig.prio >= 3 ? 2500 : 6000)) return;
-    NARR.cola.shift(); NARR.t = ahora; NARR.prioHab = sig.prio; NARR.log.push([+kmAhora().toFixed(2), sig.quien, sig.texto]); if (NARR.log.length > 300) NARR.log.shift();
+    NARR.cola.shift(); NARR.t = ahora; NARR.prioHab = sig.prio; NARR.log.push([+kmAhora().toFixed(2), sig.quien, sig.texto, Math.round((ahora - (sig.nac || ahora)) / 100) / 10]); if (NARR.log.length > 300) NARR.log.shift();
     mostrar(sig.texto, sig.quien); hablar(sig.texto, sig.quien); }, 400);
 
   /* ---- la guía (terreno/guia.json, cargada por mundo-motor.js como C5.guia): reglas, frases y datos, como en el viejo (R14) ---- */

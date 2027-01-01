@@ -123,14 +123,14 @@ window.ARBOLES = (function () {
               for (const lado of [-1, 1]) { const r = hsh(mx * 4, my * 4, lado + 40); if (r > prob) continue; const off = w + 2 + hsh(mx * 4, my * 4, lado + 41) * (rio ? 9 : 5), along = (hsh(mx * 4, my * 4, lado + 42) - 0.5) * paso;
                 const x = mx - uy * off * lado + ux * along, y = my + ux * off * lado + uy * along; if (!libre(x, y, 3)) continue; let mojado = false; for (const l of W.laminas) if (api.enLamina(x, y, l)) { mojado = true; break; } if (mojado) continue;
                 const z = suelo(x, y); if (z == null || z < 5) return null; const e = pick([['chopo', 5], ['fresno', 4], ['olmo', 1]], hsh(x * 3, y * 3, 43));
-                out.push([x, y, z, e, Math.floor(hsh(x, y, 7) * 6), 0.8 + hsh(x, y, 8) * 0.45, hsh(x, y, 12) * 6.283, Math.floor(hsh(x * 10, y * 10, 9) * 97)]); } } } } }
+                out.push([x, y, z, e, Math.floor(hsh(x, y, 7) * 3) * 2, 0.8 + hsh(x, y, 8) * 0.45, hsh(x, y, 12) * 6.283, Math.floor(hsh(x * 10, y * 10, 9) * 97)]); } } } } }
       return out; }
     function bloqueRibera(bx, by) { if (api.usoListo && !api.usoListo(bx * B + 50, by * B + 50)) return null; if (api.aguaListo && !api.aguaListo(bx * B + 50, by * B + 50)) return null; const Z = api.zonas();
       const libre = (x, y, holg) => { if (api.enPueblo(x, y)) return false; if (api.noPlantar && api.noPlantar(x, y)) return false; const c = api.carretera(x, y); if (c && c.sup !== 5 && c.d < c.w + holg) return false; for (const [zx, zy, r] of Z) if (Math.abs(x - zx) < r && Math.abs(y - zy) < r && Math.hypot(x - zx, y - zy) < r) return false; return true; };
       return ribera(bx, by, [], libre, (x, y) => { const z = api.suelo(x, y); return z != null ? z : (api.sueloLejos ? api.sueloLejos(x, y) : null); }); }
     function bloque(bx, by) { const DB = window.ARB_DBG || (window.ARB_DBG = { uso: 0, agua: 0, suelo: 0, ribera: 0, ok: 0 }); if (api.usoListo && !api.usoListo(bx * B + 50, by * B + 50)) { DB.uso++; return null; } if (api.aguaListo && !api.aguaListo(bx * B + 50, by * B + 50)) { DB.agua++; return null; } const out = [], x0 = bx * B, y0 = by * B, enMadrid = sol && Math.hypot(x0 + 50 - sol[0], y0 + 50 - sol[1]) < 9000, Z = api.zonas();
       const libre = (x, y, holg) => { if (api.enPueblo(x, y)) return false; if (api.noPlantar && api.noPlantar(x, y)) return false; const c = api.carretera(x, y); if (c && c.sup !== 5 && c.d < c.w + holg) return false; for (const [zx, zy, r] of Z) if (Math.abs(x - zx) < r && Math.abs(y - zy) < r && Math.hypot(x - zx, y - zy) < r) return false; return true; };
-      const poner = (x, y, e, esc, r1, r2) => { const z = api.suelo(x, y); if (z == null || z < 5) return false; out.push([x, y, z, e, Math.floor(r1 * 6), esc, r2 * 6.283, Math.floor(hsh(x * 10, y * 10, 9) * 97)]); return true; };
+      const poner = (x, y, e, esc, r1, r2) => { const z = api.suelo(x, y); if (z == null || z < 5) return false; out.push([x, y, z, e, Math.floor(r1 * 3) * 2 /* P224: tres formas por especie en vez de seis (más el giro, el tamaño y el tono de cada árbol): la mitad de piezas */, esc, r2 * 6.283, Math.floor(hsh(x * 10, y * 10, 9) * 97)]); return true; };
       for (const [x, y, sp, e, r] of (ARB.get(bx + '_' + by) || [])) { const L = VIEJO[sp] || [sp]; if (!libre(x, y, 2)) continue; if (poner(x, y, L[Math.floor(hsh(x * 7, y * 7, 3) * L.length)], Math.max(0.7, Math.min(1.4, e || 1)), hsh(x, y, 4), r == null ? hsh(x, y, 5) : r) === false) return null; }
       let invCerca = false; for (let da = -1; da <= 1 && !invCerca; da++) for (let db = -1; db <= 1; db++) if ((ARB.get((bx + da) + '_' + (by + db)) || []).length) { invCerca = true; break; }
       for (let cy = 0; cy < 4; cy++) for (let cx = 0; cx < 4; cx++) { const X0 = x0 + cx * 25, Y0 = y0 + cy * 25, cl = api.clase(X0 + 12.5, Y0 + 12.5), M = MEZCLA[cl] || ((cl === 1 || cl === 2) && api.huecoCiudad && [[12.5, 12.5], [4, 4], [21, 4], [4, 21], [21, 21]].some(([a, b]) => api.huecoCiudad(X0 + a, Y0 + b)) ? MEZCLA[8] : null); if (!M) continue;   /* 15-dic: huecos de la ciudad en Madrid, como matorral */
@@ -138,7 +138,7 @@ window.ARBOLES = (function () {
         for (const [dens, lista, mata] of [[M[0], M[1], false], [M[2], MATAS, true]]) { const n0 = dens * 0.0625 * (mata ? 1 : 0.5),   /* 15-dic A26 (Carlos: «reducir a la mitad los árboles nos permita plantar una parte más amplia»): la mitad de árboles, las matas igual */ n = Math.floor(n0) + (hsh(X0, Y0, mata ? 21 : 11) < n0 % 1 ? 1 : 0);
           for (let k = 0; k < n; k++) { const x = X0 + hsh(X0, Y0, k * 7 + (mata ? 501 : 1)) * 25, y = Y0 + hsh(X0, Y0, k * 7 + (mata ? 502 : 2)) * 25; if (!libre(x, y, mata ? 1.5 : 3)) continue;
             let e = pick(lista, hsh(x * 3, y * 3, 6)); const z = api.suelo(x, y); if (z == null || z < 5) { DB.suelo++; return null; } e = especieAlt(e, z); if (!E[e]) continue;
-            out.push([x, y, z, e, Math.floor(hsh(x, y, 7) * 6), 0.75 + hsh(x, y, 8) * 0.5, hsh(x, y, 12) * 6.283, Math.floor(hsh(x * 10, y * 10, 9) * 97)]); } } }
+            out.push([x, y, z, e, Math.floor(hsh(x, y, 7) * 3) * 2, 0.75 + hsh(x, y, 8) * 0.5, hsh(x, y, 12) * 6.283, Math.floor(hsh(x * 10, y * 10, 9) * 97)]); } } }
       /* 6-dic (Carlos: «has de meter arboleda de ribera»): a lo largo de ríos y arroyos, una fila a cada orilla (chopo, fresno, olmo) */
       /* 6-dic (Carlos: grietas negras, río desaparecido, valle inundado en Sigüenza): la caja del río se guarda en bbArb; antes se escribía en c.bb, y el agua toma por LAGO todo lo que tiene .bb */
       if (ribera(bx, by, out, libre) === null) { DB.ribera++; return null; }
@@ -148,7 +148,7 @@ window.ARBOLES = (function () {
     /* 7-dic: árboles que ponen otros (plazas y parques de decorados.js), por bloque de 100 m; al llegar, se rehace su bloque */
     const EXTRA = new Map(), DE = new Map(), SUCIOS = new Set(), REH = new Set();
     window.ARBOLES_EXTRA_PONER = (dueno, lista) => { for (const k of (DE.get(dueno) || [])) { EXTRA.delete(k); SUCIOS.add(k); } const ks = new Set();
-      for (const t of lista) { const k = Math.floor(t[0] / B) + '_' + Math.floor(t[1] / B); let L = EXTRA.get(k); if (!L) EXTRA.set(k, L = []); L.push(t); ks.add(k); SUCIOS.add(k); } DE.set(dueno, [...ks]); };
+      for (const t of lista) { if (window.EN_RECORRIDO && EN_RECORRIDO(t[0], t[1], 4.3)) continue; /* P224 */ const k = Math.floor(t[0] / B) + '_' + Math.floor(t[1] / B); let L = EXTRA.get(k); if (!L) EXTRA.set(k, L = []); L.push(t); ks.add(k); SUCIOS.add(k); } DE.set(dueno, [...ks]); };
     for (const [d, l] of (window._ARBOLES_EXTRA_PEND || [])) window.ARBOLES_EXTRA_PONER(d, l);
     /* 8-dic (Carlos: «anarquía en el árbol, salen dentro de las naves»): medido en Sigüenza, 85 árboles del campo dentro de pueblos y naves. El trozo de campo
        se plantaba ANTES de que se construyera el pueblo o la nave de al lado y ya no se volvía a mirar. Al construirse uno, se replantan los trozos que toca */
