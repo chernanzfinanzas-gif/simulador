@@ -48,7 +48,7 @@ window.TRAB = { n: {}, max: {}, ult: null };
   const si = window.setInterval.bind(window); window.setInterval = function (f, ms, ...r) { if (typeof f !== 'function') return si(f, ms, ...r); const nm = nombre(f);
     return si(function () { const t0 = performance.now(); try { return f.apply(this, arguments); } finally { const d = performance.now() - t0; if (d > 8) { TRAB.n[nm] = (TRAB.n[nm] || 0) + 1; TRAB.max[nm] = Math.max(TRAB.max[nm] || 0, Math.round(d)); TRAB.ult = nm + ' ' + Math.round(d) + ' ms'; } } }, ms, ...r); }; })();
 </script>
-<script src="recursos/a-salvo-motor.js?v=SV1"></script><script src="recursos/medidor-motor.js?v=MD3"></script><script src="recursos/sync-motor.js?v=SY5"></script>   <!-- 11-dic: tus salidas al repositorio privado, como el viejo -->
+<script src="recursos/a-salvo-motor.js?v=SV1"></script><script src="recursos/medidor-motor.js?v=MD4"></script><script src="recursos/sync-motor.js?v=SY5"></script>   <!-- 11-dic: tus salidas al repositorio privado, como el viejo -->
 <script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script><script src="recursos/noche-motor.js?v=N7"></script>
 <script src="recursos/texturas.js?v=N2"></script>
 <script src="recursos/lugares.js?v=N2"></script>
@@ -103,7 +103,7 @@ window.TRAB = { n: {}, max: {}, ult: null };
 <script>
 /* SIMULADOR NUEVO · paso 1 (4-dic-2026). No carga nada del simulador viejo: sólo el mundo nuevo (recursos/mundo-nuevo.js), los modelos de los monumentos y el motor de rodar nuevo. */
 (async function () {
-  const $ = id => document.getElementById(id), lienzo = $('lienzo'), r = new THREE.WebGLRenderer({ canvas: lienzo, antialias: true });
+  const $ = id => document.getElementById(id), lienzo = $('lienzo'), r = new THREE.WebGLRenderer({ canvas: lienzo, antialias: !/[?&]aa=0/.test(location.search) });
   r.setPixelRatio(Math.min(2, devicePixelRatio))   /* 9-dic (medido en el PC de Carlos): resolución fija al 70 %; cambiarla con la bici en marcha congelaba la imagen 200-230 ms cada vez */; r.setSize(innerWidth, innerHeight);
   const esc = new THREE.Scene(); esc.background = new THREE.Color(0x9cc3e6); esc.fog = new THREE.Fog(0x9cc3e6, 2000, 40000);
   const cam = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.3, 60000); window.CAM_SIM = cam;   /* 10-dic: para medir la cámara en las pruebas */
@@ -2077,7 +2077,7 @@ header .sz-logo{white-space:nowrap}.sz-volver{white-space:nowrap}.sz-logo{font:8
 </script>
 <script src="recursos/catalogo.js?v=C2"></script>
 <script src="recursos/sectores-motor.js?v=SM9"></script>
-<script src="recursos/hud-motor.js?v=H30kcal"></script><script src="recursos/potencias-motor.js?v=PT1"></script><script src="recursos/bici-aviso-motor.js?v=BA1"></script>
+<script src="recursos/hud-motor.js?v=H31"></script><script src="recursos/potencias-motor.js?v=PT1"></script><script src="recursos/bici-aviso-motor.js?v=BA1"></script>
 <script src="recursos/grabar-motor.js?v=GB2"></script>
 <script src="recursos/resumen-motor.js?v=RS6"></script>
 <style>
