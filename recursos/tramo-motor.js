@@ -74,9 +74,12 @@
   /* 11-dic (Carlos: «caos al salir: vallas por delante, los coches atraviesan personas y vallas y los ciclistas también»): en los bucles el final llega por otra calle y sus vallas
      caían cruzadas sobre la carretera de salida. Valla o persona que cae sobre el asfalto de cualquier calle, no se pone */
   const enAsfalto = (x, y) => { try { const c = window.C5 && C5.carreteraCerca && C5.carreteraCerca(x, y); return !!(c && c.sup !== 2 && c.sup !== 4 && c.sup !== 5 && c.d < c.w + 0.3); } catch (e) { return false; } };
-  function vallasYPublico(T, s0, s1, dens, rnd, V2, P2) {
+  /* 2-ene-2027 P226 (Carlos: «el montaje en salida y meta puede reducirse. Incluso reducir el vallado al 50% o más»): la mitad de público, y vallas seguidas sólo junto a la meta y la salida; en el resto, tramos de 30 m cada 75.
+     TRAMO.VALLADO: 'curvas' (así, elegido por Carlos el 2-ene: junto a salida y meta, y en las curvas), 'tramos' (30 m cada 75), 'meta' (sólo salida y meta), 'todo' (como antes). TRAMO.PUBLICO = 1: el público de antes */
+  function conValla(T, s, meta) { const m = TRAMO.VALLADO || 'curvas'; if (m === 'todo' || T.L - s < 150 || s < 40 || (meta != null && Math.abs(s - meta) < 40)) return true; if (m === 'meta') return false; if (m === 'curvas') { const a = en(T, s - 18), b = en(T, s + 18); return a.tx * b.tx + a.ty * b.ty < .91; } return s % 75 < 30; }
+  function vallasYPublico(T, s0, s1, dens, rnd, V2, P2, meta) { dens *= TRAMO.PUBLICO || .5;
     for (let s = s0; s < s1; s += 2.4) { const p = en(T, s + 1.2), w = ancho(p) + 0.45;
-      for (const sg of [-1, 1]) { const x = p.x + p.ty * w * sg, y = p.y - p.tx * w * sg; if (enAsfalto(x, y) || enAsfalto(x + p.tx * 1.1, y + p.ty * 1.1) || enAsfalto(x - p.tx * 1.1, y - p.ty * 1.1)) continue; if (!pisa(x, y, p.z) || !pisa(x + p.tx * 1.1, y + p.ty * 1.1, p.z) || !pisa(x - p.tx * 1.1, y - p.ty * 1.1, p.z)) { TRAMO.sinSuelo = (TRAMO.sinSuelo || 0) + 1; continue; } V2.push([x, y, suelo(x, y, p.z), Math.atan2(p.ty, p.tx)]);
+      for (const sg of [-1, 1]) { const x = p.x + p.ty * w * sg, y = p.y - p.tx * w * sg; if (enAsfalto(x, y) || enAsfalto(x + p.tx * 1.1, y + p.ty * 1.1) || enAsfalto(x - p.tx * 1.1, y - p.ty * 1.1)) continue; if (!pisa(x, y, p.z) || !pisa(x + p.tx * 1.1, y + p.ty * 1.1, p.z) || !pisa(x - p.tx * 1.1, y - p.ty * 1.1, p.z)) { TRAMO.sinSuelo = (TRAMO.sinSuelo || 0) + 1; continue; } if (conValla(T, s, meta)) V2.push([x, y, suelo(x, y, p.z), Math.atan2(p.ty, p.tx)]);
         const n = Math.floor(dens * 2.4 + rnd()); for (let k = 0; k < n; k++) { const o = 0.9 + rnd() * 1.4, a = (rnd() - 0.5) * 2.2, xx = p.x + p.ty * (w + o) * sg + p.tx * a, yy = p.y - p.tx * (w + o) * sg + p.ty * a;
           if (enAsfalto(xx, yy)) continue; if (!pisa(xx, yy, p.z)) { TRAMO.sinSuelo = (TRAMO.sinSuelo || 0) + 1; continue; } const gi = (rnd() - 0.5) * 0.6, dx0 = -p.ty * sg, dy0 = p.tx * sg; P2.push([xx, yy, suelo(xx, yy, p.z), Math.atan2(p.tx * sg, -p.ty * sg) + gi, 1.58 + rnd() * 0.3, rnd(), dx0 * Math.cos(gi) - dy0 * Math.sin(gi), dx0 * Math.sin(gi) + dy0 * Math.cos(gi), p.z]); } } } }
 
@@ -84,13 +87,13 @@
   const PIEL = [0xf1c8a6, 0xe0ac86, 0xc68c64, 0x9c6b48];
   function ponerVallas(V2) { if (!V2.length) return; const geo = new THREE.PlaneGeometry(2.3, 1.05), m = new THREE.MeshLambertMaterial({ map: texValla(), transparent: true, alphaTest: 0.4, side: THREE.DoubleSide });
     const im = new THREE.InstancedMesh(geo, m, V2.length), M = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), sc = new THREE.Vector3(1, 1, 1);
-    V2.forEach((v, i) => { e.set(0, v[3], 0); q.setFromEuler(e); M.compose(V(v[0], v[1], v[2] + 0.55), q, sc); im.setMatrixAt(i, M); }); im.castShadow = true; G.add(im);
+    V2.forEach((v, i) => { e.set(0, v[3], 0); q.setFromEuler(e); M.compose(V(v[0], v[1], v[2] + 0.55), q, sc); im.setMatrixAt(i, M); }); im.userData.recMax = 450; im.castShadow = true; G.add(im);
     const pata = new THREE.InstancedMesh(new THREE.BoxGeometry(0.06, 0.04, 0.5), new THREE.MeshLambertMaterial({ color: 0x9aa0a6 }), V2.length * 2);   /* pies de la valla */
-    V2.forEach((v, i) => { for (const k of [0, 1]) { e.set(0, v[3], 0); q.setFromEuler(e); const off = (k ? 1.05 : -1.05); M.compose(V(v[0] + Math.cos(v[3]) * off, v[1] + Math.sin(v[3]) * off, v[2] + 0.02), q, sc); pata.setMatrixAt(i * 2 + k, M); } }); G.add(pata); G.add(pata);
+    V2.forEach((v, i) => { for (const k of [0, 1]) { e.set(0, v[3], 0); q.setFromEuler(e); const off = (k ? 1.05 : -1.05); M.compose(V(v[0] + Math.cos(v[3]) * off, v[1] + Math.sin(v[3]) * off, v[2] + 0.02), q, sc); pata.setMatrixAt(i * 2 + k, M); } }); pata.userData.recMax = 90; G.add(pata);
     /* publicidad colgada en las vallas (v[4] = fracción con anuncio): una malla por patrocinador */
     const porA = new Map(); V2.forEach((v, i) => { if (!(v[4] > 0) || ((i * 2654435761 >>> 0) % 1000) / 1000 > v[4]) return; const a = Math.floor(i / 3) % PATROS.length; if (!porA.has(a)) porA.set(a, []); porA.get(a).push(v); });
     const geoA = new THREE.PlaneGeometry(2.25, 0.82); for (const [a, L] of porA) { const ma = new THREE.MeshLambertMaterial({ map: texAnuncio(a), side: THREE.FrontSide }), ia = new THREE.InstancedMesh(geoA, ma, L.length * 2), Tf = new THREE.Matrix4().makeTranslation(0, 0, 0.012), Tb = new THREE.Matrix4().makeRotationY(Math.PI).premultiply(new THREE.Matrix4().makeTranslation(0, 0, -0.012));
-      L.forEach((v, i) => { e.set(0, v[3], 0); q.setFromEuler(e); M.compose(V(v[0], v[1], v[2] + 0.55), q, sc); const M2 = M.clone(); ia.setMatrixAt(i * 2, M.multiply(Tf)); ia.setMatrixAt(i * 2 + 1, M2.multiply(Tb)); }); G.add(ia); } }   /* 12-dic (Carlos: «las pancartas no se ven bien», «uneM» al revés): una cara por lado, las dos se leen bien (antes una sola lámina, del revés por detrás) */
+      L.forEach((v, i) => { e.set(0, v[3], 0); q.setFromEuler(e); M.compose(V(v[0], v[1], v[2] + 0.55), q, sc); const M2 = M.clone(); ia.setMatrixAt(i * 2, M.multiply(Tf)); ia.setMatrixAt(i * 2 + 1, M2.multiply(Tb)); }); ia.userData.recMax = 400; G.add(ia); } }   /* 12-dic (Carlos: «las pancartas no se ven bien», «uneM» al revés): una cara por lado, las dos se leen bien (antes una sola lámina, del revés por detrás) */
   function ponerPublico(P2) { if (!P2.length) return; const n = P2.length, M = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), c = new THREE.Color();
     const cuerpo = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.2, 0.17, 0.68, 8), new THREE.MeshLambertMaterial(), n),
       piernas = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.15, 0.11, 0.82, 8), new THREE.MeshLambertMaterial(), n),
@@ -126,7 +129,7 @@
       cortar(); }
     if (!E.length) return; const M = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(1, 1, 1);
     const est = new THREE.InstancedMesh(new THREE.BoxGeometry(0.04, 1.0, 0.04), new THREE.MeshLambertMaterial({ color: 0xd8d2c4 }), E.length);
-    E.forEach((v, i) => { M.compose(V(v[0], v[1], v[2] + 0.5), q, sc); est.setMatrixAt(i, M); }); G.add(est); }
+    E.forEach((v, i) => { M.compose(V(v[0], v[1], v[2] + 0.5), q, sc); est.setMatrixAt(i, M); }); est.userData.recMax = 250; G.add(est); }
   /* pintadas en el asfalto, tumbadas y leíbles por quien llega */
   function pintada(T, s, txt, lat) { const p = en(T, s), m = new THREE.Mesh(new THREE.PlaneGeometry(6.2, 1.55), new THREE.MeshLambertMaterial({ map: texPintada(txt), transparent: true, alphaTest: 0.3, polygonOffset: true, polygonOffsetFactor: -5, polygonOffsetUnits: -6 }));
     /* 9-dic noche (Carlos: «los carteles han de encajar en la carretera»): del tamaño de la calzada que hay ahí, dentro de las líneas blancas (0,5 m de margen) */
@@ -152,12 +155,12 @@
         const PF = perfil(T); for (const c of PF.cimas) { const cat = c.sube >= 600 ? '1ª' : c.sube >= 350 ? '2ª' : c.sube >= 200 ? '3ª' : '4ª'; PUNTOS.push({ tipo: 'montaña', s: c.s, cat, sube: Math.round(c.sube) });
           if (c.s > T.L - 300) { if (c.s - c.desde > 1500) { const nom = nombreCima(T, c.s) || 'PUERTO'; for (let km = Math.floor((c.s - c.desde) / 1000); km >= 1; km--) { const sk = c.s - km * 1000; if (sk < 50) continue; const pct = Math.round((en(T, Math.min(T.L, sk + 1000)).z - en(T, sk).z) / 10 * 10) / 10; cartelPuerto(T, sk, nom, km, Math.max(0, pct)); } } continue; }
           arco(T, c.s, 'PREMIO DE MONTAÑA', cat + ' categoría'); if (c.s - c.desde > 1300) cartel(T, c.s - 1000, 'GPM 1 km', '#ffffff', '#b3141b');
-          n0 = V2.length; vallasYPublico(T, c.s - 80, c.s + 20, 0.5, rnd, V2, P2); conAnuncio(n0, V2.length, 0.5); vallasYPublico(T, c.s - 600, c.s - 80, 0.12, rnd, [], P2);
+          n0 = V2.length; vallasYPublico(T, c.s - 80, c.s + 20, 0.5, rnd, V2, P2, c.s); conAnuncio(n0, V2.length, 0.5); vallasYPublico(T, c.s - 600, c.s - 80, 0.12, rnd, [], P2);
           for (let s = Math.max(c.desde, c.s - 1500); s < c.s - 20; s += 60) if (rnd() < 0.45) pintada(T, s, FRASES[Math.floor(rnd() * FRASES.length)], (rnd() - 0.5) * 2);
           if (c.s - c.desde > 1500) { const nom = nombreCima(T, c.s) || 'PUERTO'; for (let km = Math.floor((c.s - c.desde) / 1000); km >= 1; km--) { const sk = c.s - km * 1000; if (sk < 50) continue; const pct = Math.round((en(T, Math.min(T.L, sk + 1000)).z - en(T, sk).z) / 10 * 10) / 10; cartelPuerto(T, sk, nom, km, Math.max(0, pct)); } } }
         const llano = s0 => { let best = null; for (let s = Math.max(500, s0 - 1500); s < Math.min(T.L - 1500, s0 + 1500); s += 50) { const a = en(T, s - 100).z, b = en(T, s + 100).z, g = Math.abs(b - a) / 200; if (g < 0.02 && (!best || Math.abs(s - s0) < Math.abs(best - s0))) best = s; } return best; };
         for (const f of T.L > 40000 ? [0.4, 0.72] : T.L > 15000 ? [0.5] : []) { const sv = llano(T.L * f); if (sv == null || PUNTOS.some(p => Math.abs(p.s - sv) < 1500)) continue; PUNTOS.push({ tipo: 'volante', s: sv });
-          arco(T, sv, 'META VOLANTE', 'SPRINT'); cartel(T, sv - 500, 'Sprint 500 m', '#ffffff', '#1f6f3a'); n0 = V2.length; vallasYPublico(T, sv - 60, sv + 30, 0.45, rnd, V2, P2); conAnuncio(n0, V2.length, 0.7); }
+          arco(T, sv, 'META VOLANTE', 'SPRINT'); cartel(T, sv - 500, 'Sprint 500 m', '#ffffff', '#1f6f3a'); n0 = V2.length; vallasYPublico(T, sv - 60, sv + 30, 0.45, rnd, V2, P2, sv); conAnuncio(n0, V2.length, 0.7); }
         /* pintadas sueltas en las subidas (pendiente > 4 % en 200 m), alguna en llano */
         for (let s = 300; s < T.L - 300; s += 120) { const g = (en(T, s + 100).z - en(T, s - 100).z) / 200; if ((g > 0.04 && rnd() < 0.35) || rnd() < 0.03) pintada(T, s, FRASES[Math.floor(rnd() * FRASES.length)], (rnd() - 0.5) * 2); }
       } else {
