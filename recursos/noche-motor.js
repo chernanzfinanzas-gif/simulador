@@ -9,7 +9,7 @@
   const CAB = 'uniform sampler2D uLam; uniform vec4 uLO; uniform float uNoc; uniform float uCiu;\n';
   const LUZ = `
   if (uNoc > 0.01) { vec3 wN = cameraPosition - transpose(mat3(viewMatrix)) * vViewPosition; vec2 uN = (wN.xz - uLO.xy) / ${(N * M).toFixed(1)}; vec3 cal = vec3(1.0, 0.70, 0.38); float nI = 0.0, dh = 0.0;
-    if (uN.x > 0.0 && uN.x < 1.0 && uN.y > 0.0 && uN.y < 1.0) { vec4 tN = texture2D(uLam, uN); dh = wN.y - (tN.g * 255.0 + uLO.z); vec2 bN = min(uN, 1.0 - uN); nI = tN.r * smoothstep(0.0, 0.06, min(bN.x, bN.y)) * exp(-max(dh - 4.0, 0.0) / 4.5); }
+    if (uN.x > 0.0 && uN.x < 1.0 && uN.y > 0.0 && uN.y < 1.0) { vec4 tN = textureLod(uLam, uN, 0.0); dh = wN.y - (tN.g * 255.0 + uLO.z); vec2 bN = min(uN, 1.0 - uN); nI = tN.r * smoothstep(0.0, 0.06, min(bN.x, bN.y)) * exp(-max(dh - 4.0, 0.0) / 4.5); }
     /* 23-dic (Carlos, Segovia: una bola blanca en la pared): el foco de la bici y las farolas, a dos metros de una fachada, la quemaban; la luz sobre cada cosa tiene un tope suave */
     { vec3 rL = outgoingLight / max(diffuseColor.rgb, vec3(0.02)); float mL = max(rL.r, max(rL.g, rL.b)); if (mL > 0.8) outgoingLight *= mix(1.0, (0.8 + (mL - 0.8) / (1.0 + (mL - 0.8) * 1.6)) / mL, uNoc); }
     outgoingLight += diffuseColor.rgb * cal * uNoc * (nI * 2.3 + uCiu);

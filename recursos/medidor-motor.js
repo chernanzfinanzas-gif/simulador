@@ -49,7 +49,7 @@
     const DR = ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced'], cambia = f => { for (const k of DR) { const o = gl[k].bind(gl); gl[k] = f(k, o); } }, vuelve = () => { for (const k of DR) delete gl[k]; }, pr = r.getPixelRatio();
     await fase('todo'); await fase('a media resolución', () => r.setPixelRatio(pr / 2), () => r.setPixelRatio(pr));
     await fase('sin pintar puntos', () => { r.setScissorTest(true); r.setScissor(0, 0, 1, 1); }, () => { r.setScissorTest(false); });
-    await fase('todo, 2.ª vez');
+    await fase('todo, 2.ª vez'); await fase('con el orden de pintado de antes', () => { window.ORDEN_VIEJO = true; }, () => { window.ORDEN_VIEJO = false; });
     await fase('una sola cara por pieza', () => cambia((k, o) => /Elements/.test(k) ? (m, c, t, f, i) => i === undefined ? o(m, Math.min(3, c), t, f) : o(m, Math.min(3, c), t, f, Math.min(1, i)) : (m, f, c, i) => i === undefined ? o(m, f, Math.min(3, c)) : o(m, f, Math.min(3, c), Math.min(1, i))), vuelve);
     await fase('sin mandar piezas', () => cambia(() => () => {}), vuelve);
     { const b = new THREE.MeshBasicMaterial({ color: 0x888888 }); await fase('todo con un material liso', () => { esc.overrideMaterial = b; }, () => { esc.overrideMaterial = null; }); }
