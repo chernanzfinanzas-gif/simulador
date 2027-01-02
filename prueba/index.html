@@ -48,7 +48,7 @@ window.TRAB = { n: {}, max: {}, ult: null };
   const si = window.setInterval.bind(window); window.setInterval = function (f, ms, ...r) { if (typeof f !== 'function') return si(f, ms, ...r); const nm = nombre(f);
     return si(function () { const t0 = performance.now(); try { return f.apply(this, arguments); } finally { const d = performance.now() - t0; if (d > 8) { TRAB.n[nm] = (TRAB.n[nm] || 0) + 1; TRAB.max[nm] = Math.max(TRAB.max[nm] || 0, Math.round(d)); TRAB.ult = nm + ' ' + Math.round(d) + ' ms'; } } }, ms, ...r); }; })();
 </script>
-<script src="recursos/a-salvo-motor.js?v=SV1"></script><script src="recursos/medidor-motor.js?v=MD4"></script><script src="recursos/sync-motor.js?v=SY5"></script>   <!-- 11-dic: tus salidas al repositorio privado, como el viejo -->
+<script src="recursos/a-salvo-motor.js?v=SV1"></script><script src="recursos/medidor-motor.js?v=MD5"></script><script src="recursos/sync-motor.js?v=SY5"></script>   <!-- 11-dic: tus salidas al repositorio privado, como el viejo -->
 <script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script><script src="recursos/noche-motor.js?v=N7"></script>
 <script src="recursos/texturas.js?v=N2"></script>
 <script src="recursos/lugares.js?v=N2"></script>
